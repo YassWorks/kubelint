@@ -2,6 +2,7 @@ use kubelint_schema::{KubernetesVersion, VERSIONS};
 use xtask::e2e::{self, CHECKS, Case, Outcome};
 
 const FIXTURE: &str = include_str!("../resources/test/e2e/KL2001.yaml");
+const SEPARATOR_FIXTURE: &str = include_str!("../resources/test/e2e/KL0001.yaml");
 
 fn version(text: &str) -> KubernetesVersion {
     KubernetesVersion::parse(text).expect("a supported version")
@@ -44,6 +45,15 @@ fn splits_a_fixture_into_cases_with_their_verdict() {
             .starts_with("# Not reported, skipped on every version.\n")
     );
     assert!(cases[0].text.ends_with("privileged: true}}\n"));
+}
+
+#[test]
+fn a_finding_on_a_separator_belongs_to_the_case_above() {
+    let rule = e2e::rule("KL0001").expect("KL0001 exists");
+    let cases =
+        e2e::cases(rule, SEPARATOR_FIXTURE, KubernetesVersion::LATEST).expect("valid markers");
+    let reported: Vec<_> = cases.iter().map(|case| case.reported).collect();
+    assert_eq!(reported, [true, false]);
 }
 
 #[test]
@@ -108,6 +118,7 @@ const NO_NAMESPACE: &str =
 const JOB_NAME: &str = r#"The Job "a" is invalid: spec.template.labels: Invalid value: "aaaa": must be no more than 63 characters"#;
 const EXISTS: &str = r#"Error from server (AlreadyExists): error when creating "a.yaml": configmaps "settings" already exists"#;
 const STORED: &str = "configmap/settings created";
+const BAD_YAML: &str = r"error: error parsing a.yaml: error converting YAML to JSON: yaml: line 5: did not find expected ',' or ']'";
 const BAD_LABEL: &str = r#"The Pod "a" is invalid: metadata.labels: Invalid value: "a b": name part must consist of alphanumeric characters"#;
 
 /// Rule, reported, accepted, server output, expected mismatch.
@@ -239,6 +250,36 @@ const ANSWERS: &[(&str, bool, bool, &str, Option<&str>)] = &[
         false,
         EXISTS,
         Some("not reported, but the server says (AlreadyExists): error when creating"),
+    ),
+    ("KL0001", true, false, BAD_YAML, None),
+    ("KL0001", false, false, NO_NAME, None),
+    ("KL0001", false, false, NO_API_VERSION, None),
+    ("KL0001", false, true, CREATED, None),
+    (
+        "KL0001",
+        true,
+        false,
+        NO_NAME,
+        Some(
+            "reported, but the server does not say error converting YAML to JSON or error parsing",
+        ),
+    ),
+    (
+        "KL0001",
+        false,
+        false,
+        BAD_YAML,
+        Some("not reported, but the server says error converting YAML to JSON or error parsing"),
+    ),
+    ("KL0002", true, true, CREATED, None),
+    ("KL0002", false, false, NO_NAME, None),
+    ("KL0003", true, false, NO_API_VERSION, None),
+    (
+        "KL0002",
+        true,
+        false,
+        BAD_YAML,
+        Some("kubectl could not read the case as YAML"),
     ),
     ("KL3001", true, true, CREATED, None),
     ("KL3001", false, true, CREATED, None),

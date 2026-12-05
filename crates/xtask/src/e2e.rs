@@ -22,7 +22,21 @@ pub struct Check {
     pub needles: &'static [&'static str],
 }
 
+/// What `kubectl` says about a file it cannot read as YAML, or as JSON when it starts
+/// with `{`.
+const YAML_ERRORS: &[&str] = &["error converting YAML to JSON", "error parsing"];
+
 impl Check {
+    /// A rule whose findings are about YAML that `kubectl` reads.
+    pub const fn parsed(code: &'static str) -> Self {
+        Self {
+            code,
+            request: Request::Apply,
+            stage: Stage::Parsed,
+            needles: &[],
+        }
+    }
+
     /// A rule whose findings are advice on objects the server takes.
     pub const fn accepted(code: &'static str) -> Self {
         Self {
@@ -76,6 +90,11 @@ pub enum Stage {
     /// The server accepts the case whether the rule reports it or not: the rule's field
     /// is valid either way, and the finding is advice.
     Accepted,
+    /// `kubectl` reads the YAML before anything else, so any other answer shows that the
+    /// case parsed.
+    Parsing,
+    /// The case is YAML that `kubectl` reads whether the rule reports it or not.
+    Parsed,
     /// Pod Security admission, in namespaces that enforce the level. The needles are check
     /// names of `k8s.io/pod-security-admission/policy`.
     PodSecurity(Level),
@@ -98,6 +117,14 @@ impl Level {
 }
 
 pub const CHECKS: &[Check] = &[
+    Check {
+        code: "KL0001",
+        request: Request::Apply,
+        stage: Stage::Parsing,
+        needles: YAML_ERRORS,
+    },
+    Check::parsed("KL0002"),
+    Check::parsed("KL0003"),
     Check {
         code: "KL1001",
         request: Request::Create,
@@ -298,19 +325,30 @@ pub fn cases(
     let (mut start, mut line, mut offset) = (0, 1, 0);
     for (index, piece) in text.split_inclusive('\n').enumerate() {
         if piece.trim_end() == "---" {
-            cases.push(case(text, start..offset, line, &findings, version)?);
-            start = offset + piece.len();
+            let reach = offset + piece.len();
+            cases.push(case(text, start..offset, reach, line, &findings, version)?);
+            start = reach;
             line = index + 2;
         }
         offset += piece.len();
     }
-    cases.push(case(text, start..text.len(), line, &findings, version)?);
+    cases.push(case(
+        text,
+        start..text.len(),
+        text.len(),
+        line,
+        &findings,
+        version,
+    )?);
     Ok(cases)
 }
 
+/// `reach` ends the `---` line after the case, where a parser reports an error that the
+/// case left open.
 fn case(
     text: &str,
     range: Range<usize>,
+    reach: usize,
     line: usize,
     findings: &[TextSize],
     version: KubernetesVersion,
@@ -343,7 +381,7 @@ fn case(
         text: body.to_owned(),
         reported: findings
             .iter()
-            .any(|&offset| range.contains(&usize::from(offset))),
+            .any(|&offset| (range.start..reach).contains(&usize::from(offset))),
         skip,
         namespaces: kubelint_yaml::parse(body)
             .documents
@@ -364,6 +402,12 @@ fn case(
 
 /// Why the server disagrees with kubelint on `case`, or `None` when it agrees.
 pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String> {
+    if check.stage == Stage::Parsed {
+        return YAML_ERRORS
+            .iter()
+            .any(|error| outcome.output.contains(error))
+            .then(|| "kubectl could not read the case as YAML".to_owned());
+    }
     if check.stage == Stage::Accepted {
         return (!outcome.accepted)
             .then(|| "the server rejected the case, which the rule does not claim".to_owned());
@@ -388,7 +432,8 @@ pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String>
             Stage::Decoding => validated,
             Stage::Validation => validated && !output.contains("invalid label selector"),
             Stage::PodSecurity(_) => output.contains("violates PodSecurity"),
-            Stage::Warning | Stage::Storage | Stage::Accepted => false,
+            Stage::Parsing => true,
+            Stage::Warning | Stage::Storage | Stage::Accepted | Stage::Parsed => false,
         };
     let needles = check.needles.join(" or ");
     match (judged, case.reported, named) {
