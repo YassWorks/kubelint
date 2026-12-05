@@ -1,0 +1,75 @@
+---
+source: crates/kubelint_linter/src/rules/correctness/unknown_field/tests.rs
+expression: older
+---
+error[KL1101]: Deployment `replica` has no field `spec.replica` in Kubernetes 1.35
+ --> correctness/KL1101.yaml:7:3
+  |
+7 |   replica: 2
+  |   ^^^^^^^
+  = help: did you mean `replicas`?
+
+error[KL1101]: Deployment `pull-policy` has no field `spec.template.spec.containers[0].imagePullpolicy` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:33:11
+   |
+33 |           imagePullpolicy: Always
+   |           ^^^^^^^^^^^^^^^
+  = help: did you mean `imagePullPolicy`?
+
+error[KL1101]: CronJob `report` has no field `spec.jobTemplate.spec.template.spec.containers[0].ports[0].protocl` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:52:19
+   |
+52 |                   protocl: TCP
+   |                   ^^^^^^^
+  = help: did you mean `protocol`?
+
+error[KL1101]: Pod `misplaced` has no field `spec.image` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:60:3
+   |
+60 |   image: nginx:1.27
+   |   ^^^^^
+  = help: remove it, or check its spelling and indentation
+
+error[KL1101]: Pod `accents` has no field `spec.containers[0].résumé` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:69:49
+   |
+69 |   containers: [{name: web, image: "nginx:1.27", résumé: true}]
+   |                                                 ^^^^^^
+  = help: remove it, or check its spelling and indentation
+
+error[KL1101]: Service `label` has no field `metadata.label` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:76:3
+   |
+76 |   label: {app: web}
+   |   ^^^^^
+  = help: did you mean `labels`?
+
+error[KL1101]: Service `status` has no field `status.loadBalancr` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:88:3
+   |
+88 |   loadBalancr: {}
+   |   ^^^^^^^^^^^
+  = help: did you mean `loadBalancer`?
+
+error[KL1101]: ConfigMap `config` has no field `date` in Kubernetes 1.35
+  --> correctness/KL1101.yaml:97:5
+   |
+97 |     date: {key: value}
+   |     ^^^^
+  = help: did you mean `data`?
+
+error[KL1101]: Secret `secret` has no field `tpye` in Kubernetes 1.35
+   --> correctness/KL1101.yaml:104:1
+    |
+104 | tpye: Opaque
+    | ^^^^
+  = help: remove it, or check its spelling and indentation
+
+error[KL1101]: Pod `newer` has no field `spec.schedulingGroup` in Kubernetes 1.35
+   --> correctness/KL1101.yaml:113:3
+    |
+113 |   schedulingGroup: {}
+    |   ^^^^^^^^^^^^^^^
+  = help: `schedulingGroup` exists in later Kubernetes versions: lint with the `--kubernetes-version` your cluster runs
+
+10 finding(s) in 16 object(s)

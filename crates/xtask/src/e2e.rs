@@ -216,6 +216,12 @@ pub const CHECKS: &[Check] = &[
         needles: &["hides previous definition of"],
     },
     Check {
+        code: "KL1101",
+        request: Request::Apply,
+        stage: Stage::Decoding,
+        needles: &["unknown field \"*\""],
+    },
+    Check {
         code: "KL2001",
         request: Request::Apply,
         stage: Stage::PodSecurity(Level::Baseline),
