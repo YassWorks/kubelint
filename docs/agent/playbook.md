@@ -444,6 +444,16 @@ Traps earlier runs fell into. Add new ones as you find them.
   the mismatch, then restore the fixture from the copy. Name the rule: a bare
   `# kubelint-disable-line` silences nothing (KL0003 reports it, see
   `docs/user/suppressions.md`).
+- A rule that reads keys or values the user wrote must skip text with a template
+  placeholder (`has_placeholder` in
+  `crates/kubelint_linter/src/rules/correctness/mod.rs`): `${REPLICAS}` or
+  `{{ .Values.key }}` in a manifest is not its final text. Add a "Not reported"
+  fixture case for it. Self-review found this missing in KL1101 and KL1102.
+- When a rule skips values that another rule checks, compare their ranges, not node
+  pointers. An alias copies the anchored node and keeps its range, so a pointer check
+  misses the copy and both rules report the same text. KL1102 and KL1010 both did for
+  `labels: {version: &version 2}` reused as `annotations: {release: *version}` (see
+  `crates/kubelint_linter/resources/test/fixtures/correctness/KL1102.yaml`).
 
 ## Keeping this playbook healthy
 
