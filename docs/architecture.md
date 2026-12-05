@@ -594,10 +594,15 @@ maintained by hand for every release).
 
 The schema rules KL1101 to KL1103 are rules like any other: the validator returns typed
 problems (unknown field, wrong type, missing required field) and each rule turns its
-kind into a diagnostic. KL1102 never reports a value that KL1009 or KL1010 checks,
-whether or not those rules are enabled, so one rule's output never depends on another
-rule's configuration. User-provided CRD schemas come after M4, through the same
-validator.
+kind into a diagnostic. KL1102 never reports a scalar that KL1007, KL1009 or KL1010
+checks, whether or not those rules are enabled, so one rule's output never depends on
+another rule's configuration. Those rules report such a scalar with a message about its
+own field, and a mapping or list there is left to KL1102. User-provided CRD schemas
+come after M4, through the same validator.
+
+**Rejected:** reporting such a scalar in both rules (two findings with the same fix);
+skipping it in KL1102 only while the other rule is enabled (the output of one rule
+would depend on the configuration of another).
 
 ### Self update
 
@@ -727,7 +732,7 @@ disagreement fails CI.
   | Parsing | KL0001 | always (`kubectl` reads the YAML, or the JSON of a case that starts with `{`, first, so any other answer shows it parsed the case) |
   | Parsed | KL0002, KL0003 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
-  | Decoding | KL1007, KL1009, KL1101 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
+  | Decoding | KL1007, KL1009, KL1101, KL1102 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
   | Validation | KL1003, KL1005, KL1006, KL1008, KL1010 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |

@@ -80,8 +80,8 @@ enum values, and removed or deprecated API versions.
 - [x] Span-aware validator that walks an object against its schema and stays silent on
   kinds it does not know (custom resources). User-provided CRD schemas come after M4
 - [x] KL1101 `unknown-field`, with "did you mean" suggestions
-- [ ] KL1102 `invalid-field-type`, without reporting again the values KL1009 and KL1010
-  already report
+- [x] KL1102 `invalid-field-type`, without reporting again the values KL1007, KL1009
+  and KL1010 already report
 - [ ] KL1103 `missing-required-field`, only for fields the API server rejects when
   missing: the OpenAPI `required` lists include booleans such as `served` of a CRD
   version, which decode as `false` and pass
@@ -153,7 +153,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   reports KL0001 on flow nesting from 256 to 9,999 levels that kubectl accepts. That
   error gets the "fix the YAML syntax" help, not the one for the alias and nesting limits.
 - Explicit tags (`!!str`, `!!int`) are ignored, and a float out of range (`1e400`) is
-  read as a number where kubectl keeps a string.
+  read as a number where kubectl keeps a string. KL1102 reports both
+  (`data: {k: !!str 8080}`, `replicas: !!int "3"`, `data: {k: 1e400}`), although the
+  server accepts them.
 - An alias to an anchor in another document is read as null, with no finding.
 - A block scalar's range ends at the next token, so a finding on it highlights the
   lines after it.
@@ -201,10 +203,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).
+- KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
+  `int32`), which the server rejects, because the stripped schema drops `format`.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
-- KL1007 passes a mapping or a list where a quantity goes, which the server rejects as a
-  bad quantity. KL1102 `invalid-field-type` should report it.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
   that runs as root, which `restricted` accepts from 1.35 but flags on 1.34.
 - The end to end check skips reported cases that also test input the server rejects

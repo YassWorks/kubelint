@@ -1,7 +1,7 @@
 //! KL1007 `invalid-resource-quantity`.
 
 use kubelint_diagnostics::Severity;
-use kubelint_k8s::{BuiltinKind, Quantity, QuantityError};
+use kubelint_k8s::{BuiltinKind, Object, Quantity, QuantityError};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use crate::{Category, ObjectContext, Rule, RuleMeta};
@@ -42,59 +42,63 @@ impl Rule for InvalidResourceQuantity {
     }
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
-        let object = cx.object();
-        let kind = object.builtin_kind();
-        let mut lists: Vec<&Node> = Vec::new();
-        let mut single: Vec<(&Node, &str)> = Vec::new();
-        if let Some(pod) = object.pod_spec() {
-            for container in pod.containers() {
-                push_requirements(&mut lists, container.resources());
-            }
-            push_requirements(&mut lists, pod.node().get("resources"));
-            lists.extend(pod.node().get("overhead"));
-            for volume in pod.volumes() {
-                if let Some(size) = volume.get_path(&["emptyDir", "sizeLimit"]) {
-                    single.push((size, "sizeLimit"));
-                }
-            }
-            if kind == Some(BuiltinKind::StatefulSet) {
-                let templates = object.node().get_path(&["spec", "volumeClaimTemplates"]);
-                for template in templates.into_iter().flat_map(Node::items) {
-                    push_requirements(&mut lists, template.get_path(&["spec", "resources"]));
-                }
-            }
-        } else {
-            match kind {
-                Some(BuiltinKind::PersistentVolumeClaim) => {
-                    push_requirements(&mut lists, object.node().get_path(&["spec", "resources"]));
-                }
-                Some(BuiltinKind::ResourceQuota) => {
-                    lists.extend(object.node().get_path(&["spec", "hard"]));
-                }
-                Some(BuiltinKind::LimitRange) => {
-                    let limits = object.node().get_path(&["spec", "limits"]);
-                    for item in limits.into_iter().flat_map(Node::items) {
-                        lists.extend(
-                            LIMIT_RANGE_FIELDS
-                                .iter()
-                                .filter_map(|field| item.get(field)),
-                        );
-                    }
-                }
-                _ => {}
-            }
-        }
-        for list in lists {
-            for entry in list.entries() {
-                if let Some(resource) = entry.key.as_str() {
-                    single.push((&entry.value, resource));
-                }
-            }
-        }
-        for (value, resource) in single {
+        for (value, resource) in quantity_values(cx.object()) {
             check_value(cx, value, resource);
         }
     }
+}
+
+/// The quantities this rule checks, each with its resource name.
+pub(super) fn quantity_values(object: Object<'_>) -> Vec<(&Node, &str)> {
+    let kind = object.builtin_kind();
+    let mut lists: Vec<&Node> = Vec::new();
+    let mut single: Vec<(&Node, &str)> = Vec::new();
+    if let Some(pod) = object.pod_spec() {
+        for container in pod.containers() {
+            push_requirements(&mut lists, container.resources());
+        }
+        push_requirements(&mut lists, pod.node().get("resources"));
+        lists.extend(pod.node().get("overhead"));
+        for volume in pod.volumes() {
+            if let Some(size) = volume.get_path(&["emptyDir", "sizeLimit"]) {
+                single.push((size, "sizeLimit"));
+            }
+        }
+        if kind == Some(BuiltinKind::StatefulSet) {
+            let templates = object.node().get_path(&["spec", "volumeClaimTemplates"]);
+            for template in templates.into_iter().flat_map(Node::items) {
+                push_requirements(&mut lists, template.get_path(&["spec", "resources"]));
+            }
+        }
+    } else {
+        match kind {
+            Some(BuiltinKind::PersistentVolumeClaim) => {
+                push_requirements(&mut lists, object.node().get_path(&["spec", "resources"]));
+            }
+            Some(BuiltinKind::ResourceQuota) => {
+                lists.extend(object.node().get_path(&["spec", "hard"]));
+            }
+            Some(BuiltinKind::LimitRange) => {
+                let limits = object.node().get_path(&["spec", "limits"]);
+                for item in limits.into_iter().flat_map(Node::items) {
+                    lists.extend(
+                        LIMIT_RANGE_FIELDS
+                            .iter()
+                            .filter_map(|field| item.get(field)),
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    for list in lists {
+        for entry in list.entries() {
+            if let Some(resource) = entry.key.as_str() {
+                single.push((&entry.value, resource));
+            }
+        }
+    }
+    single
 }
 
 /// Adds the `requests` and `limits` lists of a `resources` block.
