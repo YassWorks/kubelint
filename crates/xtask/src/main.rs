@@ -168,6 +168,22 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
         let path = e2e::fixture_path(rule);
         let cases = e2e::cases(rule, &std::fs::read_to_string(root.join(&path))?, version)
             .map_err(|error| format!("{path}: {error}"))?;
+        let mut files = Vec::new();
+        for case in &cases {
+            let place = format!("{path}:{}", case.line);
+            if let Some(reason) = &case.skip {
+                println!("skip     {place}: {reason}");
+                continue;
+            }
+            let file = dir.join(format!("{}-{}.yaml", check.code, case.line));
+            std::fs::write(&file, &case.text)?;
+            files.push((case, place, file.to_string_lossy().into_owned()));
+        }
+        let stored: Vec<&str> = files.iter().map(|(.., file)| file.as_str()).collect();
+        let store = check.request == e2e::Request::Store;
+        if store {
+            delete(&stored)?;
+        }
         let mut namespaces = vec!["default"];
         namespaces.extend(
             cases
@@ -200,19 +216,10 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
                 );
             }
         }
-        for case in &cases {
-            let place = format!("{path}:{}", case.line);
-            if let Some(reason) = &case.skip {
-                println!("skip     {place}: {reason}");
-                continue;
-            }
-            let file = dir.join(format!("{}-{}.yaml", check.code, case.line));
-            std::fs::write(&file, &case.text)?;
-            let file = file.to_string_lossy();
-            let outcome = kubectl(
-                &[check.request.as_str(), "--dry-run=server", "-f", &file],
-                None,
-            )?;
+        for (case, place, file) in &files {
+            let mut args = check.request.args().to_vec();
+            args.extend(["-f", file]);
+            let outcome = kubectl(&args, None)?;
             match e2e::mismatch(check, case, &outcome) {
                 None => println!("ok       {place}"),
                 Some(reason) => {
@@ -221,12 +228,57 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
                 }
             }
         }
+        if store {
+            delete(&stored)?;
+        }
     }
     if mismatches > 0 {
         return Err(format!(
             "{mismatches} case(s) disagree with the Kubernetes {version} API server"
         )
         .into());
+    }
+    Ok(())
+}
+
+/// Deletes the objects of `files`, last file first. An object made from a `generateName`
+/// stays: it cannot be named in a file, and it gets a new name each time, so a later run
+/// never collides with it. Deleting a namespace never finishes without the namespace
+/// controller, so this finishes it the way that controller would.
+fn delete(files: &[&str]) -> Result<(), Box<dyn Error>> {
+    for file in files.iter().rev() {
+        let outcome = kubectl(
+            &["delete", "--ignore-not-found", "--wait=false", "-f", file],
+            None,
+        )?;
+        if !outcome.accepted && !outcome.output.contains("resource name may not be empty") {
+            return Err(format!("cannot delete {file}: {}", outcome.output).into());
+        }
+    }
+    let outcome = kubectl(&["get", "namespaces", "--output=json"], None)?;
+    let list: serde_json::Value = serde_json::from_str(&outcome.output)
+        .map_err(|_| format!("cannot list namespaces: {}", outcome.output.trim()))?;
+    let terminating = list["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|namespace| !namespace["metadata"]["deletionTimestamp"].is_null())
+        .filter_map(|namespace| namespace["metadata"]["name"].as_str());
+    for name in terminating {
+        let finalized = serde_json::json!({
+            "apiVersion": "v1",
+            "kind": "Namespace",
+            "metadata": {"name": name},
+            "spec": {"finalizers": []},
+        });
+        let path = format!("/api/v1/namespaces/{name}/finalize");
+        let outcome = kubectl(
+            &["replace", "--raw", &path, "-f", "-"],
+            Some(&finalized.to_string()),
+        )?;
+        if !outcome.accepted {
+            return Err(format!("cannot delete namespace {name}: {}", outcome.output).into());
+        }
     }
     Ok(())
 }

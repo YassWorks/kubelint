@@ -22,19 +22,24 @@ pub struct Check {
     pub needles: &'static [&'static str],
 }
 
-/// The `kubectl` command that sends a case to the server as a dry run.
+/// The `kubectl` command that sends a case to the server.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
     Apply,
-    /// For cases without a `name`, which `kubectl apply` refuses before it sends them.
+    /// A dry run of `kubectl create`, for cases without a `name`, which `kubectl apply`
+    /// refuses before it sends them.
     Create,
+    /// A real `kubectl create`, so that a later case with the same identity finds the
+    /// object stored. The rule's cases are deleted before and after its check.
+    Store,
 }
 
 impl Request {
-    pub fn as_str(self) -> &'static str {
+    pub fn args(self) -> &'static [&'static str] {
         match self {
-            Self::Apply => "apply",
-            Self::Create => "create",
+            Self::Apply => &["apply", "--dry-run=server"],
+            Self::Create => &["create", "--dry-run=server"],
+            Self::Store => &["create"],
         }
     }
 }
@@ -53,6 +58,9 @@ pub enum Stage {
     Validation,
     /// Validation warnings come only with an object that passed validation.
     Warning,
+    /// The server stores an object only after validation and admission passed, and only
+    /// then answers that one with the same identity already exists.
+    Storage,
     /// Pod Security admission, in namespaces that enforce the level. The needles are check
     /// names of `k8s.io/pod-security-admission/policy`.
     PodSecurity(Level),
@@ -101,6 +109,12 @@ pub const CHECKS: &[Check] = &[
         request: Request::Create,
         stage: Stage::Validation,
         needles: &["metadata.name: Required value: name or generateName is required"],
+    },
+    Check {
+        code: "KL1004",
+        request: Request::Store,
+        stage: Stage::Storage,
+        needles: &["(AlreadyExists): error when creating"],
     },
     Check {
         code: "KL1005",
@@ -348,7 +362,7 @@ pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String>
             Stage::Decoding => validated,
             Stage::Validation => validated && !output.contains("invalid label selector"),
             Stage::PodSecurity(_) => output.contains("violates PodSecurity"),
-            Stage::Warning => false,
+            Stage::Warning | Stage::Storage => false,
         };
     let needles = check.needles.join(" or ");
     match (judged, case.reported, named) {

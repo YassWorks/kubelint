@@ -4,6 +4,7 @@ kind: Deployment
 metadata:
   name: web
   namespace: prod
+spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: nginx}]}}}
 ---
 # Reported: the same Deployment again, pointing back at the first one.
 apiVersion: apps/v1
@@ -11,11 +12,24 @@ kind: Deployment
 metadata:
   namespace: prod
   name: web
+spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: nginx}]}}}
 ---
 # Reported: a different version of the same API group is the same object.
+# e2e-skip: the server stopped serving apps/v1beta2 in 1.16
 apiVersion: apps/v1beta2
 kind: Deployment
 metadata: {name: web, namespace: prod}
+---
+# Reported: two served versions of one group, so the server judges this pair.
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata: {name: web, namespace: prod}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: web, namespace: prod}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
 ---
 # Not reported: same name in another namespace.
 apiVersion: apps/v1
@@ -23,12 +37,14 @@ kind: Deployment
 metadata:
   name: web
   namespace: staging
+spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: nginx}]}}}
 ---
 # Not reported: same name without a namespace (it depends on where it is applied).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: web
+spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: nginx}]}}}
 ---
 # Not reported: same name, different kind.
 apiVersion: v1
@@ -36,8 +52,10 @@ kind: Service
 metadata:
   name: web
   namespace: prod
+spec: {ports: [{port: 80}]}
 ---
 # Not reported: same kind name in another API group.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: cert-manager.io/v1
 kind: Deployment
 metadata:
@@ -81,12 +99,14 @@ metadata:
   namespace: ignored
 ---
 # Not reported: a custom resource's scope is unknown, so the written namespace counts.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Widget
 metadata:
   name: gear
   namespace: a
 ---
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Widget
 metadata:
@@ -120,6 +140,7 @@ items:
     name: settings
 ---
 # Not reported: suppressed on the duplicate's line.
+# e2e-skip: the suppression hides what the server reports
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -130,27 +151,33 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   generateName: migrate-
+spec: {template: {spec: {restartPolicy: Never, containers: [{name: migrate, image: busybox}]}}}
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
   generateName: migrate-
+spec: {template: {spec: {restartPolicy: Never, containers: [{name: migrate, image: busybox}]}}}
 ---
 # Not reported: objects without a usable name, apiVersion or kind (other rules).
+# e2e-skip: an empty name, which the server rejects in validation
 apiVersion: v1
 kind: Secret
 metadata:
   name: ""
 ---
+# e2e-skip: an empty name, which the server rejects in validation
 apiVersion: v1
 kind: Secret
 metadata:
   name: ""
 ---
+# e2e-skip: no apiVersion, which kubectl refuses before it sends the object
 kind: Secret
 metadata:
   name: token
 ---
+# e2e-skip: no apiVersion, which kubectl refuses before it sends the object
 kind: Secret
 metadata:
   name: token
