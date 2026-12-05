@@ -106,6 +106,8 @@ const BAD_NAME: &str = r#"The ConfigMap "A_b" is invalid: metadata.name: Invalid
 const NO_NAMESPACE: &str =
     r#"Error from server (NotFound): error when creating "a.yaml": namespaces "Team_A" not found"#;
 const JOB_NAME: &str = r#"The Job "a" is invalid: spec.template.labels: Invalid value: "aaaa": must be no more than 63 characters"#;
+const EXISTS: &str = r#"Error from server (AlreadyExists): error when creating "a.yaml": configmaps "settings" already exists"#;
+const STORED: &str = "configmap/settings created";
 const BAD_LABEL: &str = r#"The Pod "a" is invalid: metadata.labels: Invalid value: "a b": name part must consist of alphanumeric characters"#;
 
 /// Rule, reported, accepted, server output, expected mismatch.
@@ -220,6 +222,24 @@ const ANSWERS: &[(&str, bool, bool, &str, Option<&str>)] = &[
     ("KL1010", true, false, BAD_LABEL, None),
     ("KL1010", false, false, MISMATCH, None),
     ("KL1010", true, false, BAD_SELECTOR, BEFORE),
+    ("KL1004", true, false, EXISTS, None),
+    ("KL1004", false, true, STORED, None),
+    ("KL1004", false, false, NO_NAME, BEFORE),
+    ("KL1004", true, false, NO_NAME, BEFORE),
+    (
+        "KL1004",
+        true,
+        true,
+        STORED,
+        Some("reported, but the server does not say (AlreadyExists): error when creating"),
+    ),
+    (
+        "KL1004",
+        false,
+        false,
+        EXISTS,
+        Some("not reported, but the server says (AlreadyExists): error when creating"),
+    ),
     ("KL1011", true, true, HIDES, None),
     ("KL1011", false, true, CREATED, None),
     ("KL1011", false, false, NAMELESS, BEFORE),
