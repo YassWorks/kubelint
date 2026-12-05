@@ -16,6 +16,7 @@ spec:
         image: nginx:1.27
 ---
 # Reported: a StatefulSet with one replica, in flow style with a non-ASCII name.
+# e2e-skip: a non-ASCII name, which the server rejects in validation
 {apiVersion: apps/v1, kind: StatefulSet, metadata: {name: base-de-données}, spec: {serviceName: db, replicas: 1, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}}
 ---
 # Not reported: two replicas.
@@ -87,6 +88,7 @@ spec:
         image: app:1.0
 ---
 # Not reported: a quoted "1" is a schema problem, not an integer.
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -137,6 +139,7 @@ spec:
         image: app:1.0
 ---
 # Not reported: a custom resource with a replicas field.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:
@@ -145,6 +148,8 @@ spec:
   replicas: 1
 ---
 # Reported: a Deployment without a name, named by its kind only.
+# e2e-skip: no name, which `kubectl apply` refuses before it sends the object, and no
+# selector or pod template, which the server requires
 apiVersion: apps/v1
 kind: Deployment
 metadata:

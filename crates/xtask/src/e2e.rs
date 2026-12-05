@@ -22,6 +22,18 @@ pub struct Check {
     pub needles: &'static [&'static str],
 }
 
+impl Check {
+    /// A rule whose findings are advice on objects the server takes.
+    pub const fn accepted(code: &'static str) -> Self {
+        Self {
+            code,
+            request: Request::Apply,
+            stage: Stage::Accepted,
+            needles: &[],
+        }
+    }
+}
+
 /// The `kubectl` command that sends a case to the server.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Request {
@@ -61,6 +73,9 @@ pub enum Stage {
     /// The server stores an object only after validation and admission passed, and only
     /// then answers that one with the same identity already exists.
     Storage,
+    /// The server accepts the case whether the rule reports it or not: the rule's field
+    /// is valid either way, and the finding is advice.
+    Accepted,
     /// Pod Security admission, in namespaces that enforce the level. The needles are check
     /// names of `k8s.io/pod-security-admission/policy`.
     PodSecurity(Level),
@@ -215,6 +230,13 @@ pub const CHECKS: &[Check] = &[
         stage: Stage::PodSecurity(Level::Baseline),
         needles: &["hostPath volumes"],
     },
+    Check::accepted("KL2008"),
+    Check::accepted("KL2009"),
+    Check::accepted("KL3001"),
+    Check::accepted("KL3002"),
+    Check::accepted("KL3003"),
+    Check::accepted("KL3004"),
+    Check::accepted("KL3005"),
 ];
 
 /// One YAML document of a fixture, with the comment that precedes it.
@@ -342,6 +364,10 @@ fn case(
 
 /// Why the server disagrees with kubelint on `case`, or `None` when it agrees.
 pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String> {
+    if check.stage == Stage::Accepted {
+        return (!outcome.accepted)
+            .then(|| "the server rejected the case, which the rule does not claim".to_owned());
+    }
     let output = without_indices(&outcome.output);
     let named = check.needles.iter().any(|needle| match check.stage {
         Stage::PodSecurity(_) => {
@@ -362,7 +388,7 @@ pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String>
             Stage::Decoding => validated,
             Stage::Validation => validated && !output.contains("invalid label selector"),
             Stage::PodSecurity(_) => output.contains("violates PodSecurity"),
-            Stage::Warning | Stage::Storage => false,
+            Stage::Warning | Stage::Storage | Stage::Accepted => false,
         };
     let needles = check.needles.join(" or ");
     match (judged, case.reported, named) {

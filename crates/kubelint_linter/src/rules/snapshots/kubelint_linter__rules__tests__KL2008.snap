@@ -24,93 +24,93 @@ warning[KL2008]: container `web` sets env var `AWS_SECRET_ACCESS_KEY` to a liter
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `setup` sets env var `api-key` to a literal value
-  --> security/KL2008.yaml:35:27
+  --> security/KL2008.yaml:36:27
    |
-35 |     env: [{name: api-key, value: clé-secrète}]
+36 |     env: [{name: api-key, value: clé-secrète}]
    |                           ^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container sets env var `smtp.password` to a literal value
-  --> security/KL2008.yaml:40:7
+  --> security/KL2008.yaml:41:7
    |
-40 |       value: mot-de-passe
+41 |       value: mot-de-passe
    |       ^^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container sets env var `clientSecret` to a literal value
-  --> security/KL2008.yaml:42:7
+  --> security/KL2008.yaml:43:7
    |
-42 |       value: |
+43 |       value: |
    |       ^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container sets env var `awsSecretKey` to a literal value
-  --> security/KL2008.yaml:44:28
+  --> security/KL2008.yaml:45:28
    |
-44 |     - {name: awsSecretKey, value: abc}
+45 |     - {name: awsSecretKey, value: abc}
    |                            ^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container sets env var `privateKey` to a literal value
-  --> security/KL2008.yaml:45:26
+  --> security/KL2008.yaml:46:26
    |
-45 |     - {name: privateKey, value: "-----BEGIN KEY-----"}
+46 |     - {name: privateKey, value: "-----BEGIN KEY-----"}
    |                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container sets env var `API_TOKEN` to a literal value
-  --> security/KL2008.yaml:46:25
+  --> security/KL2008.yaml:47:25
    |
-46 |     - {name: API_TOKEN, value: "$(PREFIX)hunter2$(SUFFIX)"}
+47 |     - {name: API_TOKEN, value: "$(PREFIX)hunter2$(SUFFIX)"}
    |                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `débogage` sets env var `SERVICE_CREDENTIALS` to a literal value
-  --> security/KL2008.yaml:51:35
+  --> security/KL2008.yaml:52:35
    |
-51 |     - {name: SERVICE_CREDENTIALS, value: "user:pass"}
+52 |     - {name: SERVICE_CREDENTIALS, value: "user:pass"}
    |                                   ^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `agent` sets env var `AGENT_TOKEN` to a literal value
-  --> security/KL2008.yaml:66:65
+  --> security/KL2008.yaml:67:65
    |
-66 |       - {name: agent, image: agent:3, env: [{name: AGENT_TOKEN, value: t0k3n}]}
+67 |       - {name: agent, image: agent:3, env: [{name: AGENT_TOKEN, value: t0k3n}]}
    |                                                                 ^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `db` sets env var `POSTGRES_PASSWORD` to a literal value
-  --> security/KL2008.yaml:82:72
+  --> security/KL2008.yaml:83:72
    |
-82 |       - {name: db, image: postgres:17, env: [{name: POSTGRES_PASSWORD, value: placeholder}]}
+83 |       - {name: db, image: postgres:17, env: [{name: POSTGRES_PASSWORD, value: placeholder}]}
    |                                                                        ^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `migrate` sets env var `JWT_SECRET` to a literal value
-  --> security/KL2008.yaml:94:66
+  --> security/KL2008.yaml:95:66
    |
-94 |       - {name: migrate, image: app:1.0, env: [{name: JWT_SECRET, value: changeme}]}
+95 |       - {name: migrate, image: app:1.0, env: [{name: JWT_SECRET, value: changeme}]}
    |                                                                  ^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `report` sets env var `SLACK_API_KEY` to a literal value
-   --> security/KL2008.yaml:109:73
+   --> security/KL2008.yaml:110:73
     |
-109 |           - {name: report, image: report:2, env: [{name: SLACK_API_KEY, value: xoxb-1}]}
+110 |           - {name: report, image: report:2, env: [{name: SLACK_API_KEY, value: xoxb-1}]}
     |                                                                         ^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `app` sets env var `DB_PASSWORD` to a literal value
-   --> security/KL2008.yaml:178:27
+   --> security/KL2008.yaml:180:27
     |
-178 |     - {name: DB_PASSWORD, value: "10"}
+180 |     - {name: DB_PASSWORD, value: "10"}
     |                           ^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 
 warning[KL2008]: container `app` sets env var `API_TOKEN` to a literal value
-   --> security/KL2008.yaml:179:25
+   --> security/KL2008.yaml:181:25
     |
-179 |     - {name: API_TOKEN, value: "yes-really"}
+181 |     - {name: API_TOKEN, value: "yes-really"}
     |                         ^^^^^^^^^^^^^^^^^^^
   = help: store the value in a Secret and read it with `valueFrom.secretKeyRef`
 

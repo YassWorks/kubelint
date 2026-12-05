@@ -59,51 +59,51 @@ warning[KL3001]: container `null-memory` has no memory limit
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container `setup` has no memory limit
-  --> reliability/KL3001.yaml:54:11
+  --> reliability/KL3001.yaml:55:11
    |
-54 |   - name: setup
+55 |   - name: setup
    |           ^^^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container `proxy` has no memory limit
-  --> reliability/KL3001.yaml:56:11
+  --> reliability/KL3001.yaml:57:11
    |
-56 |   - name: proxy
+57 |   - name: proxy
    |           ^^^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container has no memory limit
-  --> reliability/KL3001.yaml:60:5
+  --> reliability/KL3001.yaml:61:5
    |
-60 |   - image: app:1.0
+61 |   - image: app:1.0
    |     ^^^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container has no memory limit
-  --> reliability/KL3001.yaml:61:11
+  --> reliability/KL3001.yaml:62:11
    |
-61 |   - name: ""
+62 |   - name: ""
    |           ^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container has no memory limit
-  --> reliability/KL3001.yaml:63:11
+  --> reliability/KL3001.yaml:64:11
    |
-63 |   - name: " "
+64 |   - name: " "
    |           ^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container `report` has no memory limit
-  --> reliability/KL3001.yaml:81:19
+  --> reliability/KL3001.yaml:82:19
    |
-81 |           - name: report
+82 |           - name: report
    |                   ^^^^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 
 warning[KL3001]: container `base-de-données` has no memory limit
-   --> reliability/KL3001.yaml:102:15
+   --> reliability/KL3001.yaml:104:15
     |
-102 |       - name: base-de-données
+104 |       - name: base-de-données
     |               ^^^^^^^^^^^^^^^
   = help: set `resources.limits.memory`, for example `memory: 512Mi`
 

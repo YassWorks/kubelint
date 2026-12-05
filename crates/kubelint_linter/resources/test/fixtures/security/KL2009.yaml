@@ -31,6 +31,7 @@ spec:
 ---
 # Reported: set to false (also as a YAML 1.1 boolean), in init and ephemeral
 # containers, and containers without a name (the second is reported at its first key).
+# e2e-skip: unnamed containers, an ephemeral container and a non-ASCII name, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -67,6 +68,7 @@ spec:
 ---
 # Reported: a pod-level securityContext does not set it for the containers, a
 # privileged container is still checked, and a Linux pod is checked.
+# e2e-skip: the Pod `securityContext` has no `readOnlyRootFilesystem`, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -99,6 +101,7 @@ spec:
     securityContext: {readOnlyRootFilesystem: yes}
 ---
 # Not reported: quoted strings and a number (schema problems).
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -131,6 +134,7 @@ spec:
     image: app:1.0
 ---
 # Not reported: a custom resource with a pod-like shape, and a ConfigMap.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

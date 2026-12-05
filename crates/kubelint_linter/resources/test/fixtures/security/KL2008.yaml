@@ -24,6 +24,7 @@ spec:
 # Reported: lower case, `-` and `.` separators, camel case, two references around
 # a literal, flow style, non-ASCII values, a block scalar, init and ephemeral
 # containers, and a container without a name.
+# e2e-skip: an unnamed container, an ephemeral container and a non-ASCII name, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -111,6 +112,7 @@ spec:
 # Not reported: values from a Secret, empty and whitespace-only values, a `$(VAR)` or
 # `${VAR}` reference, names with a secret word that is not at the end, other names, an
 # entry without a `value` and one without a `name`.
+# e2e-skip: an env var without a name, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -179,6 +181,7 @@ spec:
     - {name: API_TOKEN, value: "yes-really"}
 ---
 # Not reported: non-string values (KL1009 reports them) and a null value.
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -194,6 +197,7 @@ spec:
     - {name: DB_PASSWORD, value: [a]}
 ---
 # Not reported: a custom resource with a pod-like shape.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

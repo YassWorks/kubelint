@@ -10,16 +10,16 @@ info[KL3005]: Deployment `web` runs a single replica (`replicas: 1`)
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 
 info[KL3005]: StatefulSet `base-de-données` runs a single replica (`replicas: 1`)
-  --> reliability/KL3005.yaml:19:101
+  --> reliability/KL3005.yaml:20:101
    |
-19 | {apiVersion: apps/v1, kind: StatefulSet, metadata: {name: base-de-données}, spec: {serviceName: db, replicas: 1, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}}
+20 | {apiVersion: apps/v1, kind: StatefulSet, metadata: {name: base-de-données}, spec: {serviceName: db, replicas: 1, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}}
    |                                                                                                     ^^^^^^^^^^^
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 
 info[KL3005]: the Deployment runs a single replica (`replicas: 1`)
-   --> reliability/KL3005.yaml:153:3
+   --> reliability/KL3005.yaml:158:3
     |
-153 |   replicas: 1
+158 |   replicas: 1
     |   ^^^^^^^^^^^
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 

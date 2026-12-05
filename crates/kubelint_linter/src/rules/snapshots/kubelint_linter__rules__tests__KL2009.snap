@@ -38,51 +38,51 @@ warning[KL2009]: container `tilde` does not set `readOnlyRootFilesystem: true`
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container `setup` has a writable root filesystem
-  --> security/KL2009.yaml:42:23
+  --> security/KL2009.yaml:43:23
    |
-42 |     securityContext: {readOnlyRootFilesystem: false}
+43 |     securityContext: {readOnlyRootFilesystem: false}
    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container has a writable root filesystem
-  --> security/KL2009.yaml:46:7
+  --> security/KL2009.yaml:47:7
    |
-46 |       readOnlyRootFilesystem: no
+47 |       readOnlyRootFilesystem: no
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:47:5
+  --> security/KL2009.yaml:48:5
    |
-47 |   - image: app:1.0
+48 |   - image: app:1.0
    |     ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container `débogage` does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:49:11
+  --> security/KL2009.yaml:50:11
    |
-49 |   - name: débogage
+50 |   - name: débogage
    |           ^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container `report` does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:65:19
+  --> security/KL2009.yaml:66:19
    |
-65 |           - name: report
+66 |           - name: report
    |                   ^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container `app` does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:80:11
+  --> security/KL2009.yaml:82:11
    |
-80 |   - name: app
+82 |   - name: app
    |           ^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
 warning[KL2009]: container `privileged` does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:82:11
+  --> security/KL2009.yaml:84:11
    |
-82 |   - name: privileged
+84 |   - name: privileged
    |           ^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
 
