@@ -45,6 +45,7 @@ spec:
 ---
 # Reported: an init container, a sidecar, a container without a name (at its first
 # key), and containers with an empty and a blank name (at the name).
+# e2e-skip: unnamed and blank container names, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -83,6 +84,7 @@ spec:
 ---
 # Reported: a StatefulSet with a non-ASCII container name, and a null pod-level
 # memory limit does not bound the containers.
+# e2e-skip: a non-ASCII container name, which the server rejects in validation
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -103,6 +105,7 @@ spec:
         image: postgres:17
 ---
 # Not reported: memory limits, including one KL1007 reports as invalid.
+# e2e-skip: an invalid quantity, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -125,6 +128,7 @@ spec:
         memory: lots
 ---
 # Not reported: an ephemeral container, where resources are not allowed.
+# e2e-skip: an ephemeral container, which the server refuses on create
 apiVersion: v1
 kind: Pod
 metadata:
@@ -152,6 +156,7 @@ spec:
     image: app:1.0
 ---
 # Not reported: resources and limits that are not mappings (schema problems).
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -167,6 +172,7 @@ spec:
       limits: [memory]
 ---
 # Not reported: a pod-level resources value that is not a mapping (a schema problem).
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -178,6 +184,7 @@ spec:
     image: app:1.0
 ---
 # Not reported: a custom resource with a pod-like shape, and a ConfigMap.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

@@ -25,6 +25,7 @@ spec:
 ---
 # Reported: init and ephemeral containers, a container without a name, and a
 # non-ASCII container name.
+# e2e-skip: an unnamed container, an ephemeral container and a non-ASCII name, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -77,6 +78,8 @@ spec:
     image: nginx:latest@sha256:0d17b565c37bcbd895e9d92315a05c1c3c9a29f762b011a10c54a66cd53c9b31
 ---
 # Not reported: a missing, empty, null or non-string image (schema problems).
+# e2e-skip: a non-string image, which the server rejects while decoding, and missing,
+# empty or padded images, which it rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -117,6 +120,7 @@ spec:
     image: registry.example.com/équipe/app:latest
 ---
 # Not reported: a custom resource with a pod-like shape, and a ConfigMap.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

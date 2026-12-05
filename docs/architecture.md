@@ -688,8 +688,9 @@ disagreement fails CI.
   its field is wrong (its needles) and the stage where the server gives them. A needle
   matches within one line, with list indices written `[]` and `*` for any text, so it
   names the field and not only the error (`containers[].name: Duplicate value`, not a
-  duplicate volume name). A case agrees when the rule reports it exactly when the
-  server gives one of them.
+  duplicate volume name). A case agrees when the rule reports it exactly when the server
+  gives one of them, except at the `Accepted` stage, which has no needles: there a case
+  agrees when the server accepts it.
 
   | Stage | Rules | The server judged the case when |
   | --- | --- | --- |
@@ -698,6 +699,7 @@ disagreement fails CI.
   | Validation | KL1003, KL1005, KL1006, KL1008, KL1010 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |
+  | Accepted | KL2008, KL2009, KL3001 to KL3005 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
   | Pod Security | KL2001 to KL2007 | it accepted the case or named a Pod Security check, in namespaces that enforce the rule's level (`baseline` or `restricted`) |
 
   A Pod Security needle is a check name (`privileged`, `runAsNonRoot != true`...),
@@ -719,17 +721,22 @@ testable that the server rejects for something else too: a `restricted` namespac
 several checks at once, and most fixture workloads have no containers. `kubectl apply`
 stays the default because it is what users run. A dry run of `kubectl create` is used
 where `apply` sends nothing, and KL1004 needs a real `kubectl create` because `apply`
-turns the second copy of an object into an update, which never gets `AlreadyExists`.
+turns the second copy of an object into an update, which never gets `AlreadyExists`. The
+rules of the `Accepted` stage are judged by acceptance alone, because the server has no
+answer for their advice (a missing memory limit or an unpinned tag): what the check can
+show is that their fixtures, reported or not, are objects the server takes.
 
 **Rejected:** a separate set of end to end examples (it drifts from the fixtures); a
 list of skipped cases outside the fixtures (line numbers move with every edit); running
 only the newest version (Pod Security changed between 1.34 and 1.35, and KL1008 knows
 version dependent names); `kubectl create` for every rule (it keeps the null labels that
 `apply` drops, so KL1005 cases would change verdict); for KL1004, one dry run of each
-duplicate pair (the server accepts both) and a delete after every case (a duplicate
-in a later case would never meet its first copy); skipping the KL1003 and KL1008
-cases without a `name` (every case KL1003 reports, and every KL1008 case with a
-`generateName` and no `name`).
+duplicate pair (the server accepts both) and a delete after every case (a duplicate in a
+later case would never meet its first copy); skipping the KL1003 and KL1008 cases
+without a `name` (every case KL1003 reports, and every KL1008 case with a `generateName`
+and no `name`); for the `Accepted` stage, needles of their own (the server says nothing
+about the advice) and splitting every case it rejects into a valid part and an invalid
+one now (a known gap in the roadmap, too large for this check).
 
 ## Performance budget
 

@@ -73,9 +73,11 @@ enum values, and removed or deprecated API versions.
   so the check stores the cases in order with a real `kubectl create`, judges a copy by
   `AlreadyExists`, and deletes the cases before and after, finishing the namespaces it
   deletes through their `finalize` subresource
-- [ ] End to end check of the remaining rules (syntax, KL2008, KL2009, reliability): a
-  case the rule passes is accepted, and a case it reports is accepted too unless the
-  rule says the server rejects it
+- [x] End to end check of KL2008, KL2009 and the reliability rules (KL3001 to KL3005):
+  the server accepts every case, reported or not
+- [ ] End to end check of the syntax rules (KL0001 to KL0003): `kubectl` refuses a file
+  KL0001 reports and accepts the others, and a case KL0002 or KL0003 reports is
+  accepted too
 - [ ] Span-aware validator that walks an object against its schema and stays silent on
   kinds it does not know (custom resources). User-provided CRD schemas come after M4
 - [ ] KL1101 `unknown-field`, with "did you mean" suggestions
@@ -209,9 +211,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   KL2003, KL2006), non-ASCII labels (KL2004, KL2007), a `hostPath` without a path or a
   volume without a name (KL2005, KL2007). So the flow style and non-ASCII cases of
   KL2004, KL2005 and KL2007 and the only reported Pod case of KL2005 are never checked.
-  Splitting each case into a valid part and an invalid one would check them. Only KL2003
-  has a checked case with init containers, and none can have ephemeral containers,
-  which the server refuses on create.
+  KL2008, KL2009 and KL3001 to KL3004 skip their cases with unnamed containers,
+  non-ASCII container names and ephemeral containers the same way, KL3004 its case with
+  every probe handler type, KL3005 its flow style StatefulSet with a non-ASCII name and
+  its Deployment without a name, KL2008 its case with an env var without a name, and
+  KL2009 its pod-level `securityContext` case, the only one with a privileged container
+  and a Linux pod, which the server accepts once `readOnlyRootFilesystem` is moved off
+  the pod. Splitting each case into a valid part and an invalid one would check them.
+  Only KL2003 has a checked case with init containers, and none can have ephemeral
+  containers, which the server refuses on create.
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
 - KL1010 checks workload and Service selectors only. PodDisruptionBudget, NetworkPolicy

@@ -31,30 +31,30 @@ info[KL3004]: container `startup` has no readiness probe
   = help: add a `readinessProbe`, such as an `httpGet` on a health endpoint, so the container gets traffic only once it can serve it
 
 info[KL3004]: container `base-de-données` has no readiness probe
-  --> reliability/KL3004.yaml:42:15
+  --> reliability/KL3004.yaml:43:15
    |
-42 |       - name: base-de-données
+43 |       - name: base-de-données
    |               ^^^^^^^^^^^^^^^
   = help: add a `readinessProbe`, such as an `httpGet` on a health endpoint, so the container gets traffic only once it can serve it
 
 info[KL3004]: container has no readiness probe
-  --> reliability/KL3004.yaml:58:9
+  --> reliability/KL3004.yaml:60:9
    |
-58 |       - image: agent:3
+60 |       - image: agent:3
    |         ^^^^^
   = help: add a `readinessProbe`, such as an `httpGet` on a health endpoint, so the container gets traffic only once it can serve it
 
 info[KL3004]: container `app` has no readiness probe
-  --> reliability/KL3004.yaml:73:15
+  --> reliability/KL3004.yaml:75:15
    |
-73 |       - name: app
+75 |       - name: app
    |               ^^^
   = help: add a `readinessProbe`, such as an `httpGet` on a health endpoint, so the container gets traffic only once it can serve it
 
 info[KL3004]: container `app` has no readiness probe
-  --> reliability/KL3004.yaml:87:15
+  --> reliability/KL3004.yaml:89:15
    |
-87 |       - name: app
+89 |       - name: app
    |               ^^^
   = help: add a `readinessProbe`, such as an `httpGet` on a health endpoint, so the container gets traffic only once it can serve it
 

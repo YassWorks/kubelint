@@ -44,6 +44,7 @@ spec:
 ---
 # Reported: a memory limit covers only the memory request, init containers and
 # sidecars, and a container without a name (at its first key).
+# e2e-skip: an unnamed container, which the server rejects in validation
 apiVersion: v1
 kind: Pod
 metadata:
@@ -65,6 +66,7 @@ spec:
 ---
 # Reported: a StatefulSet with a non-ASCII container name, and a pod-level memory
 # request does not cover CPU.
+# e2e-skip: a non-ASCII container name, which the server rejects in validation
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -102,6 +104,7 @@ spec:
 ---
 # Not reported: requests, limits that Kubernetes copies into requests, a mix of both,
 # and an invalid quantity that KL1007 reports.
+# e2e-skip: an invalid quantity, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -139,6 +142,7 @@ spec:
         memory: plenty
 ---
 # Not reported: an ephemeral container, where resources are not allowed.
+# e2e-skip: an ephemeral container, which the server refuses on create
 apiVersion: v1
 kind: Pod
 metadata:
@@ -184,6 +188,7 @@ spec:
         memory: 512Mi
 ---
 # Not reported: resources and requests that are not mappings (schema problems).
+# e2e-skip: a schema problem, which the server rejects while decoding
 apiVersion: v1
 kind: Pod
 metadata:
@@ -199,6 +204,7 @@ spec:
       requests: [cpu, memory]
 ---
 # Not reported: a custom resource with a pod-like shape, and a ConfigMap.
+# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:
