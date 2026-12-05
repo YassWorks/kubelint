@@ -33,6 +33,7 @@ pub static ALL: &[&dyn Rule] = &[
     &correctness::NonStringEnvValue,
     &correctness::InvalidLabel,
     &correctness::DuplicateEnvName,
+    &correctness::UnknownField,
     &security::PrivilegedContainer,
     &security::PrivilegeEscalationAllowed,
     &security::RunAsRoot,

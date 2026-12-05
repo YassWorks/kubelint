@@ -14,6 +14,7 @@ mod non_string_env_value;
 mod selector_mismatch;
 #[cfg(test)]
 mod tests;
+mod unknown_field;
 
 pub use duplicate_container_name::DuplicateContainerName;
 pub use duplicate_env_name::DuplicateEnvName;
@@ -26,6 +27,7 @@ pub use missing_kind::MissingKind;
 pub use missing_object_name::MissingObjectName;
 pub use non_string_env_value::NonStringEnvValue;
 pub use selector_mismatch::SelectorMismatch;
+pub use unknown_field::UnknownField;
 
 use kubelint_k8s::{BuiltinKind, Object};
 use kubelint_source::TextRange;

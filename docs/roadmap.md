@@ -79,7 +79,7 @@ enum values, and removed or deprecated API versions.
   exactly the cases KL0001 reports, and reads every KL0002 and KL0003 case
 - [x] Span-aware validator that walks an object against its schema and stays silent on
   kinds it does not know (custom resources). User-provided CRD schemas come after M4
-- [ ] KL1101 `unknown-field`, with "did you mean" suggestions
+- [x] KL1101 `unknown-field`, with "did you mean" suggestions
 - [ ] KL1102 `invalid-field-type`, without reporting again the values KL1009 and KL1010
   already report
 - [ ] KL1103 `missing-required-field`, only for fields the API server rejects when
@@ -169,7 +169,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   way, kubectl keeps the last one without a word, and KL0002 misses it. KL1010 reports
   label keys the server accepts (`.5` and `+1` arrive as `"0.5"` and `"1"`) and misses
   `1e20` (`"1e+20"`, rejected). KL1005 reports a selector `on: a` against a template
-  label `"true": a`, which the server accepts. A null key (`~`) or a key in the unsigned
+  label `"true": a`, which the server accepts. KL1101 names a key such as `on` as written
+  (`spec.on`), where the server says `spec.true`, and may suggest a field for it. A null key (`~`) or a key in the unsigned
   64-bit range makes kubectl refuse the document, with no finding.
 - A plain `.inf` or `.nan` anywhere makes kubectl refuse the file (`json: unsupported
   value: +Inf`), with no finding except where a rule reads the value as a number
@@ -200,6 +201,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).
+- KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
+  distance counts a swap as two edits, and a four letter key allows one.
 - KL1007 passes a mapping or a list where a quantity goes, which the server rejects as a
   bad quantity. KL1102 `invalid-field-type` should report it.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
