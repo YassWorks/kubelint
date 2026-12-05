@@ -77,12 +77,14 @@ enum values, and removed or deprecated API versions.
   the server accepts every case, reported or not
 - [x] End to end check of the syntax rules (KL0001 to KL0003): `kubectl` refuses as YAML
   exactly the cases KL0001 reports, and reads every KL0002 and KL0003 case
-- [ ] Span-aware validator that walks an object against its schema and stays silent on
+- [x] Span-aware validator that walks an object against its schema and stays silent on
   kinds it does not know (custom resources). User-provided CRD schemas come after M4
 - [ ] KL1101 `unknown-field`, with "did you mean" suggestions
 - [ ] KL1102 `invalid-field-type`, without reporting again the values KL1009 and KL1010
   already report
-- [ ] KL1103 `missing-required-field`
+- [ ] KL1103 `missing-required-field`, only for fields the API server rejects when
+  missing: the OpenAPI `required` lists include booleans such as `served` of a CRD
+  version, which decode as `false` and pass
 - [ ] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
   OpenAPI documents have none), starting with the fields users get wrong most
   (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
@@ -144,13 +146,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.
-
-- The OpenAPI documents of a release list alpha and beta group versions that its API
-  server serves only when they are enabled: the 1.34 schema has
-  `certificates.k8s.io/v1alpha1` and `v1beta1` `ClusterTrustBundle`, and a default 1.34
-  server serves no alpha or beta group version at all (`kubectl` reports `no matches for
-  kind`). The schema validator will check such objects as known kinds. Deciding how to
-  treat them belongs to the validator item.
 
 ### YAML layer
 
@@ -292,6 +287,10 @@ before building it.
 - Non-string values in `ConfigMap.data` and in annotations.
 - Annotation key syntax.
 - `matchExpressions` key and value syntax.
+- An alpha or beta group version that a default API server does not serve (the 1.34
+  OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a
+  default 1.34 server answers `no matches for kind`). The schema validator checks such
+  objects as known kinds.
 - An `apiVersion` that is newer than the selected Kubernetes version (it exists in a
   later version of the window). The schema validator skips it like a custom resource.
 - CronJob names longer than 52 characters.

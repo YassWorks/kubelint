@@ -53,7 +53,7 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 | `kubelint_yaml` | Span-preserving YAML tree built from `saphyr-parser` events. Comment extraction. Kubernetes-compatible scalar typing. | source |
 | `kubelint_diagnostics` | `Diagnostic`, `Severity`, `Label`, `Fix`, `Edit`, `Applicability`. Data only, no rendering. | source |
 | `kubelint_k8s` | `Object` view over a YAML document, `GroupVersionKind`, workload helpers (`pod_spec()`, `containers()`), Kubernetes value parsers (quantities, image references, DNS-1123 names, label syntax). | source, yaml |
-| `kubelint_schema` | The Kubernetes API schema of one version (`Schema`, `Shape`), read from the compact JSON form, and a lookup by group, version and kind ([schema validation](#schema-validation)). | source, yaml, k8s |
+| `kubelint_schema` | The Kubernetes API schema of one version (`Schema`, `Shape`), read from the compact JSON form, a lookup by group, version and kind, and the validator that checks an object against it ([schema validation](#schema-validation)). | source, yaml, k8s |
 | `kubelint_config` | Config file discovery and parsing (`kubelint.toml`, `.kubelint.toml`), CLI overrides, resolved `Settings`. Knows rule *selectors* as strings, not the rule registry. | source |
 | `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
 | `kubelint_output` | Renderers: `human` (`annotate-snippets`), `json`, `sarif`, `github`. | source, diagnostics |
@@ -550,12 +550,30 @@ problem with the `TextRange` of the offending key or value. Its rules:
   object with neither (`RawExtension`, the `JSON` of a CRD) accepts anything.
 - An explicit null (`key:`, `~`) is accepted for every field that is not required, as
   the API server treats it as unset. A required field that is null or missing is a
-  missing required field.
+  missing required field. A null list item is the exception: the server decodes it as
+  an empty object, so `ports: [~]` lacks `containerPort`.
 - Scalars are typed with `Node::resolve_kubernetes`, the YAML 1.1 rules `kubectl` uses,
-  so the validator agrees with what would be sent.
+  so the validator agrees with what would be sent. An integer field also takes an
+  integral float such as `1.0` or `1e2`, which `kubectl` sends as a JSON integer. A
+  number field takes any finite number, and a string or boolean field only its own
+  type.
 - An object whose group version kind is not in the selected version is skipped without
   a finding. That covers custom resources, removed versions (KL1104 reports those) and
   group versions added after the selected version.
+- An alpha or beta group version that the selected version's OpenAPI documents list is
+  checked like any other, although a default API server does not serve it (the 1.34
+  schema has `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`).
+- Of a key written twice in a mapping, only the last value is checked, as only that one
+  reaches the server.
+- `Schema::validate` returns typed problems (`UnknownField`, `WrongType`,
+  `MissingField`), each with the node it points at and its field path as the API server
+  writes it, with map keys in brackets
+  (`spec.template.spec.containers[0].resources.limits[cpu]`). It walks the tree with its
+  own stack, so a document nested 10,000 levels deep does not overflow the call stack.
+- `MissingField` follows the OpenAPI `required` lists, which the server does not enforce
+  by themselves: its validation code decides. A required boolean that is missing decodes
+  as `false` and passes (`served` of a CRD version), while a missing `containerPort` is
+  rejected. KL1103 chooses which of these problems to report.
 
 **Why:** the findings need exact positions and plain words, which a generic validator
 cannot give.
@@ -563,6 +581,16 @@ cannot give.
 **Rejected:** a JSON Schema crate such as `jsonschema` (it validates a
 `serde_json::Value`, which has no positions, its messages are generic, and Kubernetes
 OpenAPI is not plain JSON Schema).
+
+**Why alpha and beta versions are checked:** a cluster that enables such a group
+version validates its objects against the same schema, so a finding there is right
+wherever the object can be applied at all. Whether the group version is served is a
+different question, for a rule of its own.
+
+**Rejected:** skipping alpha and beta group versions (an unknown field in an object
+that a cluster serving the version rejects goes unreported); a list of default-served
+group versions per Kubernetes version (it is not in the OpenAPI documents and would be
+maintained by hand for every release).
 
 The schema rules KL1101 to KL1103 are rules like any other: the validator returns typed
 problems (unknown field, wrong type, missing required field) and each rule turns its
