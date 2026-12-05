@@ -403,7 +403,10 @@ dependencies = [
 name = "kubelint_schema"
 version = "0.22.2"
 dependencies = [
+ "insta",
  "kubelint_k8s",
+ "kubelint_source",
+ "kubelint_yaml",
  "serde",
  "serde_json",
 ]

@@ -1,0 +1,203 @@
+# A valid Deployment with every scalar type, IntOrString, Quantity and non-ASCII text:
+# no problem.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: {app: web}
+  annotations:
+    description: "café ☕"
+  creationTimestamp: null
+spec:
+  replicas: 1.0
+  revisionHistoryLimit: 0x10
+  strategy:
+    rollingUpdate: {maxSurge: 25%, maxUnavailable: 1}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      terminationGracePeriodSeconds: 3e1
+      automountServiceAccountToken: no
+      containers:
+        - name: web
+          image: nginx:1.27
+          args: [~, "--port=80"]
+          ports: [{containerPort: 80, protocol: TCP}]
+          resources:
+            limits: {cpu: 1.5, memory: 128Mi}
+          livenessProbe:
+            httpGet: {path: /, port: http}
+---
+# Unknown fields at several depths, including one with non-ASCII text and one in a
+# flow mapping, and a typo in `status`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: typos
+  lables: {app: web}
+spec:
+  replica: 2
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          imagePullPolice: Always
+          ports: [{containerPort: 80, prot: TCP}]
+          enviroñment: []
+status:
+  readyReplica: 1
+---
+# Wrong types: a float, a string and a bool for integers, a number and a bool for
+# strings, a mapping for a string, a scalar for a list and a list for a mapping, a
+# bool for a quantity and for an IntOrString.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: types
+  labels: [app]
+spec:
+  replicas: 1.5
+  minReadySeconds: "10"
+  revisionHistoryLimit: true
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      hostNetwork: "true"
+      containers:
+        - name: 12
+          image: yes
+          workingDir: {a: b}
+          args: --verbose
+          resources:
+            limits: {cpu: true}
+          livenessProbe:
+            tcpSocket: {port: false}
+---
+# Missing required fields: no `selector`, a null container `name` and a port without
+# `containerPort`. A null list item is an empty object, so it lacks `containerPort`
+# too, and `initContainers: [~]` lacks `name`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: missing
+spec:
+  template:
+    spec:
+      containers:
+        - name: ~
+          image: nginx:1.27
+          ports: [{protocol: TCP}, ~]
+      initContainers: [~]
+---
+# A ConfigMap with a number in `data` and `binaryData` set to null: one problem.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: config
+data:
+  port: 8080
+  host: "db"
+binaryData: ~
+---
+# A List checks each item against its own kind.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Service
+    metadata: {name: svc}
+    spec:
+      ports: [{port: "80"}]
+  - apiVersion: v1
+    kind: Secret
+    metadata: {name: secret}
+    stringData: {password: changeme}
+    tpye: Opaque
+---
+# A key written twice: only the last value reaches the server, so the first
+# `replicas` and the first `data` are not checked.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: twice
+spec:
+  replicas: 1.5
+  replicas: 2
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: "nginx:1.27"}]}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: twice
+data: {a: 1}
+data: {a: b}
+---
+# An integer field takes no value above the signed 64-bit range, and a number field
+# does (`revision` is an integer, `maximum` a number).
+apiVersion: apps/v1
+kind: ControllerRevision
+metadata:
+  name: big
+revision: 9223372036854775808
+data: {}
+---
+# A required boolean that is missing or null is a missing field to the validator,
+# though the API server decodes it as `false` and accepts the object.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.example.com
+spec:
+  group: example.com
+  scope: Namespaced
+  names: {kind: Widget, plural: widgets}
+  versions:
+  - name: v1
+    served: ~
+    storage: true
+    schema:
+      openAPIV3Schema: {type: object, maximum: 18446744073709551615}
+---
+# A RawExtension accepts anything: no problem.
+apiVersion: apps/v1
+kind: ControllerRevision
+metadata:
+  name: revision
+revision: 1
+data:
+  anything: [goes, {here: 1}]
+---
+# A custom resource, a removed API version, a misspelled kind and an object without a
+# kind are not checked.
+apiVersion: example.com/v1
+kind: Widget
+spec:
+  anything: 1
+---
+apiVersion: extensions/v1beta1
+kind: Deployment
+spec:
+  replica: 1
+---
+apiVersion: apps/v1
+kind: deployment
+spec:
+  replica: 1
+---
+apiVersion: apps/v1
+spec:
+  replica: 1
