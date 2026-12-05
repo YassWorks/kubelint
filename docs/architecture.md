@@ -671,7 +671,8 @@ disagreement fails CI.
 
 - It splits a fixture at its `---` lines into cases, each with the comment above it, and
   lints the whole file with only that rule, at the server's version. A case is reported
-  when a finding starts inside it.
+  when a finding starts inside it or on the `---` line after it, where the parser
+  reports a flow collection the case left open.
 - It creates every namespace the cases use and sends each case alone, with the check's
   `kubectl` command: `apply --dry-run=server` by default, and
   `create --dry-run=server` for KL1001, KL1002, KL1003 and KL1008, because
@@ -689,11 +690,14 @@ disagreement fails CI.
   matches within one line, with list indices written `[]` and `*` for any text, so it
   names the field and not only the error (`containers[].name: Duplicate value`, not a
   duplicate volume name). A case agrees when the rule reports it exactly when the server
-  gives one of them, except at the `Accepted` stage, which has no needles: there a case
-  agrees when the server accepts it.
+  gives one of them, except at the `Accepted` and `Parsed` stages, which have no
+  needles: there a case agrees when the server accepts it, or when `kubectl` reads it as
+  YAML.
 
   | Stage | Rules | The server judged the case when |
   | --- | --- | --- |
+  | Parsing | KL0001 | always (`kubectl` reads the YAML, or the JSON of a case that starts with `{`, first, so any other answer shows it parsed the case) |
+  | Parsed | KL0002, KL0003 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
   | Decoding | KL1007, KL1009 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
   | Validation | KL1003, KL1005, KL1006, KL1008, KL1010 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
@@ -724,7 +728,10 @@ where `apply` sends nothing, and KL1004 needs a real `kubectl create` because `a
 turns the second copy of an object into an update, which never gets `AlreadyExists`. The
 rules of the `Accepted` stage are judged by acceptance alone, because the server has no
 answer for their advice (a missing memory limit or an unpinned tag): what the check can
-show is that their fixtures, reported or not, are objects the server takes.
+show is that their fixtures, reported or not, are objects the server takes. The syntax
+rules other than KL0001 are judged by parsing alone for the same reason: a duplicate key
+or a bad suppression is text `kubectl` reads without a word, and most of their cases are
+fragments that the server would reject for other fields.
 
 **Rejected:** a separate set of end to end examples (it drifts from the fixtures); a
 list of skipped cases outside the fixtures (line numbers move with every edit); running
@@ -736,7 +743,12 @@ later case would never meet its first copy); skipping the KL1003 and KL1008 case
 without a `name` (every case KL1003 reports, and every KL1008 case with a `generateName`
 and no `name`); for the `Accepted` stage, needles of their own (the server says nothing
 about the advice) and splitting every case it rejects into a valid part and an invalid
-one now (a known gap in the roadmap, too large for this check).
+one now (a known gap in the roadmap, too large for this check); for KL0002 and KL0003,
+acceptance by the server (19 of their 32 cases are fragments it rejects for other
+fields, which would need markers that say nothing about the rules); for KL0001, the
+`Client` stage, which reads the server's answer to a case `kubectl` did not parse, and a
+marker on each case whose error the parser finds at the next `---` (the finding is the
+rule's answer for that case, so it belongs to it).
 
 ## Performance budget
 

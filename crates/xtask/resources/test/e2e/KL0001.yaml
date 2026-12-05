@@ -1,0 +1,8 @@
+# The finding is on the separator.
+apiVersion: v1
+kind: Pod
+spec:
+  containers: [{name: web, image: nginx}
+---
+apiVersion: v1
+kind: Service

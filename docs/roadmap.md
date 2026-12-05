@@ -75,9 +75,8 @@ enum values, and removed or deprecated API versions.
   deletes through their `finalize` subresource
 - [x] End to end check of KL2008, KL2009 and the reliability rules (KL3001 to KL3005):
   the server accepts every case, reported or not
-- [ ] End to end check of the syntax rules (KL0001 to KL0003): `kubectl` refuses a file
-  KL0001 reports and accepts the others, and a case KL0002 or KL0003 reports is
-  accepted too
+- [x] End to end check of the syntax rules (KL0001 to KL0003): `kubectl` refuses as YAML
+  exactly the cases KL0001 reports, and reads every KL0002 and KL0003 case
 - [ ] Span-aware validator that walks an object against its schema and stays silent on
   kinds it does not know (custom resources). User-provided CRD schemas come after M4
 - [ ] KL1101 `unknown-field`, with "did you mean" suggestions
@@ -165,6 +164,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   lines after it.
 - CR-only line endings put every position on line 1, and a UTF-8 byte order mark counts
   as a column.
+- KL0001 misses YAML that kubectl refuses: a complex key (`data: {? [a, b] : c}`,
+  "invalid map key"), a `%YAML 1.3` directive and invalid `!!binary` base64. In a file
+  with an unclosed flow mapping followed by an unclosed quote in a later document, it
+  reports only the quote.
 - Mapping keys are read as written, but kubectl types them like values: `yes`, `y`, `on`
   and `true` become the key `"true"`, `1` and `01` become `"1"`, and a float key becomes a
   32-bit decimal (`2.718281828459045` becomes `"2.7182817"`). Of keys that collide this
