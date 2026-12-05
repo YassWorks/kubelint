@@ -1,0 +1,282 @@
+# Reported: a quoted number for an integer, with a hint to remove the quotes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: replicas
+spec:
+  replicas: "3"
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a fraction for an integer.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraction
+spec:
+  replicas: 1.5
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a YAML 1.1 boolean for a string, in a container of a CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: report
+              image: busybox:1.36
+              workingDir: on
+---
+# Reported: a quoted boolean for a boolean.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: host-network
+spec:
+  hostNetwork: "true"
+  containers: [{name: web, image: "nginx:1.27"}]
+---
+# Reported: a single string where a list belongs, in a flow mapping with non-ASCII
+# text.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: args
+spec:
+  containers: [{name: web, image: "nginx:1.27", args: --café}]
+---
+# Reported: a mapping where a string belongs.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: image
+spec:
+  containers:
+    - name: web
+      image: {name: nginx, tag: "1.27"}
+---
+# Reported: a list where a mapping belongs.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: list
+data:
+  - key=value
+---
+# Reported: a number in ConfigMap data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: number
+data:
+  port: 8080
+---
+# Reported: a boolean for an IntOrString port in a probe.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: probe
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      livenessProbe:
+        httpGet: {path: /, port: false}
+---
+# Reported: an item of a List is checked against its own kind.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Service
+    metadata: {name: svc}
+    spec:
+      ports: [{port: "80"}]
+---
+# Reported: a boolean where an HPA quantity belongs, which KL1007 does not check.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: hpa
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: AverageValue, averageValue: true}
+---
+# Reported: a number too large for an integer field, with no hint.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: huge
+spec:
+  replicas: 9223372036854775808
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a single string with a comma where a list belongs: the hint keeps it one
+# item.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: comma
+spec:
+  containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
+---
+# Reported: a number where a list of strings belongs, with no hint.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: number-args
+spec:
+  containers: [{name: web, image: "nginx:1.27", args: 8080}]
+---
+# Reported: a mapping where a quantity belongs, which KL1007 leaves to this rule.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quantity
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      resources:
+        limits: {memory: {value: 1Gi}}
+---
+# Not reported: values of every type in their fields, whole floats and hexadecimal
+# for integers, numbers for quantities, nulls, an IntOrString as a name and a number.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valid
+  labels: {app: web}
+  creationTimestamp: null
+spec:
+  replicas: 1.0
+  revisionHistoryLimit: 0x10
+  strategy:
+    rollingUpdate: {maxSurge: 25%, maxUnavailable: 1}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      terminationGracePeriodSeconds: 3e1
+      automountServiceAccountToken: no
+      containers:
+        - name: web
+          image: nginx:1.27
+          args: [~, "--port=80"]
+          ports: [{containerPort: 80, name: http}]
+          resources:
+            limits: {cpu: 1.5, memory: 128Mi}
+          livenessProbe:
+            httpGet: {path: /, port: http}
+---
+# Not reported: an env var value, a label value and a quantity of the wrong type,
+# which KL1009, KL1010 and KL1007 report.
+# e2e-skip: KL1009, KL1010 and KL1007 report these values, and the server names them
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: others
+  labels: {version: 2}
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          env: [{name: PORT, value: 8080}]
+          resources:
+            limits: {cpu: true}
+---
+# Not reported: values with a template placeholder, whose final text is unknown.
+# e2e-skip: a placeholder is a string, which the server rejects for an integer
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: templated
+spec:
+  replicas: ${REPLICAS}
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      hostNetwork: "{{ .Values.hostNetwork }}"
+      containers:
+        - name: web
+          image: nginx:1.27
+          args: $ARGS
+---
+# Not reported: a label value and an env var value of the wrong type that aliases
+# reuse elsewhere, which KL1010 and KL1009 report at the anchor.
+# e2e-skip: KL1009 and KL1010 report these values, and the server names them
+apiVersion: v1
+kind: Pod
+metadata:
+  name: aliases
+  labels: {version: &version 2}
+  annotations: {release: *version}
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      env: [{name: PORT, value: &port 8080}]
+      workingDir: *port
+---
+# Not reported: a date in a string field, which YAML 1.1 reads as a string.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: date
+data:
+  released: 2024-01-01
+---
+# Not reported: a custom resource.
+# e2e-skip: the API server does not know the kind
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: widget
+spec:
+  replicas: "3"

@@ -1,6 +1,7 @@
 //! KL1009 `non-string-env-value`.
 
 use kubelint_diagnostics::Severity;
+use kubelint_k8s::{Container, Object, PodSpec};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use crate::rules::container_subject;
@@ -29,35 +30,38 @@ impl Rule for NonStringEnvValue {
     }
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
-        let Some(pod) = cx.object().pod_spec() else {
-            return;
-        };
-        for container in pod.containers() {
-            for var in container.env().into_iter().flat_map(Node::items) {
-                let Some(value) = var.get("value") else {
-                    continue;
-                };
-                let NodeKind::Scalar(scalar) = &value.kind else {
-                    continue;
-                };
-                let type_name = match scalar.resolve_kubernetes() {
-                    ResolvedScalar::Null | ResolvedScalar::String => continue,
-                    ResolvedScalar::Bool(_) => "a boolean",
-                    ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) | ResolvedScalar::Float(_) => {
-                        "a number"
-                    }
-                };
-                let var_name = match var.get("name").and_then(Node::as_str) {
-                    Some(name) => format!("env var `{name}`"),
-                    None => "an env var".to_owned(),
-                };
-                let message = format!(
-                    "{} sets {var_name} to a value that YAML reads as {type_name}, not a string",
-                    container_subject(container)
-                );
-                let help = format!("quote the value: `value: \"{}\"`", scalar.value);
-                cx.report(cx.diagnostic(value.range, message).with_help(help));
-            }
+        for (container, var, value) in env_values(cx.object()) {
+            let NodeKind::Scalar(scalar) = &value.kind else {
+                continue;
+            };
+            let type_name = match scalar.resolve_kubernetes() {
+                ResolvedScalar::Null | ResolvedScalar::String => continue,
+                ResolvedScalar::Bool(_) => "a boolean",
+                ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) | ResolvedScalar::Float(_) => {
+                    "a number"
+                }
+            };
+            let var_name = match var.get("name").and_then(Node::as_str) {
+                Some(name) => format!("env var `{name}`"),
+                None => "an env var".to_owned(),
+            };
+            let message = format!(
+                "{} sets {var_name} to a value that YAML reads as {type_name}, not a string",
+                container_subject(container)
+            );
+            let help = format!("quote the value: `value: \"{}\"`", scalar.value);
+            cx.report(cx.diagnostic(value.range, message).with_help(help));
         }
     }
+}
+
+/// The `value` of every env var of every container, with the container and the var.
+pub(super) fn env_values(object: Object<'_>) -> Vec<(Container<'_>, &Node, &Node)> {
+    let containers = object.pod_spec().into_iter().flat_map(PodSpec::containers);
+    containers
+        .flat_map(|container| {
+            let vars = container.env().into_iter().flat_map(Node::items);
+            vars.filter_map(move |var| Some((container, var, var.get("value")?)))
+        })
+        .collect()
 }

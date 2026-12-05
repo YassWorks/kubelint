@@ -222,6 +222,16 @@ pub const CHECKS: &[Check] = &[
         needles: &["unknown field \"*\""],
     },
     Check {
+        code: "KL1102",
+        request: Request::Apply,
+        stage: Stage::Decoding,
+        needles: &[
+            "json: cannot unmarshal",
+            "invalid type for",
+            "quantities must match the regular expression",
+        ],
+    },
+    Check {
         code: "KL2001",
         request: Request::Apply,
         stage: Stage::PodSecurity(Level::Baseline),

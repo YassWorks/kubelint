@@ -1,0 +1,110 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1102]: `spec.replicas` of Deployment `replicas` must be an integer, not a string
+ --> correctness/KL1102.yaml:7:13
+  |
+7 |   replicas: "3"
+  |             ^^^
+  = help: remove the quotes: `3`
+
+error[KL1102]: `spec.replicas` of Deployment `fraction` must be an integer, not a fraction
+  --> correctness/KL1102.yaml:24:13
+   |
+24 |   replicas: 1.5
+   |             ^^^
+  = help: write a value of that type
+
+error[KL1102]: `spec.jobTemplate.spec.template.spec.containers[0].workingDir` of CronJob `report` must be a string, not a boolean
+  --> correctness/KL1102.yaml:50:27
+   |
+50 |               workingDir: on
+   |                           ^^
+  = help: quote the value: `"on"`
+
+error[KL1102]: `spec.hostNetwork` of Pod `host-network` must be a boolean, not a string
+  --> correctness/KL1102.yaml:58:16
+   |
+58 |   hostNetwork: "true"
+   |                ^^^^^^
+  = help: remove the quotes: `true`
+
+error[KL1102]: `spec.containers[0].args` of Pod `args` must be a list, not a string
+  --> correctness/KL1102.yaml:68:55
+   |
+68 |   containers: [{name: web, image: "nginx:1.27", args: --café}]
+   |                                                       ^^^^^^
+  = help: write it as a list: `["--café"]`
+
+error[KL1102]: `spec.containers[0].image` of Pod `image` must be a string, not a mapping
+  --> correctness/KL1102.yaml:78:14
+   |
+78 |       image: {name: nginx, tag: "1.27"}
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write a value of that type
+
+error[KL1102]: `data` of ConfigMap `list` must be a mapping, not a list
+  --> correctness/KL1102.yaml:86:5
+   |
+86 |   - key=value
+   |     ^^^^^^^^^
+  = help: write a value of that type
+
+error[KL1102]: `data[port]` of ConfigMap `number` must be a string, not an integer
+  --> correctness/KL1102.yaml:94:9
+   |
+94 |   port: 8080
+   |         ^^^^
+  = help: quote the value: `"8080"`
+
+error[KL1102]: `spec.containers[0].livenessProbe.httpGet.port` of Pod `probe` must be an integer or a string, not a boolean
+   --> correctness/KL1102.yaml:106:34
+    |
+106 |         httpGet: {path: /, port: false}
+    |                                  ^^^^^
+  = help: write a value of that type
+
+error[KL1102]: `spec.ports[0].port` of Service `svc` must be an integer, not a string
+   --> correctness/KL1102.yaml:116:22
+    |
+116 |       ports: [{port: "80"}]
+    |                      ^^^^
+  = help: remove the quotes: `80`
+
+error[KL1102]: `spec.metrics[0].resource.target.averageValue` of HorizontalPodAutoscaler `hpa` must be a string or a number, not a boolean
+   --> correctness/KL1102.yaml:130:52
+    |
+130 |         target: {type: AverageValue, averageValue: true}
+    |                                                    ^^^^
+  = help: write a value of that type
+
+error[KL1102]: `spec.replicas` of Deployment `huge` must be an integer, not a number too large for it
+   --> correctness/KL1102.yaml:138:13
+    |
+138 |   replicas: 9223372036854775808
+    |             ^^^^^^^^^^^^^^^^^^^
+  = help: write a value of that type
+
+error[KL1102]: `spec.containers[0].command` of Pod `comma` must be a list, not a string
+   --> correctness/KL1102.yaml:156:58
+    |
+156 |   containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
+    |                                                          ^^^^^^^^^^^^^^^^^^
+  = help: write it as a list: `["run --a=1, --b=2"]`
+
+error[KL1102]: `spec.containers[0].args` of Pod `number-args` must be a list, not an integer
+   --> correctness/KL1102.yaml:164:55
+    |
+164 |   containers: [{name: web, image: "nginx:1.27", args: 8080}]
+    |                                                       ^^^^
+  = help: write a value of that type
+
+error[KL1102]: `spec.containers[0].resources.limits[memory]` of Pod `quantity` must be a string or a number, not a mapping
+   --> correctness/KL1102.yaml:176:26
+    |
+176 |         limits: {memory: {value: 1Gi}}
+    |                          ^^^^^^^^^^^^
+  = help: write a value of that type
+
+15 finding(s) in 21 object(s)

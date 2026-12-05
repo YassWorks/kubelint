@@ -46,7 +46,7 @@ impl Rule for InvalidLabel {
 }
 
 /// The label maps of `object`, each with how messages call it.
-fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
+pub(super) fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
     let mut maps: Vec<(&Node, &'static str)> = Vec::new();
     maps.extend(object.labels().map(|labels| (labels, "label")));
     let spec = object.node().get("spec");
