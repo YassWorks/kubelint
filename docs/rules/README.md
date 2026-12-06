@@ -72,7 +72,7 @@ and those references must stay valid and readable across releases.
 | KL1103 | `missing-required-field` | on | error | implemented | M4 | A field the Kubernetes API server requires is absent. |
 | KL1104 | `removed-api-version` | on | error | planned | M4 | An `apiVersion` removed in the target Kubernetes version, with its replacement. |
 | KL1105 | `deprecated-api-version` | on | warning | planned | M4 | An `apiVersion` deprecated in the target Kubernetes version. |
-| KL1106 | `invalid-enum-value` | on | error | planned | M4 | A value outside a field's allowed set (for example `imagePullPolicy: Sometimes`). |
+| KL1106 | `invalid-enum-value` | on | error | implemented | M4 | A value outside a field's allowed set (for example `imagePullPolicy: Sometimes`). |
 
 KL1004 compares the objects of one file, never objects in different files.
 

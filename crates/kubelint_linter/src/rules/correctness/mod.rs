@@ -4,6 +4,7 @@
 mod duplicate_container_name;
 mod duplicate_env_name;
 mod duplicate_object;
+mod invalid_enum_value;
 mod invalid_field_type;
 mod invalid_label;
 mod invalid_object_name;
@@ -21,6 +22,7 @@ mod unknown_field;
 pub use duplicate_container_name::DuplicateContainerName;
 pub use duplicate_env_name::DuplicateEnvName;
 pub use duplicate_object::DuplicateObject;
+pub use invalid_enum_value::InvalidEnumValue;
 pub use invalid_field_type::InvalidFieldType;
 pub use invalid_label::InvalidLabel;
 pub use invalid_object_name::InvalidObjectName;

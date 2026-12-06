@@ -8,6 +8,7 @@
 //! See `docs/architecture.md`.
 
 mod embedded;
+mod enums;
 mod model;
 mod validate;
 

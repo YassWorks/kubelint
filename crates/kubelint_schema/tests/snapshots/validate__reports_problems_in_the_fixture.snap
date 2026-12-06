@@ -29,3 +29,6 @@ expression: render(FIXTURE)
 126:5 tpye: unknown field (7 known): `tpye`
 155:11 revision: wrong type, expected integer: `9223372036854775808`
 169:5 spec.versions[0].served: missing field `served` of io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.CustomResourceDefinitionVersion: `name: v1`
+213:18 spec.restartPolicy: unsupported value, allowed Always, OnFailure, Never: `Sometimes`
+217:24 spec.containers[0].imagePullPolicy: unsupported value, allowed Always, IfNotPresent, Never: `always`
+218:45 spec.containers[0].ports[0].protocol: wrong type, expected string: `6`

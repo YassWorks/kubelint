@@ -24,6 +24,9 @@ fn render(text: &str) -> String {
                 ProblemKind::WrongType { expected, .. } => {
                     format!("wrong type, expected {}", describe(expected))
                 }
+                ProblemKind::UnsupportedValue { allowed, .. } => {
+                    format!("unsupported value, allowed {}", allowed.join(", "))
+                }
                 ProblemKind::MissingField {
                     field, definition, ..
                 } => format!(

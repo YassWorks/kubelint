@@ -1,0 +1,47 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1106]: `spec.template.spec.containers[0].imagePullPolicy` of Deployment `pull-policy` cannot be `always`
+  --> correctness/KL1106.yaml:16:28
+   |
+16 |           imagePullPolicy: always
+   |                            ^^^^^^
+  = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
+
+error[KL1106]: `spec.restartPolicy` of Pod `restart-policy` cannot be `Sometimes`
+  --> correctness/KL1106.yaml:24:18
+   |
+24 |   restartPolicy: Sometimes
+   |                  ^^^^^^^^^
+  = help: use one of `Always`, `OnFailure`, `Never`
+
+error[KL1106]: `spec.containers[0].ports[0].protocol` of Pod `port-protocol` cannot be `tcp`
+  --> correctness/KL1106.yaml:33:92
+   |
+33 | spec: {containers: [{name: web, image: "nginx:1.27", ports: [{containerPort: 80, protocol: tcp}]}]}
+   |                                                                                            ^^^
+  = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
+
+error[KL1106]: `spec.type` of Service `web` cannot be `Nodeport`
+  --> correctness/KL1106.yaml:41:9
+   |
+41 |   type: Nodeport
+   |         ^^^^^^^^
+  = help: did you mean `NodePort`? The values are `ClusterIP`, `ExternalName`, `LoadBalancer`, `NodePort`
+
+error[KL1106]: `spec.ports[0].protocol` of Service `web` cannot be `Tcp`
+  --> correctness/KL1106.yaml:45:17
+   |
+45 |       protocol: Tcp
+   |                 ^^^
+  = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
+
+error[KL1106]: `spec.jobTemplate.spec.template.spec.initContainers[0].imagePullPolicy` of CronJob `report` cannot be `Ålways`
+  --> correctness/KL1106.yaml:62:32
+   |
+62 |               imagePullPolicy: "Ålways"
+   |                                ^^^^^^^^
+  = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
+
+6 finding(s) in 15 object(s)

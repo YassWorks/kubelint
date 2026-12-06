@@ -201,3 +201,18 @@ spec:
 apiVersion: apps/v1
 spec:
   replica: 1
+---
+# Unsupported values: a pull policy in the wrong case and an unknown restart policy. A
+# number for a protocol is a wrong type. A quoted value is checked as text, and a null
+# or an empty string is skipped.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: enums
+spec:
+  restartPolicy: Sometimes
+  containers:
+    - name: web
+      image: nginx:1.27
+      imagePullPolicy: always
+      ports: [{containerPort: 80, protocol: 6}, {containerPort: 81, protocol: "UDP"}, {containerPort: 82, protocol: ~}, {containerPort: 83, protocol: ""}]

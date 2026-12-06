@@ -566,7 +566,7 @@ problem with the `TextRange` of the offending key or value. Its rules:
 - Of a key written twice in a mapping, only the last value is checked, as only that one
   reaches the server.
 - `Schema::validate` returns typed problems (`UnknownField`, `WrongType`,
-  `MissingField`), each with the node it points at and its field path as the API server
+  `MissingField`, `UnsupportedValue`), each with the node it points at and its field path as the API server
   writes it, with map keys in brackets
   (`spec.template.spec.containers[0].resources.limits[cpu]`). It walks the tree with its
   own stack, so a document nested 10,000 levels deep does not overflow the call stack.
@@ -592,8 +592,9 @@ that a cluster serving the version rejects goes unreported); a list of default-s
 group versions per Kubernetes version (it is not in the OpenAPI documents and would be
 maintained by hand for every release).
 
-The schema rules KL1101 to KL1103 are rules like any other: the validator returns typed
-problems (unknown field, wrong type, missing required field) and each rule turns its
+The schema rules KL1101 to KL1103 and KL1106 are rules like any other: the validator
+returns typed problems (unknown field, wrong type, missing required field, unsupported
+value) and each rule turns its
 kind into a diagnostic. KL1102 never reports a scalar that KL1007, KL1009 or KL1010
 checks, whether or not those rules are enabled, so one rule's output never depends on
 another rule's configuration. Those rules report such a scalar with a message about its
@@ -603,6 +604,28 @@ come after M4, through the same validator.
 **Rejected:** reporting such a scalar in both rules (two findings with the same fix);
 skipping it in KL1102 only while the other rule is enabled (the output of one rule
 would depend on the configuration of another).
+
+KL1106 reads the allowed values of a field from `ALLOWED_VALUES` in
+`kubelint_schema/src/enums.rs`, keyed by definition and field like the KL1103 list, and
+the validator reports a string outside them as an `UnsupportedValue` problem. It looks
+the definition up only for a field whose name is in the table. A value of another type
+stays a `WrongType` problem for KL1102, and a null or an empty string is not reported,
+as the server replaces both with the default before it validates. Each field has a
+reported fixture case that the end to end check sends to the server, which answers
+`Unsupported value`. The table holds one set per field, so a value that is allowed in a
+pod but not in its context (`restartPolicy: Never` in a Deployment template, where only
+`Always` is accepted) is not reported.
+
+**Why:** the published OpenAPI documents carry no `enum`, so the values have to be
+written down. Checking them in the validator walk reuses its field paths and its
+handling of aliases, merge keys and repeated keys, so one row covers a field wherever
+its definition appears.
+
+**Rejected:** reading the values out of the field descriptions (prose, see the schema
+source above); a rule that finds each field through the `kubelint_k8s` views (a
+separate walk per field, which misses a definition reached from a kind the views do not
+know); one table per kind for the context dependent values (more rows for each kind,
+left for a follow-up).
 
 KL1103 reports a `MissingField` problem only when the definition that requires the
 field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in
@@ -753,7 +776,7 @@ disagreement fails CI.
   | Parsed | KL0002, KL0003 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
   | Decoding | KL1007, KL1009, KL1101, KL1102 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
-  | Validation | KL1003, KL1005, KL1006, KL1008, KL1010, KL1103 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
+  | Validation | KL1003, KL1005, KL1006, KL1008, KL1010, KL1103, KL1106 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |
   | Accepted | KL2008, KL2009, KL3001 to KL3005 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
