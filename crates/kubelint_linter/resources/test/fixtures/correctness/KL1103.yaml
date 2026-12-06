@@ -1,0 +1,245 @@
+# Reported: a Deployment without a selector.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-selector
+spec:
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a Deployment without a pod template.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-template
+spec:
+  selector:
+    matchLabels: {app: web}
+---
+# Reported: a StatefulSet without a selector, in flow style.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: db}
+spec: {serviceName: db, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}
+---
+# Reported: a StatefulSet with a null pod template.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: no-template
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template: ~
+---
+# Reported: a DaemonSet without a selector.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  template:
+    metadata:
+      labels: {app: agent}
+    spec:
+      containers:
+        - name: agent
+          image: busybox:1.36
+---
+# Reported: a DaemonSet without a pod template.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: no-template
+spec:
+  selector:
+    matchLabels: {app: agent}
+---
+# Reported: a ReplicaSet without a selector.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: no-selector
+spec:
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a container and an init container without a name, and a null container,
+# which the server reads as an empty one.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-names
+spec:
+  initContainers:
+    - image: busybox:1.36
+  containers:
+    - image: nginx:1.27
+    - ~
+---
+# Reported: a container with a null name, in a CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name:
+              image: busybox:1.36
+---
+# Reported: ports without a containerPort, in block and flow style, and a null port.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ports
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports:
+            - name: http
+              protocol: TCP
+            - {}
+            - ~
+---
+# Reported: containers without a name built from an anchor after non-ASCII text, one
+# with a merge key, reported at its own first key, and one as an alias, reported at the
+# anchor.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: anchored
+spec:
+  initContainers: [&base {image: "busybox:1.36", env: [{name: GREETING, value: "héllo 日本語"}]}]
+  containers:
+    - <<: *base
+      imagePullPolicy: Always
+    - *base
+---
+# Not reported: a valid Deployment, StatefulSet and Pod.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: valid-db}
+spec: {serviceName: db, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: valid
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      ports: [{containerPort: 8080, protocol: TCP}]
+---
+# Not reported: a field the OpenAPI schema requires but the server accepts as missing,
+# the `served` of a CRD version (it reads as `false`).
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.example.com
+spec:
+  group: example.com
+  names: {kind: Widget, plural: widgets}
+  scope: Namespaced
+  versions:
+    - name: v1
+      storage: true
+      schema:
+        openAPIV3Schema: {type: object}
+---
+# Not reported: a ReplicaSet without a pod template, which the OpenAPI schema does not
+# require.
+# e2e-skip: the server rejects the missing template, which the rule does not report yet
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: no-template
+spec:
+  selector:
+    matchLabels: {app: web}
+---
+# Not reported: a container mapping with a key that holds a template placeholder,
+# which may become the name.
+# e2e-skip: the server reads the placeholder as an unknown field
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated
+spec:
+  containers:
+    - image: nginx:1.27
+      "{{ .Values.nameKey }}": web
+---
+# Not reported: a custom resource.
+# e2e-skip: the API server does not know the kind
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: widget
+spec:
+  containers:
+    - image: nginx:1.27
+---
+# Not reported: a container name and a container port that are written but empty, which
+# the rule leaves to a later rule.
+# e2e-skip: the server answers `Required value` for both, which the rule does not report yet
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-values
+spec:
+  containers:
+    - name: ""
+      image: nginx:1.27
+      ports: [{containerPort: 0}]
+---
+# Not reported: an empty selector and an empty pod template.
+# e2e-skip: the server rejects both, which the rule does not report yet
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-mappings
+spec:
+  selector: {}
+  template: {}

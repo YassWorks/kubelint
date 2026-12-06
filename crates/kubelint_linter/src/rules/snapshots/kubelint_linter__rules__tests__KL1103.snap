@@ -1,0 +1,124 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1103]: Deployment `no-selector` has no `spec.selector`
+ --> correctness/KL1103.yaml:7:3
+  |
+7 |   template:
+  |   ^^^^^^^^
+  = help: add a `selector` with `matchLabels` that the pod template's labels match
+
+error[KL1103]: Deployment `no-template` has no `spec.template`
+  --> correctness/KL1103.yaml:21:3
+   |
+21 |   selector:
+   |   ^^^^^^^^
+  = help: add a pod `template` with the labels of the selector and at least one container
+
+error[KL1103]: StatefulSet `db` has no `spec.selector`
+  --> correctness/KL1103.yaml:28:8
+   |
+28 | spec: {serviceName: db, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: "postgres:17"}]}}}
+   |        ^^^^^^^^^^^
+  = help: add a `selector` with `matchLabels` that the pod template's labels match
+
+error[KL1103]: StatefulSet `no-template` has no `spec.template`
+  --> correctness/KL1103.yaml:39:3
+   |
+39 |   template: ~
+   |   ^^^^^^^^
+  = help: add a pod `template` with the labels of the selector and at least one container
+
+error[KL1103]: DaemonSet `agent` has no `spec.selector`
+  --> correctness/KL1103.yaml:47:3
+   |
+47 |   template:
+   |   ^^^^^^^^
+  = help: add a `selector` with `matchLabels` that the pod template's labels match
+
+error[KL1103]: DaemonSet `no-template` has no `spec.template`
+  --> correctness/KL1103.yaml:61:3
+   |
+61 |   selector:
+   |   ^^^^^^^^
+  = help: add a pod `template` with the labels of the selector and at least one container
+
+error[KL1103]: ReplicaSet `no-selector` has no `spec.selector`
+  --> correctness/KL1103.yaml:70:3
+   |
+70 |   template:
+   |   ^^^^^^^^
+  = help: add a `selector` with `matchLabels` that the pod template's labels match
+
+error[KL1103]: Pod `no-names` has no `spec.initContainers[0].name`
+  --> correctness/KL1103.yaml:86:7
+   |
+86 |     - image: busybox:1.36
+   |       ^^^^^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: Pod `no-names` has no `spec.containers[0].name`
+  --> correctness/KL1103.yaml:88:7
+   |
+88 |     - image: nginx:1.27
+   |       ^^^^^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: Pod `no-names` has no `spec.containers[1].name`
+  --> correctness/KL1103.yaml:89:7
+   |
+89 |     - ~
+   |       ^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: CronJob `report` has no `spec.jobTemplate.spec.template.spec.containers[0].name`
+   --> correctness/KL1103.yaml:104:15
+    |
+104 |             - name:
+    |               ^^^^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: Deployment `ports` has no `spec.template.spec.containers[0].ports[0].containerPort`
+   --> correctness/KL1103.yaml:123:15
+    |
+123 |             - name: http
+    |               ^^^^
+  = help: add the `containerPort` number the container listens on
+
+error[KL1103]: Deployment `ports` has no `spec.template.spec.containers[0].ports[1].containerPort`
+   --> correctness/KL1103.yaml:125:15
+    |
+125 |             - {}
+    |               ^^
+  = help: add the `containerPort` number the container listens on
+
+error[KL1103]: Deployment `ports` has no `spec.template.spec.containers[0].ports[2].containerPort`
+   --> correctness/KL1103.yaml:126:15
+    |
+126 |             - ~
+    |               ^
+  = help: add the `containerPort` number the container listens on
+
+error[KL1103]: Pod `anchored` has no `spec.initContainers[0].name`
+   --> correctness/KL1103.yaml:136:27
+    |
+136 |   initContainers: [&base {image: "busybox:1.36", env: [{name: GREETING, value: "héllo 日本語"}]}]
+    |                           ^^^^^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: Pod `anchored` has no `spec.containers[1].name`
+   --> correctness/KL1103.yaml:136:27
+    |
+136 |   initContainers: [&base {image: "busybox:1.36", env: [{name: GREETING, value: "héllo 日本語"}]}]
+    |                           ^^^^^
+  = help: add a `name` that no other container of the pod uses
+
+error[KL1103]: Pod `anchored` has no `spec.containers[0].name`
+   --> correctness/KL1103.yaml:139:7
+    |
+139 |       imagePullPolicy: Always
+    |       ^^^^^^^^^^^^^^^
+  = help: add a `name` that no other container of the pod uses
+
+17 finding(s) in 20 object(s)

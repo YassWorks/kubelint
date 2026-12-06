@@ -173,11 +173,23 @@ impl Schema {
     }
 
     /// Follows [`Shape::Ref`] until a shape that is not a reference.
-    pub fn resolve<'a>(&'a self, mut shape: &'a Shape) -> &'a Shape {
+    pub fn resolve<'a>(&'a self, shape: &'a Shape) -> &'a Shape {
+        self.resolve_named(shape).0
+    }
+
+    /// Like [`Schema::resolve`], with the name of the last definition followed, or `None`
+    /// when `shape` is not a reference.
+    pub(crate) fn resolve_named<'a>(
+        &'a self,
+        mut shape: &'a Shape,
+    ) -> (&'a Shape, Option<&'a str>) {
+        let mut name = None;
         while let Shape::Ref(id) = shape {
-            shape = &self.definition(*id).shape;
+            let definition = self.definition(*id);
+            name = Some(definition.name.as_str());
+            shape = &definition.shape;
         }
-        shape
+        (shape, name)
     }
 
     /// Whether following references from `shape` never reaches a shape that is not one.

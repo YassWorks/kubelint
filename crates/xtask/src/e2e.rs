@@ -232,6 +232,19 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1103",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &[
+            "spec.selector: Required value",
+            "spec.template.spec.containers: Required value",
+            "containers[].name: Required value",
+            "Containers[].name: Required value",
+            "ports[].containerPort: Required value",
+            "Invalid value: {*}: `selector` does not match template `labels`",
+        ],
+    },
+    Check {
         code: "KL2001",
         request: Request::Apply,
         stage: Stage::PodSecurity(Level::Baseline),

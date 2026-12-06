@@ -28,8 +28,14 @@ pub enum ProblemKind<'a> {
         expected: &'a Shape,
     },
     /// A required field that is missing or null in `object`: a mapping, or a null list
-    /// item, which the API server decodes as an empty object.
-    MissingField { object: &'a Node, field: &'a str },
+    /// item, which the API server decodes as an empty object. `definition` names the
+    /// definition that requires it (`io.k8s.api.core.v1.Container`), or is `None` for
+    /// an object written inline in another definition.
+    MissingField {
+        object: &'a Node,
+        field: &'a str,
+        definition: Option<&'a str>,
+    },
 }
 
 impl<'a> Problem<'a> {
@@ -100,9 +106,10 @@ impl Schema {
         };
         let mut problems = Vec::new();
         let mut path = Vec::new();
+        let root = self.definition(id);
         let mut stack = vec![Visit {
             node: object.node(),
-            shape: &self.definition(id).shape,
+            shape: &root.shape,
             segment: None,
             depth: 0,
         }];
@@ -110,12 +117,16 @@ impl Schema {
             path.truncate(visit.depth);
             path.extend(visit.segment);
             let node = visit.node;
+            let definition = || match visit.segment {
+                None => Some(root.name.as_str()),
+                Some(_) => self.resolve_named(visit.shape).1,
+            };
             if node.is_kubernetes_null() {
                 // The API server decodes a null list item as an empty object.
                 if let (Some(Segment::Index(_)), Shape::Object(fields)) =
                     (visit.segment, self.resolve(visit.shape))
                 {
-                    missing_fields(fields, node, &path, &mut problems);
+                    missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 continue;
             }
@@ -165,7 +176,7 @@ impl Schema {
                             }),
                         }
                     }
-                    missing_fields(fields, node, &path, &mut problems);
+                    missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 _ => {}
             }
@@ -224,20 +235,31 @@ fn last_entries(entries: &[Entry]) -> impl Iterator<Item = (&str, &Entry)> {
         .filter(move |(key, _)| seen.insert(*key))
 }
 
+/// `definition` names the definition of `fields`, and runs only when one is missing.
 fn missing_fields<'a>(
     fields: &'a crate::Object,
+    definition: impl FnOnce() -> Option<&'a str>,
     object: &'a Node,
     path: &[Segment<'a>],
     problems: &mut Vec<Problem<'a>>,
 ) {
-    for field in &fields.required {
-        if object.get(field).is_none_or(Node::is_kubernetes_null) {
-            problems.push(Problem {
-                kind: ProblemKind::MissingField { object, field },
-                path: FieldPath(with(path, Segment::Field(field))),
-            });
-        }
+    let mut missing = fields
+        .required
+        .iter()
+        .filter(|field| object.get(field).is_none_or(Node::is_kubernetes_null))
+        .peekable();
+    if missing.peek().is_none() {
+        return;
     }
+    let definition = definition();
+    problems.extend(missing.map(|field| Problem {
+        kind: ProblemKind::MissingField {
+            object,
+            field,
+            definition,
+        },
+        path: FieldPath(with(path, Segment::Field(field))),
+    }));
 }
 
 fn with<'a>(path: &[Segment<'a>], last: Segment<'a>) -> Vec<Segment<'a>> {
