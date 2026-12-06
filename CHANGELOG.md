@@ -4,6 +4,20 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.23.0] - 2026-12-06
+
+### Features
+
+- add KL1102 invalid-field-type (#159)
+- add KL1101 unknown-field (#158)
+- add the span-aware schema validator (#157)
+
+### Other changes
+
+- check the syntax rules against how kubectl reads the YAML (#155)
+- check that the server accepts every KL2008, KL2009 and reliability case (#154)
+- check KL1004 against the API server with real requests (#153)
+
 ## [0.22.2] - 2026-11-22
 
 ### Fixes
