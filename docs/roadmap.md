@@ -112,32 +112,45 @@ enum values, and removed or deprecated API versions.
 - [ ] Design: an "Autofix" section in `architecture.md` that decides how fixes are
   applied (the edits of every fix of a file in byte order, skipping a fix that overlaps
   an earlier one, then linting the new text again until nothing changes or a pass limit
-  is reached), what makes a fix safe or unsafe, what `--fix` prints and which exit code
-  it returns, how it treats standard input and suppressed findings, and how a fix is
-  checked end to end (the fixed file passes the API server dry run)
+  is reached), what makes a fix safe or unsafe, how a fix treats a finding on an aliased
+  node (an alias keeps its anchor's range, so an edit there changes every user of the
+  anchor), what `--fix` prints and which exit code it returns, how it treats standard
+  input and suppressed findings, and how a fix is checked end to end (the fixed file
+  passes the API server dry run)
 - [ ] Apply fixes: a function in `kubelint_linter` that takes a file's text and its
   diagnostics and returns the fixed text and the fixes it applied, with tests for
   overlapping fixes, a fix that makes another one unnecessary and a fix that never
   converges
+- [ ] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
+  case and sends the fixed text to the server, which must accept the rule's field
+- [ ] First safe fixes, each with an end to end case whose fixed text the server
+  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs
 - [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
   `--unsafe-fixes`, with the findings left after fixing in every output format. Human
   output marks a finding that `--fix` can fix, and the summary counts them
-- [ ] First safe fixes, each with an end to end case whose fixed text the server
-  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs
-- [ ] First unsafe fixes: rename a KL1101 key to its only "did you mean" suggestion, add
-  `allowPrivilegeEscalation: false` for KL2002 (the container may need the privilege)
+- [ ] First unsafe fixes, each with an end to end case whose fixed text the server
+  accepts: rename a KL1101 key to its "did you mean" suggestion unless the mapping
+  already has that key (no fix when the help names a later Kubernetes version), and add
+  `allowPrivilegeEscalation: false` for KL2002, after which `restricted` no longer
+  reports the container (unsafe, as the container may need the privilege)
 - [ ] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
   threading model, recorded in `architecture.md` with **Why** and **Rejected**
+- [ ] Move the settings code (`crates/kubelint/src/settings.rs`: reading `kubelint.toml`
+  and merging it with the flags) into a library crate, so the language server resolves
+  settings like `kubelint check`
 - [ ] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
   save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
-  workspace like `kubelint check`
+  workspace
 - [ ] Code actions: each fix as a quick fix, and one that adds a
-  `# kubelint-disable-next-line <CODE>` comment
+  `# kubelint-disable-next-line <CODE>` comment (not for KL0001, which cannot be
+  silenced)
 - [ ] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
-  or through a setting), built and tested in CI into a `.vsix`. Publishing it needs a
-  marketplace account (see Backlog)
-- [ ] User docs: autofix, and editor setup for VS Code and for any editor with an LSP
-  client
+  or through a setting), built into a `.vsix` and tested in CI. Publishing it to the
+  marketplace needs an account (see Backlog)
+- [ ] Attach the `.vsix` to each GitHub Release, through a custom publish job set up in
+  `dist-workspace.toml` like the ghcr.io image
+- [ ] User docs: autofix, and editor setup for VS Code (installing the `.vsix` from a
+  release) and for any editor with an LSP client
 
 ## Known gaps
 
