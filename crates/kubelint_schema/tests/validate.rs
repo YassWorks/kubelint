@@ -24,7 +24,12 @@ fn render(text: &str) -> String {
                 ProblemKind::WrongType { expected, .. } => {
                     format!("wrong type, expected {}", describe(expected))
                 }
-                ProblemKind::MissingField { field, .. } => format!("missing field `{field}`"),
+                ProblemKind::MissingField {
+                    field, definition, ..
+                } => format!(
+                    "missing field `{field}` of {}",
+                    definition.unwrap_or("an inline object")
+                ),
             };
             let at = index.line_col(text, node.range.start());
             let first_line = text[node.range].lines().next().unwrap_or_default();

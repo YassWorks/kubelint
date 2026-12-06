@@ -19,13 +19,13 @@ expression: render(FIXTURE)
 81:17 spec.template.spec.containers[0].args: wrong type, expected list: `--verbose`
 83:27 spec.template.spec.containers[0].resources.limits[cpu]: wrong type, expected string or number: `true`
 85:31 spec.template.spec.containers[0].livenessProbe.tcpSocket.port: wrong type, expected integer or string: `false`
-95:3 spec.selector: missing field `selector`: `template:`
-98:11 spec.template.spec.containers[0].name: missing field `name`: `name: ~`
-100:19 spec.template.spec.containers[0].ports[0].containerPort: missing field `containerPort`: `{protocol: TCP}`
-100:36 spec.template.spec.containers[0].ports[1].containerPort: missing field `containerPort`: `~`
-101:24 spec.template.spec.initContainers[0].name: missing field `name`: `~`
+95:3 spec.selector: missing field `selector` of io.k8s.api.apps.v1.DeploymentSpec: `template:`
+98:11 spec.template.spec.containers[0].name: missing field `name` of io.k8s.api.core.v1.Container: `name: ~`
+100:19 spec.template.spec.containers[0].ports[0].containerPort: missing field `containerPort` of io.k8s.api.core.v1.ContainerPort: `{protocol: TCP}`
+100:36 spec.template.spec.containers[0].ports[1].containerPort: missing field `containerPort` of io.k8s.api.core.v1.ContainerPort: `~`
+101:24 spec.template.spec.initContainers[0].name: missing field `name` of io.k8s.api.core.v1.Container: `~`
 109:9 data[port]: wrong type, expected string: `8080`
 121:22 spec.ports[0].port: wrong type, expected integer: `"80"`
 126:5 tpye: unknown field (7 known): `tpye`
 155:11 revision: wrong type, expected integer: `9223372036854775808`
-169:5 spec.versions[0].served: missing field `served`: `name: v1`
+169:5 spec.versions[0].served: missing field `served` of io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.CustomResourceDefinitionVersion: `name: v1`

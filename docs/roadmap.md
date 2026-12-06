@@ -82,7 +82,7 @@ enum values, and removed or deprecated API versions.
 - [x] KL1101 `unknown-field`, with "did you mean" suggestions
 - [x] KL1102 `invalid-field-type`, without reporting again the values KL1007, KL1009
   and KL1010 already report
-- [ ] KL1103 `missing-required-field`, first piece: report a `MissingField` problem only
+- [x] KL1103 `missing-required-field`, first piece: report a `MissingField` problem only
   for a field on a hand-written list of fields the API server rejects when missing,
   each listed field with an end to end case: the `selector` and `template` of the
   `apps/v1` workloads, and the container `name` and `containerPort`. The OpenAPI
@@ -93,8 +93,8 @@ enum values, and removed or deprecated API versions.
   nothing under it is reported. The design, with **Why** and **Rejected**, goes into
   `architecture.md` in the same PR
 - [ ] KL1103: add Service `ports[].port`, the CronJob `schedule` and `jobTemplate`, the
-  Job `template` and the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas`, one
-  end to end case per field
+  Job `template`, the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas`, and
+  the pod `containers` (`PodSpec`), one end to end case per field
 - [ ] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
   OpenAPI documents have none), starting with the fields users get wrong most
   (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
@@ -215,6 +215,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (apply drops them, create keeps them as `""`).
 - KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
   `int32`), which the server rejects, because the stripped schema drops `format`.
+- KL1103 follows the OpenAPI `required` lists, so it misses what the server requires
+  beyond them: a workload without `spec` or with `spec: ~`, a ReplicaSet without a
+  `template` (both rejected by a v1.37.3 server), and an empty container `name: ""`
+  (`Required value`), which is present and not null.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload

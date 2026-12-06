@@ -1,0 +1,63 @@
+## What it does
+
+Reports a field that the Kubernetes API server rejects an object without. It checks a
+list of fields that the API schema marks as required and that the server's own
+validation rejects when they are missing or null:
+
+- the `selector` of a Deployment, ReplicaSet, StatefulSet or DaemonSet;
+- the pod `template` of a Deployment, StatefulSet or DaemonSet;
+- the `name` of a container or an init container;
+- the `containerPort` of a container port.
+
+A null list item counts as an empty mapping, as the API server reads it, so
+`containers: [~]` has a container without a name.
+
+The schema also marks fields as required that the server accepts when they are missing,
+such as the `served` flag of a CustomResourceDefinition version, which then reads as
+`false`. Those are not reported.
+
+## Why it matters
+
+The API server rejects the whole object with an error such as
+`spec.selector: Required value` or `spec.containers[0].name: Required value`, so
+nothing is created or updated.
+
+## Example
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - image: nginx:1.27
+          ports:
+            - protocol: TCP
+```
+
+Use instead:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports:
+            - containerPort: 80
+              protocol: TCP
+```

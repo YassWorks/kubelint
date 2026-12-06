@@ -604,6 +604,26 @@ come after M4, through the same validator.
 skipping it in KL1102 only while the other rule is enabled (the output of one rule
 would depend on the configuration of another).
 
+KL1103 reports a `MissingField` problem only when the definition that requires the
+field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in
+`missing_required_field.rs`), and every row has a fixture case that the end to end
+check sends to the API server. `MissingField` names that definition
+(`io.k8s.api.core.v1.Container`), so a row matches one type wherever it appears: in a
+Pod, a workload template or a CronJob. The finding points at the field's key when it is
+written with a null value, else at the first key of the mapping that lacks it.
+
+**Why:** the OpenAPI `required` lists are not what the server enforces. A v1.37.3
+server accepts a CRD version without `served` (it decodes as `false`) and a RoleBinding
+`roleRef` without `apiGroup`, so reporting every listed field would give false
+positives, which the vision ranks worse than no rule. A field added to the list only
+with a case the server rejects cannot be wrong without the end to end job failing.
+
+**Rejected:** reporting every field of the `required` lists (false positives such as
+`served`); a list of field paths per kind (`spec.template.spec.containers[].name`
+written out for every workload and the CronJob, where one definition row covers them
+all); pointing at the whole mapping (a finding on a `spec` mapping would highlight the
+rest of the object).
+
 ### Self update
 
 `kubelint self update` runs the latest release's installer again, the way a user
@@ -733,7 +753,7 @@ disagreement fails CI.
   | Parsed | KL0002, KL0003 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
   | Decoding | KL1007, KL1009, KL1101, KL1102 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
-  | Validation | KL1003, KL1005, KL1006, KL1008, KL1010 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
+  | Validation | KL1003, KL1005, KL1006, KL1008, KL1010, KL1103 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |
   | Accepted | KL2008, KL2009, KL3001 to KL3005 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
