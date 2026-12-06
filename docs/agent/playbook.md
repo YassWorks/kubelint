@@ -409,8 +409,11 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A new or changed case in the fixture of a rule in `CHECKS`
   (`crates/xtask/src/e2e.rs`) is applied to the API server in CI. Before pushing, run
   `eval "$(bash .github/scripts/e2e-apiserver.sh)"`, which sets `KUBECONFIG` to
-  `target/e2e/state/kubeconfig`, then `cargo xtask e2e <CODE>`. Give a case the server
-  cannot judge an `# e2e-skip:` line with the reason.
+  `target/e2e/state/kubeconfig`, then `cargo xtask e2e <CODE>`. Each Bash call starts a
+  new shell, so the export is lost in the next call and `kubectl` tries
+  `localhost:8080` ("connection refused"): repeat the `eval` with the same `<VERSION>`
+  argument in every call that needs the server, and check `kubectl version`. Give a
+  case the server cannot judge an `# e2e-skip:` line with the reason.
 - Claude Code refuses an `rm` whose target it cannot resolve, such as `rm -f *` after a
   `cd`, and the whole command does not run. Write scratch output to a new directory
   under the scratchpad, with absolute paths, and leave it there.
@@ -454,22 +457,18 @@ Traps earlier runs fell into. Add new ones as you find them.
   misses the copy and both rules report the same text. KL1102 and KL1010 both did for
   `labels: {version: &version 2}` reused as `annotations: {release: *version}` (see
   `crates/kubelint_linter/resources/test/fixtures/correctness/KL1102.yaml`).
-- Each Bash call starts a new shell, so the `KUBECONFIG` that
-  `eval "$(bash .github/scripts/e2e-apiserver.sh)"` sets is gone in the next call, and
-  `kubectl` falls back to `localhost:8080` ("connection refused"). Start every call that
-  runs `kubectl` or `cargo xtask e2e` with the `eval` again: it reuses the running server
-  when the version matches.
-- The API server's answer for the same mistake can differ between versions: a missing
-  HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
-  `must be greater than 0` on 1.34. Run a new end to end check on the oldest and the
-  newest version of the window before pushing, not only the newest.
+- When you add or change an end to end case, run `cargo xtask e2e <CODE>` on the oldest
+  (1.34) and the newest (1.37) version of the window before pushing, not only the
+  newest. The server's answer for the same mistake can differ between versions: a
+  missing HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
+  `must be greater than 0` on 1.34.
 - An empty string is not a value outside a field's allowed set: the server replaces
   `imagePullPolicy: ""` or `type: ""` with the default before it validates, so it
   accepts them. Add an empty string case to every rule that checks a value against a
   set, next to the null case.
-- An object's OpenAPI `required` list does not cover a missing parent: a Deployment
-  without `spec` lacks `spec.selector`, but the validator never visits a `spec` that is
-  absent, so no `MissingField` problem comes up for it. Record such cases as known gaps
+- The validator never visits an object that is absent or null, so the fields it
+  requires get no `MissingField` problem: a Job without `spec` gets none for
+  `spec.template`, although the server rejects it. Record such cases as known gaps
   instead of assuming the rule covers them.
 
 ## Keeping this playbook healthy
