@@ -3,7 +3,7 @@
 use kubelint_diagnostics::Severity;
 use kubelint_schema::{ProblemKind, Schema};
 use kubelint_source::TextRange;
-use kubelint_yaml::Node;
+use kubelint_yaml::{Entry, Node};
 
 use super::has_placeholder;
 use crate::rules::object_subject;
@@ -26,25 +26,38 @@ static META: RuleMeta = RuleMeta {
     explanation: include_str!("missing_required_field.md"),
 };
 
-/// The definition that requires a field, the field, and the help for adding it. Each
-/// row has an end to end case in the rule's fixture.
-const REJECTED_WHEN_MISSING: &[(&str, &str, &str)] = &[
-    ("io.k8s.api.apps.v1.DaemonSetSpec", "selector", SELECTOR),
-    ("io.k8s.api.apps.v1.DaemonSetSpec", "template", TEMPLATE),
-    ("io.k8s.api.apps.v1.DeploymentSpec", "selector", SELECTOR),
-    ("io.k8s.api.apps.v1.DeploymentSpec", "template", TEMPLATE),
-    ("io.k8s.api.apps.v1.ReplicaSetSpec", "selector", SELECTOR),
-    ("io.k8s.api.apps.v1.StatefulSetSpec", "selector", SELECTOR),
-    ("io.k8s.api.apps.v1.StatefulSetSpec", "template", TEMPLATE),
+/// Each definition, then each field it requires and the help for adding it. Each field
+/// has an end to end case in the rule's fixture.
+const REJECTED_WHEN_MISSING: &[(&str, &[(&str, &str)])] = &[
+    (
+        "io.k8s.api.apps.v1.DaemonSetSpec",
+        &[("selector", SELECTOR), ("template", TEMPLATE)],
+    ),
+    (
+        "io.k8s.api.apps.v1.DeploymentSpec",
+        &[("selector", SELECTOR), ("template", TEMPLATE)],
+    ),
+    (
+        "io.k8s.api.apps.v1.ReplicaSetSpec",
+        &[("selector", SELECTOR)],
+    ),
+    (
+        "io.k8s.api.apps.v1.StatefulSetSpec",
+        &[("selector", SELECTOR), ("template", TEMPLATE)],
+    ),
     (
         "io.k8s.api.core.v1.Container",
-        "name",
-        "add a `name` that no other container of the pod uses",
+        &[(
+            "name",
+            "add a `name` that no other container of the pod uses",
+        )],
     ),
     (
         "io.k8s.api.core.v1.ContainerPort",
-        "containerPort",
-        "add the `containerPort` number the container listens on",
+        &[(
+            "containerPort",
+            "add the `containerPort` number the container listens on",
+        )],
     ),
 ];
 
@@ -68,10 +81,7 @@ impl Rule for MissingRequiredField {
             else {
                 continue;
             };
-            let Some(&(_, _, help)) = REJECTED_WHEN_MISSING
-                .iter()
-                .find(|row| row.0 == definition && row.1 == field)
-            else {
+            let Some(help) = help(definition, field) else {
                 continue;
             };
             if mapping
@@ -89,12 +99,25 @@ impl Rule for MissingRequiredField {
     }
 }
 
+fn help(definition: &str, field: &str) -> Option<&'static str> {
+    let (_, fields) = REJECTED_WHEN_MISSING
+        .iter()
+        .find(|&&(name, _)| name == definition)?;
+    fields
+        .iter()
+        .find(|&&(name, _)| name == field)
+        .map(|&(_, help)| help)
+}
+
 /// The field's key when it is written with a null value, else the first key of the
 /// mapping that lacks it, so the finding stays on one line, or the whole node when it
-/// has no key (`{}`, or a null list item).
+/// has no key (`{}`, or a null list item). A key that a `<<` merge key copied in keeps
+/// the range of its anchor, so only keys inside the mapping count.
 fn range(mapping: &Node, field: &str) -> TextRange {
+    let own = |entry: &&Entry| mapping.range.contains_range(entry.key.range);
     mapping
         .get_entry(field)
-        .or_else(|| mapping.entries().next())
+        .filter(own)
+        .or_else(|| mapping.entries().find(own))
         .map_or(mapping.range, |entry| entry.key.range)
 }

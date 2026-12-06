@@ -125,6 +125,20 @@ spec:
             - {}
             - ~
 ---
+# Reported: containers without a name built from an anchor after non-ASCII text, one
+# with a merge key, reported at its own first key, and one as an alias, reported at the
+# anchor.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: anchored
+spec:
+  initContainers: [&base {image: "busybox:1.36", env: [{name: GREETING, value: "héllo 日本語"}]}]
+  containers:
+    - <<: *base
+      imagePullPolicy: Always
+    - *base
+---
 # Not reported: a valid Deployment, StatefulSet and Pod.
 apiVersion: apps/v1
 kind: Deployment
@@ -206,3 +220,26 @@ metadata:
 spec:
   containers:
     - image: nginx:1.27
+---
+# Not reported: a container name and a container port that are written but empty, which
+# the rule leaves to a later rule.
+# e2e-skip: the server answers `Required value` for both, which the rule does not report yet
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-values
+spec:
+  containers:
+    - name: ""
+      image: nginx:1.27
+      ports: [{containerPort: 0}]
+---
+# Not reported: an empty selector and an empty pod template.
+# e2e-skip: the server rejects both, which the rule does not report yet
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-mappings
+spec:
+  selector: {}
+  template: {}

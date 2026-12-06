@@ -167,6 +167,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (`data: {k: !!str 8080}`, `replicas: !!int "3"`, `data: {k: 1e400}`), although the
   server accepts them.
 - An alias to an anchor in another document is read as null, with no finding.
+- An alias keeps the range of its anchor, so a finding on an aliased node points at the
+  anchor: KL1103 reports a container written as `- *base` at the `&base` mapping, and a
+  suppression comment next to the alias does not apply.
 - A block scalar's range ends at the next token, so a finding on it highlights the
   lines after it.
 - CR-only line endings put every position on line 1, and a UTF-8 byte order mark counts

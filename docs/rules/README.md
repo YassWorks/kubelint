@@ -69,7 +69,7 @@ and those references must stay valid and readable across releases.
 | KL1011 | `duplicate-env-name` | on | warning | implemented | M2 | The same env var name is set twice in one container; only the last one wins. |
 | KL1101 | `unknown-field` | on | error | implemented | M4 | A field that does not exist in the schema, with a "did you mean" suggestion. |
 | KL1102 | `invalid-field-type` | on | error | implemented | M4 | A value of the wrong type (string where an integer is expected, and so on). |
-| KL1103 | `missing-required-field` | on | error | implemented | M4 | A field the schema requires is absent. |
+| KL1103 | `missing-required-field` | on | error | implemented | M4 | A field the Kubernetes API server requires is absent. |
 | KL1104 | `removed-api-version` | on | error | planned | M4 | An `apiVersion` removed in the target Kubernetes version, with its replacement. |
 | KL1105 | `deprecated-api-version` | on | warning | planned | M4 | An `apiVersion` deprecated in the target Kubernetes version. |
 | KL1106 | `invalid-enum-value` | on | error | planned | M4 | A value outside a field's allowed set (for example `imagePullPolicy: Sometimes`). |

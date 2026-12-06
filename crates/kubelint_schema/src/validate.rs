@@ -119,14 +119,14 @@ impl Schema {
             let node = visit.node;
             let definition = || match visit.segment {
                 None => Some(root.name.as_str()),
-                Some(_) => self.referenced(visit.shape),
+                Some(_) => self.resolve_named(visit.shape).1,
             };
             if node.is_kubernetes_null() {
                 // The API server decodes a null list item as an empty object.
                 if let (Some(Segment::Index(_)), Shape::Object(fields)) =
                     (visit.segment, self.resolve(visit.shape))
                 {
-                    missing_fields(fields, definition(), node, &path, &mut problems);
+                    missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 continue;
             }
@@ -176,24 +176,13 @@ impl Schema {
                             }),
                         }
                     }
-                    missing_fields(fields, definition(), node, &path, &mut problems);
+                    missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 _ => {}
             }
         }
         problems.sort_by_key(|problem| problem.node().range.start());
         problems
-    }
-
-    /// The name of the definition that `shape` refers to, after every reference.
-    fn referenced<'a>(&'a self, mut shape: &'a Shape) -> Option<&'a str> {
-        let mut name = None;
-        while let Shape::Ref(id) = shape {
-            let definition = self.definition(*id);
-            name = Some(definition.name.as_str());
-            shape = &definition.shape;
-        }
-        name
     }
 
     /// The shape that `node` is checked against inside `shape`, or `None` when `shape`
@@ -246,25 +235,31 @@ fn last_entries(entries: &[Entry]) -> impl Iterator<Item = (&str, &Entry)> {
         .filter(move |(key, _)| seen.insert(*key))
 }
 
+/// `definition` names the definition of `fields`, and runs only when one is missing.
 fn missing_fields<'a>(
     fields: &'a crate::Object,
-    definition: Option<&'a str>,
+    definition: impl FnOnce() -> Option<&'a str>,
     object: &'a Node,
     path: &[Segment<'a>],
     problems: &mut Vec<Problem<'a>>,
 ) {
-    for field in &fields.required {
-        if object.get(field).is_none_or(Node::is_kubernetes_null) {
-            problems.push(Problem {
-                kind: ProblemKind::MissingField {
-                    object,
-                    field,
-                    definition,
-                },
-                path: FieldPath(with(path, Segment::Field(field))),
-            });
-        }
+    let mut missing = fields
+        .required
+        .iter()
+        .filter(|field| object.get(field).is_none_or(Node::is_kubernetes_null))
+        .peekable();
+    if missing.peek().is_none() {
+        return;
     }
+    let definition = definition();
+    problems.extend(missing.map(|field| Problem {
+        kind: ProblemKind::MissingField {
+            object,
+            field,
+            definition,
+        },
+        path: FieldPath(with(path, Segment::Field(field))),
+    }));
 }
 
 fn with<'a>(path: &[Segment<'a>], last: Segment<'a>) -> Vec<Segment<'a>> {
