@@ -92,9 +92,10 @@ enum values, and removed or deprecated API versions.
   without `port` (`Invalid value: 0`). The server also drops `status` on create, so
   nothing under it is reported. The design, with **Why** and **Rejected**, goes into
   `architecture.md` in the same PR
-- [ ] KL1103: add Service `ports[].port`, the CronJob `schedule` and `jobTemplate`, the
-  Job `template`, the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas`, and
-  the pod `containers` (`PodSpec`), one end to end case per field
+- [x] KL1103: add Service `ports[].port`, the CronJob `schedule` and `jobTemplate`, the
+  Job `template`, the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas` (with
+  the `kind` and `name` of the target), and the pod `containers` (`PodSpec`), one end
+  to end case per field
 - [ ] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
   OpenAPI documents have none), starting with the fields users get wrong most
   (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
@@ -219,9 +220,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
   `int32`), which the server rejects, because the stripped schema drops `format`.
 - KL1103 follows the OpenAPI `required` lists, so it misses what the server requires
-  beyond them: a workload without `spec` or with `spec: ~`, a ReplicaSet without a
-  `template` (both rejected by a v1.37.3 server), and an empty container `name: ""`
-  (`Required value`), which is present and not null.
+  beyond them: a Pod, workload, Job, CronJob or HorizontalPodAutoscaler without `spec`
+  or with `spec: ~`, a ReplicaSet without a `template` (all rejected by a v1.37.3
+  server), and an empty container `name: ""` (`Required value`), which is present and
+  not null.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload

@@ -121,4 +121,81 @@ error[KL1103]: Pod `anchored` has no `spec.containers[0].name`
     |       ^^^^^^^^^^^^^^^
   = help: add a `name` that no other container of the pod uses
 
-17 finding(s) in 20 object(s)
+error[KL1103]: Pod `no-containers` has no `spec.containers`
+   --> correctness/KL1103.yaml:148:3
+    |
+148 |   restartPolicy: Always
+    |   ^^^^^^^^^^^^^
+  = help: add a `containers` list with at least one container
+
+error[KL1103]: Deployment `no-containers` has no `spec.template.spec.containers`
+   --> correctness/KL1103.yaml:162:7
+    |
+162 |       restartPolicy: Always
+    |       ^^^^^^^^^^^^^
+  = help: add a `containers` list with at least one container
+
+error[KL1103]: Service `web` has no `spec.ports[0].port`
+   --> correctness/KL1103.yaml:172:7
+    |
+172 |     - name: http
+    |       ^^^^
+  = help: add the `port` number the Service exposes
+
+error[KL1103]: CronJob `no-schedule` has no `spec.schedule`
+   --> correctness/KL1103.yaml:181:3
+    |
+181 |   jobTemplate:
+    |   ^^^^^^^^^^^
+  = help: add a `schedule` in cron format, such as `"0 * * * *"`
+
+error[KL1103]: CronJob `no-job-template` has no `spec.jobTemplate`
+   --> correctness/KL1103.yaml:192:8
+    |
+192 | spec: {schedule: "0 * * * *", suspend: true}
+    |        ^^^^^^^^
+  = help: add a `jobTemplate` with the pod `template` of the Jobs to run
+
+error[KL1103]: Job `no-template` has no `spec.template`
+   --> correctness/KL1103.yaml:200:3
+    |
+200 |   backoffLimit: 2
+    |   ^^^^^^^^^^^^
+  = help: add a pod `template` with at least one container and a `restartPolicy` of `OnFailure` or `Never`
+
+error[KL1103]: HorizontalPodAutoscaler `no-target` has no `spec.scaleTargetRef`
+   --> correctness/KL1103.yaml:208:3
+    |
+208 |   maxReplicas: 5
+    |   ^^^^^^^^^^^
+  = help: add a `scaleTargetRef` with the `apiVersion`, `kind` and `name` of the workload to scale
+
+error[KL1103]: HorizontalPodAutoscaler `no-max` has no `spec.maxReplicas`
+   --> correctness/KL1103.yaml:216:3
+    |
+216 |   minReplicas: 2
+    |   ^^^^^^^^^^^
+  = help: add a `maxReplicas` of at least `minReplicas`, which defaults to 1
+
+error[KL1103]: HorizontalPodAutoscaler `bare-target` has no `spec.scaleTargetRef.kind`
+   --> correctness/KL1103.yaml:228:5
+    |
+228 |     apiVersion: apps/v1
+    |     ^^^^^^^^^^
+  = help: add the `kind` of the workload to scale, such as `Deployment`
+
+error[KL1103]: HorizontalPodAutoscaler `bare-target` has no `spec.scaleTargetRef.name`
+   --> correctness/KL1103.yaml:228:5
+    |
+228 |     apiVersion: apps/v1
+    |     ^^^^^^^^^^
+  = help: add the `name` of the workload to scale
+
+error[KL1103]: HorizontalPodAutoscaler `v1-no-max` has no `spec.maxReplicas`
+   --> correctness/KL1103.yaml:236:3
+    |
+236 |   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+    |   ^^^^^^^^^^^^^^
+  = help: add a `maxReplicas` of at least `minReplicas`, which defaults to 1
+
+28 finding(s) in 33 object(s)
