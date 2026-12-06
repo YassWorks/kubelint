@@ -139,6 +139,120 @@ spec:
       imagePullPolicy: Always
     - *base
 ---
+# Reported: a Pod without containers.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-containers
+spec:
+  restartPolicy: Always
+---
+# Reported: a pod template without containers, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-containers
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: Always
+---
+# Reported: a Service port without a port number, only a target port.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector: {app: web}
+  ports:
+    - name: http
+      targetPort: 8080
+---
+# Reported: a CronJob without a schedule.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: no-schedule
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers: [{name: report, image: "busybox:1.36"}]
+---
+# Reported: a CronJob without a job template, in flow style.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: no-job-template}
+spec: {schedule: "0 * * * *", suspend: true}
+---
+# Reported: a Job without a pod template.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: no-template
+spec:
+  backoffLimit: 2
+---
+# Reported: an autoscaling/v2 HorizontalPodAutoscaler without a target.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-target
+spec:
+  maxReplicas: 5
+---
+# Reported: an autoscaling/v2 HorizontalPodAutoscaler without `maxReplicas`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-max
+spec:
+  minReplicas: 2
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+---
+# Reported: an autoscaling/v1 HorizontalPodAutoscaler whose target has no kind and no
+# name.
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: bare-target
+spec:
+  maxReplicas: 5
+  scaleTargetRef:
+    apiVersion: apps/v1
+---
+# Reported: an autoscaling/v1 HorizontalPodAutoscaler without a target.
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: v1-no-target
+spec:
+  maxReplicas: 5
+---
+# Reported: an autoscaling/v2 HorizontalPodAutoscaler whose target has no kind and no
+# name.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: v2-bare-target
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: apps/v1}
+---
+# Reported: an autoscaling/v1 HorizontalPodAutoscaler without `maxReplicas`.
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: v1-no-max
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+---
 # Not reported: a valid Deployment, StatefulSet and Pod.
 apiVersion: apps/v1
 kind: Deployment
@@ -171,6 +285,54 @@ spec:
     - name: web
       image: nginx:1.27
       ports: [{containerPort: 8080, protocol: TCP}]
+---
+# Not reported: a valid Service, CronJob and HorizontalPodAutoscaler.
+apiVersion: v1
+kind: Service
+metadata:
+  name: valid
+spec:
+  selector: {app: web}
+  ports: [{name: http, port: 80, targetPort: 8080}]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: valid
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers: [{name: report, image: "busybox:1.36"}]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: valid
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+---
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: valid-v1
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: valid
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers: [{name: report, image: "busybox:1.36"}]
 ---
 # Not reported: a field the OpenAPI schema requires but the server accepts as missing,
 # the `served` of a CRD version (it reads as `false`).
@@ -243,3 +405,29 @@ metadata:
 spec:
   selector: {}
   template: {}
+---
+# Not reported: an empty containers list and an empty schedule.
+# e2e-skip: the server answers `Required value` for both, which the rule does not report yet
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: empty-values
+spec:
+  schedule: ""
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers: []
+---
+# Not reported: a Job pod template without `spec`.
+# e2e-skip: the server rejects the missing containers, which the rule does not report yet
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: template-without-spec
+spec:
+  template:
+    metadata:
+      labels: {app: report}

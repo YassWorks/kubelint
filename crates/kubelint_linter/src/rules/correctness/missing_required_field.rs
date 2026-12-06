@@ -46,6 +46,49 @@ const REJECTED_WHEN_MISSING: &[(&str, &[(&str, &str)])] = &[
         &[("selector", SELECTOR), ("template", TEMPLATE)],
     ),
     (
+        "io.k8s.api.autoscaling.v1.CrossVersionObjectReference",
+        &[("kind", TARGET_KIND), ("name", TARGET_NAME)],
+    ),
+    (
+        "io.k8s.api.autoscaling.v1.HorizontalPodAutoscalerSpec",
+        &[
+            ("scaleTargetRef", SCALE_TARGET),
+            ("maxReplicas", MAX_REPLICAS),
+        ],
+    ),
+    (
+        "io.k8s.api.autoscaling.v2.CrossVersionObjectReference",
+        &[("kind", TARGET_KIND), ("name", TARGET_NAME)],
+    ),
+    (
+        "io.k8s.api.autoscaling.v2.HorizontalPodAutoscalerSpec",
+        &[
+            ("scaleTargetRef", SCALE_TARGET),
+            ("maxReplicas", MAX_REPLICAS),
+        ],
+    ),
+    (
+        "io.k8s.api.batch.v1.CronJobSpec",
+        &[
+            (
+                "schedule",
+                "add a `schedule` in cron format, such as `\"0 * * * *\"`",
+            ),
+            (
+                "jobTemplate",
+                "add a `jobTemplate` with the pod `template` of the Jobs to run",
+            ),
+        ],
+    ),
+    (
+        "io.k8s.api.batch.v1.JobSpec",
+        &[(
+            "template",
+            "add a pod `template` with at least one container and a `restartPolicy` of \
+             `OnFailure` or `Never`",
+        )],
+    ),
+    (
         "io.k8s.api.core.v1.Container",
         &[(
             "name",
@@ -59,9 +102,25 @@ const REJECTED_WHEN_MISSING: &[(&str, &[(&str, &str)])] = &[
             "add the `containerPort` number the container listens on",
         )],
     ),
+    (
+        "io.k8s.api.core.v1.PodSpec",
+        &[(
+            "containers",
+            "add a `containers` list with at least one container",
+        )],
+    ),
+    (
+        "io.k8s.api.core.v1.ServicePort",
+        &[("port", "add the `port` number the Service exposes")],
+    ),
 ];
 
 const SELECTOR: &str = "add a `selector` with `matchLabels` that the pod template's labels match";
+const SCALE_TARGET: &str =
+    "add a `scaleTargetRef` with the `apiVersion`, `kind` and `name` of the workload to scale";
+const MAX_REPLICAS: &str = "add a `maxReplicas` of at least `minReplicas`, which defaults to 1";
+const TARGET_KIND: &str = "add the `kind` of the workload to scale, such as `Deployment`";
+const TARGET_NAME: &str = "add the `name` of the workload to scale";
 const TEMPLATE: &str =
     "add a pod `template` with the labels of the selector and at least one container";
 
