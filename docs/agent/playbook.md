@@ -454,6 +454,23 @@ Traps earlier runs fell into. Add new ones as you find them.
   misses the copy and both rules report the same text. KL1102 and KL1010 both did for
   `labels: {version: &version 2}` reused as `annotations: {release: *version}` (see
   `crates/kubelint_linter/resources/test/fixtures/correctness/KL1102.yaml`).
+- Each Bash call starts a new shell, so the `KUBECONFIG` that
+  `eval "$(bash .github/scripts/e2e-apiserver.sh)"` sets is gone in the next call, and
+  `kubectl` falls back to `localhost:8080` ("connection refused"). Start every call that
+  runs `kubectl` or `cargo xtask e2e` with the `eval` again: it reuses the running server
+  when the version matches.
+- The API server's answer for the same mistake can differ between versions: a missing
+  HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
+  `must be greater than 0` on 1.34. Run a new end to end check on the oldest and the
+  newest version of the window before pushing, not only the newest.
+- An empty string is not a value outside a field's allowed set: the server replaces
+  `imagePullPolicy: ""` or `type: ""` with the default before it validates, so it
+  accepts them. Add an empty string case to every rule that checks a value against a
+  set, next to the null case.
+- An object's OpenAPI `required` list does not cover a missing parent: a Deployment
+  without `spec` lacks `spec.selector`, but the validator never visits a `spec` that is
+  absent, so no `MissingField` problem comes up for it. Record such cases as known gaps
+  instead of assuming the rule covers them.
 
 ## Keeping this playbook healthy
 
