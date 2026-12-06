@@ -1,0 +1,29 @@
+name: Purge branches
+
+# 03:43 UTC, away from the nightly release (00:17 UTC) and the daily routine (afternoon).
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: List the branches without deleting them
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  purge:
+    name: purge
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash .github/scripts/purge-branches.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIN_AGE_HOURS: 12
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run }}
