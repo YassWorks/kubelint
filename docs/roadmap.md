@@ -220,10 +220,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
   `int32`), which the server rejects, because the stripped schema drops `format`.
 - KL1103 follows the OpenAPI `required` lists, so it misses what the server requires
-  beyond them: a Pod, workload, Job, CronJob or HorizontalPodAutoscaler without `spec`
-  or with `spec: ~`, a ReplicaSet without a `template` (all rejected by a v1.37.3
-  server), and an empty container `name: ""` (`Required value`), which is present and
-  not null.
+  beyond them (all rejected by a v1.37.3 server): a Pod, workload, Job, CronJob or
+  HorizontalPodAutoscaler without `spec` or with `spec: ~`, a ReplicaSet without a
+  `template`, a Job `template` or CronJob `jobTemplate` without `spec`, a Service that is
+  not headless without `ports`, and a `scaleTargetRef` without `apiVersion`. It also
+  passes values that are present but empty, which the server answers with `Required
+  value`: a container `name: ""`, `containers: []` and `schedule: ""`.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload

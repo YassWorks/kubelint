@@ -191,11 +191,32 @@ error[KL1103]: HorizontalPodAutoscaler `bare-target` has no `spec.scaleTargetRef
     |     ^^^^^^^^^^
   = help: add the `name` of the workload to scale
 
-error[KL1103]: HorizontalPodAutoscaler `v1-no-max` has no `spec.maxReplicas`
+error[KL1103]: HorizontalPodAutoscaler `v1-no-target` has no `spec.scaleTargetRef`
    --> correctness/KL1103.yaml:236:3
     |
-236 |   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
+236 |   maxReplicas: 5
+    |   ^^^^^^^^^^^
+  = help: add a `scaleTargetRef` with the `apiVersion`, `kind` and `name` of the workload to scale
+
+error[KL1103]: HorizontalPodAutoscaler `v2-bare-target` has no `spec.scaleTargetRef.kind`
+   --> correctness/KL1103.yaml:246:20
+    |
+246 |   scaleTargetRef: {apiVersion: apps/v1}
+    |                    ^^^^^^^^^^
+  = help: add the `kind` of the workload to scale, such as `Deployment`
+
+error[KL1103]: HorizontalPodAutoscaler `v2-bare-target` has no `spec.scaleTargetRef.name`
+   --> correctness/KL1103.yaml:246:20
+    |
+246 |   scaleTargetRef: {apiVersion: apps/v1}
+    |                    ^^^^^^^^^^
+  = help: add the `name` of the workload to scale
+
+error[KL1103]: HorizontalPodAutoscaler `v1-no-max` has no `spec.maxReplicas`
+   --> correctness/KL1103.yaml:254:3
+    |
+254 |   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
     |   ^^^^^^^^^^^^^^
   = help: add a `maxReplicas` of at least `minReplicas`, which defaults to 1
 
-28 finding(s) in 33 object(s)
+31 finding(s) in 39 object(s)
