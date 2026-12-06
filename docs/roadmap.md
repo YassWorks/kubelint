@@ -265,8 +265,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server
   accepts only `Always` in a workload template and only `OnFailure` or `Never` in a Job
   template. It does not check other fields with a fixed set of values yet, such as the
-  `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy` or a volume
-  mount's `mountPropagation`.
+  `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy`, a volume
+  mount's `mountPropagation` or the `restartPolicy` of a container.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload

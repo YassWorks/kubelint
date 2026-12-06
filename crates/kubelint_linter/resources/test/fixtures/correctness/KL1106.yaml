@@ -109,6 +109,28 @@ spec:
       image: nginx:1.27
       imagePullPolicy:
 ---
+# Not reported: empty strings, which the server replaces with the default.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-values
+spec:
+  restartPolicy: ""
+  containers:
+    - name: web
+      image: nginx:1.27
+      imagePullPolicy: ""
+      ports: [{containerPort: 80, protocol: ""}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-values
+spec:
+  type: ""
+  selector: {app: web}
+  ports: [{port: 80, protocol: ""}]
+---
 # Not reported: a number, which is a wrong type (KL1102).
 # e2e-skip: the server rejects the number while decoding, before it checks the values
 apiVersion: v1

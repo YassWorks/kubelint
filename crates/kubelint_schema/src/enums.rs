@@ -5,7 +5,7 @@ const ALLOWED_VALUES: &[(&str, &str, &[&str])] = &[
     (
         "io.k8s.api.core.v1.Container",
         "imagePullPolicy",
-        PULL_POLICIES,
+        &["Always", "IfNotPresent", "Never"],
     ),
     ("io.k8s.api.core.v1.ContainerPort", "protocol", PROTOCOLS),
     (
@@ -21,7 +21,6 @@ const ALLOWED_VALUES: &[(&str, &str, &[&str])] = &[
     ),
 ];
 
-const PULL_POLICIES: &[&str] = &["Always", "IfNotPresent", "Never"];
 const PROTOCOLS: &[&str] = &["SCTP", "TCP", "UDP"];
 
 /// Whether any definition limits the values of a field named `field`, which spares the

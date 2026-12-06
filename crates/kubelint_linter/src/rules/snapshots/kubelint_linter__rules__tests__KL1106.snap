@@ -44,4 +44,4 @@ error[KL1106]: `spec.jobTemplate.spec.template.spec.initContainers[0].imagePullP
    |                                ^^^^^^^^
   = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
 
-6 finding(s) in 13 object(s)
+6 finding(s) in 15 object(s)

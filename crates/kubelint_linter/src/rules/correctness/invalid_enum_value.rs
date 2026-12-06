@@ -3,7 +3,7 @@
 use kubelint_diagnostics::Severity;
 use kubelint_schema::{ProblemKind, Schema};
 
-use super::has_placeholder;
+use super::{has_placeholder, shown};
 use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta, did_you_mean};
 
@@ -40,9 +40,10 @@ impl Rule for InvalidEnumValue {
                 continue;
             }
             let message = format!(
-                "`{}` of {} cannot be `{text}`",
+                "`{}` of {} cannot be `{}`",
                 problem.path,
-                object_subject(object)
+                object_subject(object),
+                shown(text)
             );
             let list = allowed
                 .iter()

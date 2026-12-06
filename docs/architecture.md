@@ -566,7 +566,7 @@ problem with the `TextRange` of the offending key or value. Its rules:
 - Of a key written twice in a mapping, only the last value is checked, as only that one
   reaches the server.
 - `Schema::validate` returns typed problems (`UnknownField`, `WrongType`,
-  `MissingField`), each with the node it points at and its field path as the API server
+  `MissingField`, `UnsupportedValue`), each with the node it points at and its field path as the API server
   writes it, with map keys in brackets
   (`spec.template.spec.containers[0].resources.limits[cpu]`). It walks the tree with its
   own stack, so a document nested 10,000 levels deep does not overflow the call stack.
@@ -592,8 +592,9 @@ that a cluster serving the version rejects goes unreported); a list of default-s
 group versions per Kubernetes version (it is not in the OpenAPI documents and would be
 maintained by hand for every release).
 
-The schema rules KL1101 to KL1103 are rules like any other: the validator returns typed
-problems (unknown field, wrong type, missing required field) and each rule turns its
+The schema rules KL1101 to KL1103 and KL1106 are rules like any other: the validator
+returns typed problems (unknown field, wrong type, missing required field, unsupported
+value) and each rule turns its
 kind into a diagnostic. KL1102 never reports a scalar that KL1007, KL1009 or KL1010
 checks, whether or not those rules are enabled, so one rule's output never depends on
 another rule's configuration. Those rules report such a scalar with a message about its
@@ -608,7 +609,8 @@ KL1106 reads the allowed values of a field from `ALLOWED_VALUES` in
 `kubelint_schema/src/enums.rs`, keyed by definition and field like the KL1103 list, and
 the validator reports a string outside them as an `UnsupportedValue` problem. It looks
 the definition up only for a field whose name is in the table. A value of another type
-stays a `WrongType` problem for KL1102, and a null stays unset. Each field has a
+stays a `WrongType` problem for KL1102, and a null or an empty string is not reported,
+as the server replaces both with the default before it validates. Each field has a
 reported fixture case that the end to end check sends to the server, which answers
 `Unsupported value`. The table holds one set per field, so a value that is allowed in a
 pod but not in its context (`restartPolicy: Never` in a Deployment template, where only
