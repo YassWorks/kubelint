@@ -384,8 +384,10 @@ Traps earlier runs fell into. Add new ones as you find them.
   finds wrong claims about what an upstream file contains or whether an example works
   as written (the `nginx` image needs root, for example). Follow skill step 2 whenever
   the diff states an upstream fact.
-- `git push origin --delete` on a `claude/` branch is refused with a 403. Merged
-  branches are deleted by GitHub; leave any other stale branch as it is.
+- `git push origin --delete` on a `claude/` branch is refused with a 403. Leave a stale
+  branch as it is: the purge workflow (`.github/workflows/purge-branches.yml`) deletes
+  every `claude/` branch with no open pull request and no commit in the last 12 hours,
+  each night at 03:43 UTC.
 - `xtask` builds `kubelint_schema`, which embeds every version listed in `embed!`
   (`crates/kubelint_schema/src/embedded.rs`) with `include_str!`. Deleting a listed
   `schemas/<version>.json` breaks the build of every `cargo xtask` task, including the
