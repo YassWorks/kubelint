@@ -4,7 +4,7 @@ use std::fmt;
 use kubelint_k8s::Object as K8sObject;
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
-use crate::{Scalar, Schema, Shape};
+use crate::{Scalar, Schema, Shape, enums};
 
 /// A place in an object where the schema and the YAML disagree.
 #[derive(Debug, Clone)]
@@ -27,6 +27,12 @@ pub enum ProblemKind<'a> {
         value: &'a Node,
         expected: &'a Shape,
     },
+    /// A string outside the values the API server accepts for its field, from a
+    /// hand-written table, as the OpenAPI documents list none.
+    UnsupportedValue {
+        value: &'a Node,
+        allowed: &'static [&'static str],
+    },
     /// A required field that is missing or null in `object`: a mapping, or a null list
     /// item, which the API server decodes as an empty object. `definition` names the
     /// definition that requires it (`io.k8s.api.core.v1.Container`), or is `None` for
@@ -45,6 +51,7 @@ impl<'a> Problem<'a> {
         match self.kind {
             ProblemKind::UnknownField { key: node, .. }
             | ProblemKind::WrongType { value: node, .. }
+            | ProblemKind::UnsupportedValue { value: node, .. }
             | ProblemKind::MissingField { object: node, .. } => node,
         }
     }
@@ -161,12 +168,23 @@ impl Schema {
                 (Shape::Object(fields), NodeKind::Mapping(entries)) => {
                     for (key, entry) in last_entries(entries) {
                         match fields.properties.get(key) {
-                            Some(field) => stack.push(Visit {
-                                node: &entry.value,
-                                shape: field,
-                                segment: Some(Segment::Field(key)),
-                                depth,
-                            }),
+                            Some(field) => {
+                                if let Some(allowed) = unsupported(definition, key, &entry.value) {
+                                    problems.push(Problem {
+                                        kind: ProblemKind::UnsupportedValue {
+                                            value: &entry.value,
+                                            allowed,
+                                        },
+                                        path: FieldPath(with(&path, Segment::Field(key))),
+                                    });
+                                }
+                                stack.push(Visit {
+                                    node: &entry.value,
+                                    shape: field,
+                                    segment: Some(Segment::Field(key)),
+                                    depth,
+                                });
+                            }
                             None => problems.push(Problem {
                                 kind: ProblemKind::UnknownField {
                                     key: &entry.key,
@@ -233,6 +251,22 @@ fn last_entries(entries: &[Entry]) -> impl Iterator<Item = (&str, &Entry)> {
         .rev()
         .filter_map(|entry| Some((entry.key_str()?, entry)))
         .filter(move |(key, _)| seen.insert(*key))
+}
+
+/// The values the API server accepts for `field` of the object that `definition` names,
+/// when `value` is a string outside them. A value of another type is a wrong type.
+fn unsupported<'a>(
+    definition: impl FnOnce() -> Option<&'a str>,
+    field: &str,
+    value: &Node,
+) -> Option<&'static [&'static str]> {
+    if !enums::has_allowed_values(field) {
+        return None;
+    }
+    let allowed = enums::allowed_values(definition()?, field)?;
+    let scalar = value.as_scalar()?;
+    let is_string = scalar.resolve_kubernetes() == ResolvedScalar::String;
+    (is_string && !allowed.contains(&scalar.value.as_str())).then_some(allowed)
 }
 
 /// `definition` names the definition of `fields`, and runs only when one is missing.

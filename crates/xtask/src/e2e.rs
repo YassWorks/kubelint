@@ -251,6 +251,12 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1106",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &["Unsupported value: \""],
+    },
+    Check {
         code: "KL2001",
         request: Request::Apply,
         stage: Stage::PodSecurity(Level::Baseline),

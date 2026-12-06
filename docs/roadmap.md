@@ -96,7 +96,7 @@ enum values, and removed or deprecated API versions.
   Job `template`, the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas` (with
   the `kind` and `name` of the target), and the pod `containers` (`PodSpec`), one end
   to end case per field
-- [ ] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
+- [x] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
   OpenAPI documents have none), starting with the fields users get wrong most
   (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
 - [ ] API version lifecycle table (deprecated in, removed in, replacement) and KL1104
@@ -262,6 +262,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   not headless without `ports`, and a `scaleTargetRef` without `apiVersion`. It also
   passes values that are present but empty, which the server answers with `Required
   value`: a container `name: ""`, `containers: []` and `schedule: ""`.
+- KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server
+  accepts only `Always` in a workload template and only `OnFailure` or `Never` in a Job
+  template. It does not check other fields with a fixed set of values yet, such as the
+  `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy` or a volume
+  mount's `mountPropagation`.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
