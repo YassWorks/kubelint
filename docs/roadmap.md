@@ -107,14 +107,37 @@ enum values, and removed or deprecated API versions.
   hotspots if over budget
 - [ ] User docs: choosing the Kubernetes version, and what schema validation covers
 
-## M5: Autofix and editor support (outline)
+## M5: Autofix and editor support (target: 2027-01-15)
 
-- Fix infrastructure: apply non-overlapping edits, `--fix`, `--diff`, `--unsafe-fixes`.
-- Safe fixes where one exists (for example quoting a KL1009 value, adding
-  `allowPrivilegeEscalation: false` for KL2002).
-- Choose the LSP library (documented in `architecture.md`), `kubelint_lsp` crate,
-  `kubelint server` subcommand.
-- VS Code extension in `editors/vscode/`.
+- [ ] Design: an "Autofix" section in `architecture.md` that decides how fixes are
+  applied (the edits of every fix of a file in byte order, skipping a fix that overlaps
+  an earlier one, then linting the new text again until nothing changes or a pass limit
+  is reached), what makes a fix safe or unsafe, what `--fix` prints and which exit code
+  it returns, how it treats standard input and suppressed findings, and how a fix is
+  checked end to end (the fixed file passes the API server dry run)
+- [ ] Apply fixes: a function in `kubelint_linter` that takes a file's text and its
+  diagnostics and returns the fixed text and the fixes it applied, with tests for
+  overlapping fixes, a fix that makes another one unnecessary and a fix that never
+  converges
+- [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
+  `--unsafe-fixes`, with the findings left after fixing in every output format. Human
+  output marks a finding that `--fix` can fix, and the summary counts them
+- [ ] First safe fixes, each with an end to end case whose fixed text the server
+  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs
+- [ ] First unsafe fixes: rename a KL1101 key to its only "did you mean" suggestion, add
+  `allowPrivilegeEscalation: false` for KL2002 (the container may need the privilege)
+- [ ] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
+  threading model, recorded in `architecture.md` with **Why** and **Rejected**
+- [ ] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
+  save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
+  workspace like `kubelint check`
+- [ ] Code actions: each fix as a quick fix, and one that adds a
+  `# kubelint-disable-next-line <CODE>` comment
+- [ ] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
+  or through a setting), built and tested in CI into a `.vsix`. Publishing it needs a
+  marketplace account (see Backlog)
+- [ ] User docs: autofix, and editor setup for VS Code and for any editor with an LSP
+  client
 
 ## Known gaps
 
