@@ -37,6 +37,7 @@ pub static ALL: &[&dyn Rule] = &[
     &correctness::InvalidFieldType,
     &correctness::MissingRequiredField,
     &correctness::RemovedApiVersion,
+    &correctness::DeprecatedApiVersion,
     &correctness::InvalidEnumValue,
     &security::PrivilegedContainer,
     &security::PrivilegeEscalationAllowed,

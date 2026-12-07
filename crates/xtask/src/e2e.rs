@@ -265,6 +265,12 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1105",
+        request: Request::Apply,
+        stage: Stage::Warning,
+        needles: &[" is deprecated in v1."],
+    },
+    Check {
         code: "KL1106",
         request: Request::Apply,
         stage: Stage::Validation,

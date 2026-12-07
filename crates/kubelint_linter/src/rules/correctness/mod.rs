@@ -1,6 +1,7 @@
 //! `KL1xxx`: objects the Kubernetes API server would reject, or that cannot work as
 //! written.
 
+mod deprecated_api_version;
 mod duplicate_container_name;
 mod duplicate_env_name;
 mod duplicate_object;
@@ -20,6 +21,7 @@ mod selector_mismatch;
 mod tests;
 mod unknown_field;
 
+pub use deprecated_api_version::DeprecatedApiVersion;
 pub use duplicate_container_name::DuplicateContainerName;
 pub use duplicate_env_name::DuplicateEnvName;
 pub use duplicate_object::DuplicateObject;

@@ -1,0 +1,26 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL1105]: Endpoints `external-db` uses a kind that Kubernetes deprecated in 1.33
+ --> correctness/KL1105.yaml:3:7
+  |
+3 | kind: Endpoints
+  |       ^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+warning[KL1105]: Endpoints `cache` uses a kind that Kubernetes deprecated in 1.33
+  --> correctness/KL1105.yaml:14:24
+   |
+14 | {apiVersion: v1, kind: Endpoints, metadata: {name: cache, namespace: default, labels: {team: équipe}}}
+   |                        ^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+warning[KL1105]: Endpoints `queue` uses a kind that Kubernetes deprecated in 1.33
+  --> correctness/KL1105.yaml:21:11
+   |
+21 |     kind: "Endpoints"
+   |           ^^^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+3 finding(s) in 7 object(s)
