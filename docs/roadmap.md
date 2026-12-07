@@ -118,7 +118,7 @@ enum values, and removed or deprecated API versions.
   `--runtime-config=api/all=true` to show their warnings
 - [x] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
   hotspots if over budget
-- [ ] User docs: choosing the Kubernetes version, and what schema validation covers
+- [x] User docs: choosing the Kubernetes version, and what schema validation covers
 
 ## M5: Autofix and editor support (target: 2027-01-15)
 
@@ -288,6 +288,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1104 and KL1105 check the items of a `kind: List` but not those of a typed list:
   a `kind: EndpointsList` with a `v1` `Endpoints` item gets no finding, although the
   server warns about it.
+- KL1106 does not check the `imagePullPolicy` of an ephemeral container
+  (`EphemeralContainer` is not in `ALLOWED_VALUES`), so `always` there gets no finding.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
