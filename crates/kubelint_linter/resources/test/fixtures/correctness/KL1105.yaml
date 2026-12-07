@@ -1,0 +1,63 @@
+# Reported: an Endpoints object, deprecated in 1.33.
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: external-db
+  namespace: default
+subsets:
+  - addresses:
+      - ip: 10.0.0.10
+    ports:
+      - port: 5432
+---
+# Reported: an Endpoints object in flow style with a non-ASCII label value.
+{apiVersion: v1, kind: Endpoints, metadata: {name: cache, namespace: default, labels: {team: équipe}}}
+---
+# Reported: an item of a kind: List, with a quoted kind.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: "Endpoints"
+    metadata:
+      name: queue
+      namespace: default
+---
+# Not reported: the replacement, an EndpointSlice.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: external-db
+  namespace: default
+  labels:
+    kubernetes.io/service-name: external-db
+addressType: IPv4
+endpoints:
+  - addresses:
+      - 10.0.0.10
+ports:
+  - port: 5432
+---
+# Not reported: a Service, in the same apiVersion.
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-db
+  namespace: default
+spec:
+  ports:
+    - port: 5432
+---
+# Not reported: a custom resource named Endpoints.
+# e2e-skip: a custom resource without its definition, which kubectl cannot look up
+apiVersion: example.com/v1
+kind: Endpoints
+metadata:
+  name: web
+---
+# Not reported: a removed apiVersion, which KL1104 reports.
+# e2e-skip: kubectl cannot look the kind up, so the server never warns
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: web

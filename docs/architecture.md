@@ -648,6 +648,23 @@ reporting every group version kind that the selected schema lacks (custom resour
 the same); a link to the guide in each help line (no other help carries a URL, and
 `kubelint rule KL1104` links it).
 
+KL1105 reads `DEPRECATED` in the same file: each `apiVersion` and kind that a default
+API server of the window accepts with a deprecation warning, the minor version that
+deprecated it and the `apiVersion` and kind to use instead. Today that is `v1`
+`Endpoints` (1.33, replaced by `discovery.k8s.io/v1` `EndpointSlice`). The finding
+points at `kind`, because the kind is deprecated and `v1` is not. A test checks that each
+listed kind and its replacement are in every schema of the window that deprecates it,
+and that no listed kind is also removed.
+
+**Why:** a default server of the window warns about no other kind it serves, which a
+`kubectl get` on every served resource of 1.34, 1.35, 1.36 and 1.37 shows, and it serves no alpha or
+beta version. The end to end check judges each case by that warning.
+
+**Rejected:** `v1` `ComponentStatus`, which the server also warns about but refuses to
+create (`MethodNotAllowed`), so no manifest holds one; the alpha and beta deprecations of
+the `zz_generated.prerelease-lifecycle.go` files for now (a default server never serves
+them, so the end to end check cannot see their warning until its server enables them).
+
 KL1103 reports a `MissingField` problem only when the definition that requires the
 field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in
 `missing_required_field.rs`), and every row has a fixture case that the end to end

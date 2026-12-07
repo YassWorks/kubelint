@@ -103,15 +103,19 @@ enum values, and removed or deprecated API versions.
   deprecation guide (removed in, replacement), checked against the embedded schemas, and
   KL1104 `removed-api-version`. Removed versions are absent from the OpenAPI files, so the
   table is written by hand from the guide
-- [ ] KL1105 `deprecated-api-version`: add the versions and kinds that are deprecated but
-  still served in the window (the API server's `Warning:` line names them, such as `v1`
-  `Endpoints` since 1.33) to the lifecycle table, each with an end to end case judged by
-  that warning
+- [x] KL1105 `deprecated-api-version`, first piece: the kinds that a default API server
+  of the window accepts with a deprecation warning (`v1` `Endpoints` since 1.33), each
+  with an end to end case judged by that warning
 - [ ] KL1104: the alpha and beta versions removed inside the window, which the deprecation
   guide does not list because no default server served them (comparing the embedded
   schemas finds them: `networking.k8s.io/v1beta1` `ServiceCIDR` and `IPAddress` and
   `storage.k8s.io/v1beta1` `VolumeAttributesClass` are gone in 1.37). Their replacement
   depends on the selected version
+- [ ] KL1105: the alpha and beta versions deprecated inside the window, read from the
+  `APILifecycleDeprecated` methods of `zz_generated.prerelease-lifecycle.go` in
+  `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35). A
+  default server serves none of them, so the end to end server first needs
+  `--runtime-config=api/all=true` to show their warnings
 - [ ] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
   hotspots if over budget
 - [ ] User docs: choosing the Kubernetes version, and what schema validation covers
@@ -281,6 +285,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `settings.k8s.io/v1alpha1` `PodPreset`) and `apps/v1beta1` and `apps/v1beta2`
   `ControllerRevision` are not reported. Nothing reports a removed version written with
   a kind it never served (`apps/v1beta2` `Ingress`), which kubectl cannot look up either.
+- KL1104 and KL1105 check the items of a `kind: List` but not those of a typed list:
+  a `kind: EndpointsList` with a `v1` `Endpoints` item gets no finding, although the
+  server warns about it.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload

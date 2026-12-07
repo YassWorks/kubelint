@@ -1,6 +1,6 @@
 use kubelint_k8s::{GroupVersion, GroupVersionKind};
 
-use super::{REMOVED, removal};
+use super::{DEPRECATED, REMOVED, deprecation, deprecation_at, removal};
 use crate::{KubernetesVersion, Schema, VERSIONS};
 
 fn gvk<'a>(api_version: &'a str, kind: &'a str) -> GroupVersionKind<'a> {
@@ -73,6 +73,48 @@ fn lookup_matches_as_written() {
     ] {
         assert_eq!(
             removal(gvk(api_version, kind), latest),
+            None,
+            "{api_version} {kind}"
+        );
+    }
+}
+
+#[test]
+fn deprecated_kinds_and_their_replacements_are_present() {
+    for version in VERSIONS
+        .iter()
+        .filter_map(|version| KubernetesVersion::parse(version))
+    {
+        let schema = Schema::embedded(version);
+        for row in DEPRECATED {
+            let deprecated = row.deprecation;
+            if deprecated.deprecated_in > version.minor() {
+                continue;
+            }
+            let replacement = gvk(
+                deprecated.replacement_api_version,
+                deprecated.replacement_kind,
+            );
+            assert!(schema.lookup(gvk(row.api_version, row.kind)).is_some());
+            assert!(schema.lookup(replacement).is_some());
+            assert!(removal(gvk(row.api_version, row.kind), version).is_none());
+        }
+    }
+}
+
+#[test]
+fn deprecation_lookup() {
+    let latest = KubernetesVersion::LATEST;
+    assert!(deprecation(gvk("v1", "Endpoints"), latest).is_some());
+    assert!(deprecation_at(gvk("v1", "Endpoints"), 33).is_some());
+    assert_eq!(deprecation_at(gvk("v1", "Endpoints"), 32), None);
+    for (api_version, kind) in [
+        ("discovery.k8s.io/v1", "EndpointSlice"),
+        ("example.com/v1", "Endpoints"),
+        ("v1", "endpoints"),
+    ] {
+        assert_eq!(
+            deprecation(gvk(api_version, kind), latest),
             None,
             "{api_version} {kind}"
         );

@@ -114,5 +114,58 @@ pub fn removal(gvk: GroupVersionKind<'_>, version: KubernetesVersion) -> Option<
         .map(|row| row.removal)
 }
 
+/// A kind that a served `apiVersion` accepts with a deprecation warning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Deprecation {
+    /// The minor version of the first Kubernetes release that warns about it.
+    pub deprecated_in: u32,
+    pub replacement_api_version: &'static str,
+    pub replacement_kind: &'static str,
+}
+
+struct DeprecatedRow {
+    api_version: &'static str,
+    kind: &'static str,
+    deprecation: Deprecation,
+}
+
+/// The deprecated kinds that a default API server of the window still serves, as its
+/// `Warning:` line names them.
+const DEPRECATED: &[DeprecatedRow] = &[DeprecatedRow {
+    api_version: "v1",
+    kind: "Endpoints",
+    deprecation: Deprecation {
+        deprecated_in: 33,
+        replacement_api_version: "discovery.k8s.io/v1",
+        replacement_kind: "EndpointSlice",
+    },
+}];
+
+/// The deprecation of `gvk`, if `version` serves it with a warning.
+///
+/// ```
+/// use kubelint_k8s::{GroupVersion, GroupVersionKind};
+/// use kubelint_schema::{KubernetesVersion, deprecation};
+///
+/// let endpoints = GroupVersionKind::new(GroupVersion::parse("v1").unwrap(), "Endpoints");
+/// let deprecated = deprecation(endpoints, KubernetesVersion::LATEST).unwrap();
+/// assert_eq!(deprecated.deprecated_in, 33);
+/// assert_eq!(deprecated.replacement_kind, "EndpointSlice");
+/// ```
+pub fn deprecation(gvk: GroupVersionKind<'_>, version: KubernetesVersion) -> Option<Deprecation> {
+    deprecation_at(gvk, version.minor())
+}
+
+fn deprecation_at(gvk: GroupVersionKind<'_>, minor: u32) -> Option<Deprecation> {
+    DEPRECATED
+        .iter()
+        .find(|row| {
+            GroupVersion::parse(row.api_version) == Some(gvk.group_version())
+                && row.kind == gvk.kind
+                && row.deprecation.deprecated_in <= minor
+        })
+        .map(|row| row.deprecation)
+}
+
 #[cfg(test)]
 mod tests;
