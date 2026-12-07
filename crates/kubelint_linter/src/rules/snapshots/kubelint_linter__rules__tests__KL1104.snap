@@ -1,0 +1,54 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1104]: Ingress `web` uses `extensions/v1beta1`, which Kubernetes removed in 1.22
+ --> correctness/KL1104.yaml:2:13
+  |
+2 | apiVersion: extensions/v1beta1
+  |             ^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: networking.k8s.io/v1`, and update the fields it changed (`kubelint rule KL1104`)
+
+error[KL1104]: Deployment `web` uses `apps/v1beta2`, which Kubernetes removed in 1.16
+  --> correctness/KL1104.yaml:12:13
+   |
+12 | apiVersion: apps/v1beta2
+   |             ^^^^^^^^^^^^
+  = help: use `apiVersion: apps/v1`, and update the fields it changed (`kubelint rule KL1104`)
+
+error[KL1104]: PodSecurityPolicy `restricted` uses `policy/v1beta1`, which Kubernetes removed in 1.25
+  --> correctness/KL1104.yaml:28:13
+   |
+28 | apiVersion: policy/v1beta1
+   |             ^^^^^^^^^^^^^^
+  = help: remove it: Kubernetes has no `PodSecurityPolicy` kind any more
+
+error[KL1104]: IngressClass `café` uses `networking.k8s.io/v1beta1`, which Kubernetes removed in 1.22
+  --> correctness/KL1104.yaml:36:13
+   |
+36 | apiVersion: "networking.k8s.io/v1beta1"
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: networking.k8s.io/v1`
+
+error[KL1104]: CronJob `nightly` uses `batch/v1beta1`, which Kubernetes removed in 1.25
+  --> correctness/KL1104.yaml:44:14
+   |
+44 | {apiVersion: batch/v1beta1, kind: CronJob, metadata: {name: nightly}, spec: {schedule: "0 0 * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: Never, containers: [{name: job, image: "busybox:1.36"}]}}}}}}
+   |              ^^^^^^^^^^^^^
+  = help: use `apiVersion: batch/v1`
+
+error[KL1104]: FlowSchema `batch` uses `flowcontrol.apiserver.k8s.io/v1beta3`, which Kubernetes removed in 1.32
+  --> correctness/KL1104.yaml:47:13
+   |
+47 | apiVersion: flowcontrol.apiserver.k8s.io/v1beta3
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: flowcontrol.apiserver.k8s.io/v1`, and update the fields it changed (`kubelint rule KL1104`)
+
+error[KL1104]: Role `reader` uses `rbac.authorization.k8s.io/v1beta1`, which Kubernetes removed in 1.22
+  --> correctness/KL1104.yaml:59:17
+   |
+59 |   - apiVersion: rbac.authorization.k8s.io/v1beta1
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: rbac.authorization.k8s.io/v1`
+
+7 finding(s) in 12 object(s)

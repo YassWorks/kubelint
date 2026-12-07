@@ -251,6 +251,20 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1104",
+        request: Request::Apply,
+        stage: Stage::Client,
+        needles: &[
+            "no matches for kind \"Ingress\" in version \"extensions/v1beta1\"",
+            "no matches for kind \"Deployment\" in version \"apps/v1beta2\"",
+            "no matches for kind \"PodSecurityPolicy\" in version \"policy/v1beta1\"",
+            "no matches for kind \"IngressClass\" in version \"networking.k8s.io/v1beta1\"",
+            "no matches for kind \"CronJob\" in version \"batch/v1beta1\"",
+            "no matches for kind \"FlowSchema\" in version \"flowcontrol.apiserver.k8s.io/v1beta3\"",
+            "no matches for kind \"Role\" in version \"rbac.authorization.k8s.io/v1beta1\"",
+        ],
+    },
+    Check {
         code: "KL1106",
         request: Request::Apply,
         stage: Stage::Validation,

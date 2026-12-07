@@ -119,7 +119,8 @@ kubernetes-version = "1.36"
 ```
 
 - The Kubernetes version to check against. KL1008 uses it for the names whose rules
-  changed between releases, and KL1101, KL1102, KL1103 and KL1106 for the API schema.
+  changed between releases, KL1101, KL1102, KL1103 and KL1106 for the API schema, and
+  KL1104 for the API versions it no longer serves.
   The other schema rules of [M4](../roadmap.md) will use it too.
 - kubelint supports the latest four minor releases: 1.34, 1.35, 1.36 and 1.37. The
   default is the latest.

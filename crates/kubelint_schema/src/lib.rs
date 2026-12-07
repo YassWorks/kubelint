@@ -9,10 +9,12 @@
 
 mod embedded;
 mod enums;
+mod lifecycle;
 mod model;
 mod validate;
 
 pub use embedded::{KubernetesVersion, VERSIONS};
+pub use lifecycle::{Removal, removal};
 pub use model::{
     Definition, DefinitionId, FORMAT_VERSION, Object, Scalar, Schema, SchemaError, Shape,
 };

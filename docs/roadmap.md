@@ -99,10 +99,19 @@ enum values, and removed or deprecated API versions.
 - [x] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
   OpenAPI documents have none), starting with the fields users get wrong most
   (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
-- [ ] API version lifecycle table (deprecated in, removed in, replacement) and KL1104
-  `removed-api-version` and KL1105 `deprecated-api-version`. Removed versions are absent
-  from the OpenAPI files, so the table is written by hand from the Kubernetes
-  deprecation guide
+- [x] API version lifecycle table, first piece: the removals of the Kubernetes
+  deprecation guide (removed in, replacement), checked against the embedded schemas, and
+  KL1104 `removed-api-version`. Removed versions are absent from the OpenAPI files, so the
+  table is written by hand from the guide
+- [ ] KL1105 `deprecated-api-version`: add the versions and kinds that are deprecated but
+  still served in the window (the API server's `Warning:` line names them, such as `v1`
+  `Endpoints` since 1.33) to the lifecycle table, each with an end to end case judged by
+  that warning
+- [ ] KL1104: the alpha and beta versions removed inside the window, which the deprecation
+  guide does not list because no default server served them (comparing the embedded
+  schemas finds them: `networking.k8s.io/v1beta1` `ServiceCIDR` and `IPAddress` and
+  `storage.k8s.io/v1beta1` `VolumeAttributesClass` are gone in 1.37). Their replacement
+  depends on the selected version
 - [ ] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
   hotspots if over budget
 - [ ] User docs: choosing the Kubernetes version, and what schema validation covers
@@ -267,6 +276,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   template. It does not check other fields with a fixed set of values yet, such as the
   `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy`, a volume
   mount's `mountPropagation` or the `restartPolicy` of a container.
+- KL1104 follows the deprecation guide, which lists only versions a default server
+  served. Older removals of alpha versions (`batch/v2alpha1` `CronJob`,
+  `settings.k8s.io/v1alpha1` `PodPreset`) and `apps/v1beta1` and `apps/v1beta2`
+  `ControllerRevision` are not reported. Nothing reports a removed version written with
+  a kind it never served (`apps/v1beta2` `Ingress`), which kubectl cannot look up either.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
