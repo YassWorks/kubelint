@@ -1,0 +1,113 @@
+# Schema validation
+
+kubelint checks every built-in object against the API schema of one Kubernetes version,
+the schema that the API server of that version publishes. It needs no cluster: the
+schemas of the supported versions are inside the binary.
+
+## Choosing the Kubernetes version
+
+Check against the minor version your cluster runs. `kubectl version` prints it as the
+`Server Version` (`v1.36.4` means `1.36`):
+
+```bash
+kubelint check --kubernetes-version 1.36 .
+```
+
+Or set it once for the repository in `kubelint.toml`:
+
+```toml
+[lint]
+kubernetes-version = "1.36"
+```
+
+- The supported versions are the latest four minor releases: 1.34, 1.35, 1.36 and 1.37.
+  The default is the latest. [Configuration](configuration.md#kubernetes-version) has
+  the details of the flag and the key.
+- A field added after your version is an error for your cluster, so linting with a newer
+  version than the cluster runs hides those errors. Linting with the cluster's version
+  catches them: with `--kubernetes-version 1.34`, a pod's `schedulingGroup` (added in
+  1.36) gets KL1101 with the help that it exists in later versions. Linting with an
+  older version than the cluster reports such fields although the cluster accepts them.
+- When the same manifests go to clusters of several versions, run kubelint once per
+  version. The oldest catches fields that are too new, and the newest catches removed
+  and deprecated APIs.
+
+## What it checks
+
+| Rule | Reports |
+| --- | --- |
+| [KL1101](../rules/KL1101.md) `unknown-field` | A field the schema does not have, often a typo, with the field that was probably meant. |
+| [KL1102](../rules/KL1102.md) `invalid-field-type` | A value of the wrong type, such as `replicas: "2"`. |
+| [KL1103](../rules/KL1103.md) `missing-required-field` | A field the API server requires, such as a container port without `containerPort`. |
+| [KL1104](../rules/KL1104.md) `removed-api-version` | An `apiVersion` the version no longer serves, such as `extensions/v1beta1` for an Ingress. |
+| [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`. |
+| [KL1106](../rules/KL1106.md) `invalid-enum-value` | A value outside the allowed set, such as `imagePullPolicy: always`. |
+
+All six are on by default. For this Deployment:
+
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: "2"
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          imagePullPolicy: always
+          ports:
+            - protocol: TCP
+          livenessProbe:
+            httpGet: {path: /, port: 80}
+            initalDelaySeconds: 5
+```
+
+`kubelint check --select KL11` reports four errors, each at its own line. The first line
+of each finding is:
+
+```text
+error[KL1102]: `spec.replicas` of Deployment `web` must be an integer, not a string
+error[KL1106]: `spec.template.spec.containers[0].imagePullPolicy` of Deployment `web` cannot be `always`
+error[KL1103]: Deployment `web` has no `spec.template.spec.containers[0].ports[0].containerPort`
+error[KL1101]: Deployment `web` has no field `spec.template.spec.containers[0].livenessProbe.initalDelaySeconds` in Kubernetes 1.37
+```
+
+The API server needs three tries to report the same mistakes. It stops at the string
+`replicas` first (`cannot unmarshal string`), then at the unknown field
+(`strict decoding error`), and reports the missing `containerPort` and the pull policy
+only once both are fixed.
+
+## What it does not check
+
+Schema validation catches the mistakes the API schema describes. The API server checks
+more than that, and some of it is out of reach for a static tool.
+
+- **Custom resources.** An object whose `apiVersion` and `kind` are not built into
+  Kubernetes, such as a cert-manager `Certificate`, is not checked, so a typo in its
+  fields gets no finding. Schemas from your own CustomResourceDefinitions are planned
+  after M4.
+- **Rules written in the API server's code.** The schema says which fields exist and
+  their types, not every rule about their values. An empty `selector: {}` on a
+  Deployment is rejected by the server and not reported. Other rules cover some of these
+  checks: label syntax (KL1010), resource quantities (KL1007), selectors that match the
+  pod template (KL1005).
+- **Required fields beyond a checked list.** KL1103 reports only the fields the server
+  is known to reject when missing, because the schema's list of required fields is not
+  what the server enforces.
+- **Allowed values beyond a checked list.** KL1106 checks a container's
+  `imagePullPolicy`, a pod `restartPolicy`, port `protocol` and the Service `type`.
+  Other fields with a fixed set of values are not checked yet.
+- **Whether a group version is served.** An alpha or beta API that a cluster must enable
+  is checked like any other, although a default API server does not serve it.
+- **Everything that needs the cluster:** admission webhooks, policies, quotas, objects
+  that must already exist, and names already taken.
+
+For those, `kubectl apply --dry-run=server` against a real cluster remains the final
+check. kubelint finds the schema mistakes earlier, all at once, without a cluster.

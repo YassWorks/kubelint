@@ -148,8 +148,9 @@ implemented and what is planned.
 ## What it catches
 
 - **Broken manifests:** missing fields, selectors that match nothing, invalid resource
-  quantities, env values YAML reads as numbers or booleans, and (planned) full schema
-  validation against real Kubernetes API versions, including removed APIs.
+  quantities, env values YAML reads as numbers or booleans, and
+  [schema validation](docs/user/schema-validation.md) against the API of the Kubernetes
+  version you choose: unknown fields, wrong types, and removed or deprecated APIs.
 - **Security risks:** privileged containers, host namespaces and paths, dangerous
   capabilities, secrets in plain env vars, and (opt-in) running as root.
 - **Reliability problems:** missing resource limits and requests, unpinned image tags,
@@ -177,6 +178,8 @@ See the full [rule catalog](docs/rules/README.md).
   annotations.
 - [CI integration](docs/user/ci-integration.md): GitHub Actions, GitLab CI, pre-commit.
 - [Output formats](docs/user/output-formats.md): human, JSON, SARIF and GitHub output.
+- [Schema validation](docs/user/schema-validation.md): choosing the Kubernetes version,
+  and what the schema rules check.
 - [Vision](docs/vision.md): goals and non-goals.
 - [Roadmap](docs/roadmap.md): what is being built, in order.
 - [Architecture](docs/architecture.md): how it works inside.
