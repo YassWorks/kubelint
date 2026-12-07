@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.24.0] - 2026-12-07
+
+### Features
+
+- add KL1106 invalid-enum-value (#165)
+- extend KL1103 to Services, Jobs, CronJobs, autoscalers and pod containers (#163)
+- add KL1103 missing-required-field (#162)
+
 ## [0.23.0] - 2026-12-06
 
 ### Features
