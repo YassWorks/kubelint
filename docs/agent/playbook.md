@@ -466,6 +466,20 @@ Traps earlier runs fell into. Add new ones as you find them.
   requires get no `MissingField` problem: a Job without `spec` gets none for
   `spec.template`, although the server rejects it. Record such cases as known gaps
   instead of assuming the rule covers them.
+- The end to end API server (`e2e-apiserver.sh`) serves no alpha or beta group version
+  (`kubectl get --raw /apis` lists none on 1.34 to 1.37), so a rule about one cannot be
+  judged there as it stands. To list what a server warns about, run
+  `kubectl get --raw` on every listable resource of every served group version and keep
+  the `Warning:` lines: that is how KL1105's table was found.
+- A `OnceCell` (or any other interior mutability) behind a reference in
+  `ObjectContext<'a>` makes `'a` invariant, so it can no longer share one lifetime with
+  the `&mut` borrow of the file's findings, and the engine's loop fails to borrow check.
+  `ObjectContext` owns the findings it collects for that reason.
+- Timings on this machine vary by up to a third from one call to the next, and the
+  measurements in `architecture.md` come from other machines. To compare with an older
+  commit, build it in `git worktree add --detach <scratch dir> <commit>` with its own
+  `CARGO_TARGET_DIR`, then time every binary in one call, back to back. The clone has
+  no release tags: find a release commit with `git log --grep "chore(release): vX.Y.Z"`.
 
 ## Keeping this playbook healthy
 
