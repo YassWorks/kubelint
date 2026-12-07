@@ -627,6 +627,27 @@ separate walk per field, which misses a definition reached from a kind the views
 know); one table per kind for the context dependent values (more rows for each kind,
 left for a follow-up).
 
+KL1104 reads `REMOVED` in `kubelint_schema/src/lifecycle.rs`: each `apiVersion` and
+kind that the [Kubernetes deprecation guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/)
+lists as removed, the minor version that removed it, the `apiVersion` that replaces it
+(none for PodSecurityPolicy) and whether the guide lists notable field changes for it. It compares `apiVersion` and `kind` as written and
+reports the `apiVersion` value when the selected version is at or after the removal. A
+test checks the table against every embedded schema: a removed kind is absent from each
+version at or after its removal, and its replacement is present.
+
+**Why:** a removed version is absent from the OpenAPI documents of the versions that no
+longer serve it, so the schema cannot say it was ever there, nor what replaced it. The
+deprecation guide is the upstream list of most of what a default API server stopped
+serving, with the replacement and the fields that changed (it leaves out a few, see the
+KL1104 known gap in the roadmap). The test keeps a hand-written row from
+contradicting the schemas kubelint ships.
+
+**Rejected:** deriving removals by comparing the embedded schemas (the window starts at
+1.34, while every removal of the guide happened by 1.32, so it would find none of them);
+reporting every group version kind that the selected schema lacks (custom resources look
+the same); a link to the guide in each help line (no other help carries a URL, and
+`kubelint rule KL1104` links it).
+
 KL1103 reports a `MissingField` problem only when the definition that requires the
 field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in
 `missing_required_field.rs`), and every row has a fixture case that the end to end

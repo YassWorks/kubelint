@@ -1,0 +1,104 @@
+# Reported: an Ingress in extensions/v1beta1, removed in 1.22.
+apiVersion: extensions/v1beta1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  backend:
+    serviceName: web
+    servicePort: 80
+---
+# Reported: a Deployment in apps/v1beta2, removed in 1.16.
+apiVersion: apps/v1beta2
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a PodSecurityPolicy, which has no replacement.
+apiVersion: policy/v1beta1
+kind: PodSecurityPolicy
+metadata:
+  name: restricted
+spec:
+  privileged: false
+---
+# Reported: a quoted apiVersion and a non-ASCII name.
+apiVersion: "networking.k8s.io/v1beta1"
+kind: IngressClass
+metadata:
+  name: café
+spec:
+  controller: example.com/ingress
+---
+# Reported: a CronJob in batch/v1beta1, in flow style.
+{apiVersion: batch/v1beta1, kind: CronJob, metadata: {name: nightly}, spec: {schedule: "0 0 * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: Never, containers: [{name: job, image: "busybox:1.36"}]}}}}}}
+---
+# Reported: the most recent removal, a FlowSchema in flowcontrol v1beta3 (1.32).
+apiVersion: flowcontrol.apiserver.k8s.io/v1beta3
+kind: FlowSchema
+metadata:
+  name: batch
+spec:
+  priorityLevelConfiguration:
+    name: workload-low
+---
+# Reported: an item of a kind: List.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: rbac.authorization.k8s.io/v1beta1
+    kind: Role
+    metadata:
+      name: reader
+      namespace: default
+    rules: []
+---
+# Not reported: the replacement of the removed Ingress version.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+spec:
+  defaultBackend:
+    service:
+      name: web
+      port:
+        number: 80
+---
+# Not reported: a removed version with a kind it never served.
+# e2e-skip: kubectl knows no such kind in that version either, which no rule reports
+apiVersion: apps/v1beta2
+kind: Ingress
+metadata:
+  name: web
+---
+# Not reported: a custom resource whose group version looks like a removed one.
+# e2e-skip: a custom resource without its definition, which kubectl cannot look up
+apiVersion: example.com/v1beta1
+kind: Ingress
+metadata:
+  name: web
+---
+# Not reported: a kind in the wrong case, which is not the removed kind.
+# e2e-skip: kubectl knows no such kind in that version either, which no rule reports
+apiVersion: extensions/v1beta1
+kind: ingress
+metadata:
+  name: web
+---
+# Not reported: an apiVersion that is not a string.
+# e2e-skip: a schema problem, which kubectl rejects before it sends the object
+apiVersion: [extensions/v1beta1]
+kind: Ingress
+metadata:
+  name: web
