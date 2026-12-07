@@ -1,7 +1,7 @@
 //! KL1103 `missing-required-field`.
 
 use kubelint_diagnostics::Severity;
-use kubelint_schema::{ProblemKind, Schema};
+use kubelint_schema::ProblemKind;
 use kubelint_source::TextRange;
 use kubelint_yaml::{Entry, Node};
 
@@ -131,7 +131,7 @@ impl Rule for MissingRequiredField {
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
-        for problem in Schema::embedded(cx.kubernetes_version()).validate(object) {
+        for problem in cx.schema_problems() {
             let ProblemKind::MissingField {
                 object: mapping,
                 field,

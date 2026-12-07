@@ -1,7 +1,8 @@
 //! KL1101 `unknown-field`.
 
 use kubelint_diagnostics::Severity;
-use kubelint_schema::{KubernetesVersion, Problem, ProblemKind, Schema};
+use kubelint_k8s::Object;
+use kubelint_schema::{KubernetesVersion, ProblemKind, Schema};
 
 use super::has_placeholder;
 use crate::rules::object_subject;
@@ -30,37 +31,24 @@ impl Rule for UnknownField {
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
         let version = cx.kubernetes_version();
-        let unknown = |version| {
-            Schema::embedded(version)
-                .validate(object)
-                .into_iter()
-                .filter(|problem| matches!(problem.kind, ProblemKind::UnknownField { .. }))
-        };
-        let unknown_in_latest: Vec<String> = if version == KubernetesVersion::LATEST {
-            Vec::new()
-        } else {
-            unknown(KubernetesVersion::LATEST)
-                .map(|problem| problem.path.to_string())
-                .collect()
-        };
-        for problem in unknown(version) {
-            let Problem {
-                kind: ProblemKind::UnknownField { key, known },
-                path,
-            } = problem
-            else {
+        let mut unknown_in_latest = None;
+        for problem in cx.schema_problems() {
+            let ProblemKind::UnknownField { key, known } = problem.kind else {
                 continue;
             };
             let name = key.as_str().unwrap_or_default();
             if has_placeholder(name) {
                 continue;
             }
-            let path = path.to_string();
+            let path = problem.path.to_string();
             let message = format!(
                 "{} has no field `{path}` in Kubernetes {version}",
                 object_subject(object),
             );
-            let help = if version != KubernetesVersion::LATEST && !unknown_in_latest.contains(&path)
+            let help = if version != KubernetesVersion::LATEST
+                && !unknown_in_latest
+                    .get_or_insert_with(|| unknown_paths(object))
+                    .contains(&path)
             {
                 format!(
                     "`{name}` exists in later Kubernetes versions: lint with the \
@@ -76,6 +64,16 @@ impl Rule for UnknownField {
             cx.report(cx.diagnostic(key.range, message).with_help(help));
         }
     }
+}
+
+/// The paths of the unknown fields of `object` in the latest Kubernetes version.
+fn unknown_paths(object: Object<'_>) -> Vec<String> {
+    Schema::embedded(KubernetesVersion::LATEST)
+        .validate(object)
+        .into_iter()
+        .filter(|problem| matches!(problem.kind, ProblemKind::UnknownField { .. }))
+        .map(|problem| problem.path.to_string())
+        .collect()
 }
 
 #[cfg(test)]

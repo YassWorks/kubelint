@@ -594,12 +594,27 @@ maintained by hand for every release).
 
 The schema rules KL1101 to KL1103 and KL1106 are rules like any other: the validator
 returns typed problems (unknown field, wrong type, missing required field, unsupported
-value) and each rule turns its
-kind into a diagnostic. KL1102 never reports a scalar that KL1007, KL1009 or KL1010
-checks, whether or not those rules are enabled, so one rule's output never depends on
-another rule's configuration. Those rules report such a scalar with a message about its
-own field, and a mapping or list there is left to KL1102. User-provided CRD schemas
-come after M4, through the same validator.
+value) and each rule turns its kind into a diagnostic. A rule reads them from
+`ObjectContext::schema_problems`, which validates the object against the selected
+version once, on the first rule that asks, and keeps the problems for the other rules.
+No rule calls `Schema::validate` for the selected version itself. KL1101 validates
+against the latest version only when it finds an unknown field under an older
+`--kubernetes-version`.
+
+**Why:** the four rules read the same walk, and each walk costs about as much as all
+the other rules together (see [Measuring it](#measuring-it)). Sharing it keeps the
+output byte for byte the same.
+
+**Rejected:** linting the objects of one file in parallel (it helps only the one file
+case, and the parse, half of that time, stays on one thread); one schema rule that
+reports four codes (a rule has one code, and selection works per rule); validating
+every object before the rules run (a run with no schema rule enabled would pay for it).
+
+KL1102 never reports a scalar that KL1007, KL1009 or KL1010 checks, whether or not those
+rules are enabled, so one rule's output never depends on another rule's configuration.
+Those rules report such a scalar with a message about its own field, and a mapping or
+list there is left to KL1102. User-provided CRD schemas come after M4, through the same
+validator.
 
 **Rejected:** reporting such a scalar in both rules (two findings with the same fix);
 skipping it in KL1102 only while the other rule is enabled (the output of one rule
@@ -900,6 +915,23 @@ five runs each, 10,000 objects in 3,125 files, 11,250 findings with the default 
 | `--format json`, the same 10,000 objects in one file | 0.26 s |
 | `--format human`, the same 10,000 objects in one file | 60 s |
 | `--format json`, 20,000 objects with half excluded by `[files] exclude` (2026-11-12) | 0.19 s |
+
+Measured again on 2026-12-07 with the schema rules (KL1101 to KL1106, all on by
+default), on a slower machine of the same kind. Release builds, five runs each, back to
+back: v0.20.3 (the first release after M3), `d398cce` (each schema rule validated on its
+own) and the shared validation described in [Schema validation](#schema-validation). The
+corpus gives 11,250 findings with each.
+
+| Output | v0.20.3 | `d398cce` | Shared validation |
+| --- | --- | --- | --- |
+| `--format json` | 0.20 to 0.23 s | 0.23 to 0.27 s | 0.22 to 0.27 s |
+| `--format json`, one thread | 0.39 to 0.49 s | 0.53 to 0.71 s | 0.48 to 0.63 s |
+| `--format human` | 0.27 to 0.33 s | 0.34 to 0.40 s | 0.28 to 0.35 s |
+| `--format json`, the same 10,000 objects in one file | 0.36 to 0.49 s | 0.65 to 0.78 s | 0.42 to 0.61 s |
+
+One schema walk costs about 0.1 s for the 10,000 objects. A single file runs on one
+thread, so four walks per object took the one file case to 0.65 to 0.78 s. Reading and
+parsing that file alone (`--select KL0001`) takes 0.24 to 0.34 s.
 
 The corpus holds the budget with room to spare. One large file, which is what
 `helm template | kubelint check -` gives, breaks it in human output only: each finding

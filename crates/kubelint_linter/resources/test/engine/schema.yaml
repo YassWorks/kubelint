@@ -1,0 +1,15 @@
+# Every schema rule finds something: KL1101 an unknown field and, on 1.34, a field
+# added later, KL1102 a wrong type, KL1103 a missing containerPort, KL1106 a bad pull policy.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  schedulingGroup: {}
+  activeDeadlineSeconds: "30"
+  containers:
+    - name: web
+      image: nginx:1.27
+      imagePullPolicy: always
+      ports:
+        - protocl: TCP

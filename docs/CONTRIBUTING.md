@@ -80,7 +80,8 @@ small example to copy.
    `cx.diagnostic(range, message)` plus `.with_help(...)`, and hand it to
    `cx.report(...)`. The context fills in the code and the configured severity. Use the
    `kubelint_k8s` helpers (for example `pod_spec().containers()`) instead of walking
-   YAML by hand.
+   YAML by hand. A rule about the API schema reads `cx.schema_problems()`, which every
+   schema rule shares, instead of calling `Schema::validate`.
 4. **Register it** in two places: `mod <rule_name>;` and `pub use` of the struct in the
    category module (`src/rules/<category>/mod.rs`), and one line in `ALL` in
    `src/rules/mod.rs`, which is kept in code order (a test checks it).

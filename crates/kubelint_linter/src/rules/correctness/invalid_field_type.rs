@@ -44,7 +44,7 @@ impl Rule for InvalidFieldType {
         let object = cx.object();
         let schema = Schema::embedded(cx.kubernetes_version());
         let mut checked_elsewhere = None;
-        for problem in schema.validate(object) {
+        for problem in cx.schema_problems() {
             let ProblemKind::WrongType { value, expected } = problem.kind else {
                 continue;
             };

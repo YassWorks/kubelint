@@ -6,7 +6,7 @@ use kubelint_source::{FileId, SourceFile};
 use kubelint_yaml::Parse;
 use rayon::prelude::*;
 
-use crate::context::{LintObject, ObjectContext, RunContext};
+use crate::context::{CheckedObject, LintObject, ObjectContext, RunContext};
 use crate::rules::syntax::{InvalidSuppression, InvalidYaml};
 use crate::suppression::Suppressions;
 use crate::{Rule, rules};
@@ -190,19 +190,23 @@ impl Linter {
                 enabled.severity,
             ));
         }
+        let checked: Vec<CheckedObject<'_>> = objects
+            .iter()
+            .map(|lint_object| CheckedObject::new(lint_object.object))
+            .collect();
         for enabled in &self.rules {
             let meta = enabled.rule.meta();
-            for lint_object in &objects {
+            for checked in &checked {
                 let mut cx = ObjectContext::new(
                     id,
                     file,
-                    lint_object.object,
+                    checked,
                     self.kubernetes_version,
                     meta,
                     enabled.severity,
-                    &mut diagnostics,
                 );
                 enabled.rule.check_object(&mut cx);
+                diagnostics.extend(cx.into_diagnostics());
             }
         }
 
