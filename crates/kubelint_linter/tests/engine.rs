@@ -208,3 +208,37 @@ fn checks_the_latest_kubernetes_version_unless_told_otherwise() {
         first
     );
 }
+
+#[test]
+fn schema_rules_together_report_what_each_reports_alone() {
+    use kubelint_linter::rules::correctness::{
+        InvalidEnumValue, InvalidFieldType, MissingRequiredField, UnknownField,
+    };
+    let schema_rules: [&'static dyn Rule; 4] = [
+        &UnknownField,
+        &InvalidFieldType,
+        &MissingRequiredField,
+        &InvalidEnumValue,
+    ];
+    let files = [SourceFile::new(
+        "schema.yaml",
+        include_str!("../resources/test/engine/schema.yaml"),
+    )];
+    for (version, count) in [("1.34", 5), ("1.37", 4)] {
+        let version = KubernetesVersion::parse(version).expect("a supported version");
+        let lint = |rules: Vec<EnabledRule>| {
+            Linter::new(rules)
+                .with_kubernetes_version(version)
+                .lint(&files)
+                .diagnostics
+        };
+        let together = lint(schema_rules.map(EnabledRule::new).to_vec());
+        let mut alone: Vec<_> = schema_rules
+            .iter()
+            .flat_map(|&rule| lint(vec![EnabledRule::new(rule)]))
+            .collect();
+        alone.sort_by_key(|d| (d.primary.range.start(), d.code));
+        assert_eq!(format!("{together:?}"), format!("{alone:?}"), "{version}");
+        assert_eq!(together.len(), count, "{version}: {together:?}");
+    }
+}

@@ -116,7 +116,7 @@ enum values, and removed or deprecated API versions.
   `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35). A
   default server serves none of them, so the end to end server first needs
   `--runtime-config=api/all=true` to show their warnings
-- [ ] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
+- [x] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
   hotspots if over budget
 - [ ] User docs: choosing the Kubernetes version, and what schema validation covers
 

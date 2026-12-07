@@ -1,8 +1,10 @@
 //! What a rule sees while it runs, and how it reports findings.
 
+use std::cell::OnceCell;
+
 use kubelint_diagnostics::{Diagnostic, Label, Severity};
 use kubelint_k8s::Object;
-use kubelint_schema::KubernetesVersion;
+use kubelint_schema::{KubernetesVersion, Problem, Schema};
 use kubelint_source::{FileId, SourceFile, TextRange};
 
 use crate::RuleMeta;
@@ -14,14 +16,29 @@ pub struct LintObject<'a> {
     pub object: Object<'a>,
 }
 
-/// Builds diagnostics with the running rule's code and configured severity.
-struct Reporter<'a> {
-    meta: &'static RuleMeta,
-    severity: Severity,
-    diagnostics: &'a mut Vec<Diagnostic>,
+/// An object of one file and what every rule shares about it.
+pub(crate) struct CheckedObject<'a> {
+    object: Object<'a>,
+    schema_problems: OnceCell<Vec<Problem<'a>>>,
 }
 
-impl Reporter<'_> {
+impl<'a> CheckedObject<'a> {
+    pub(crate) fn new(object: Object<'a>) -> Self {
+        Self {
+            object,
+            schema_problems: OnceCell::new(),
+        }
+    }
+}
+
+/// Builds diagnostics with the running rule's code and configured severity.
+struct Reporter<D> {
+    meta: &'static RuleMeta,
+    severity: Severity,
+    diagnostics: D,
+}
+
+impl<D> Reporter<D> {
     fn diagnostic(&self, file: FileId, range: TextRange, message: String) -> Diagnostic {
         Diagnostic::new(
             self.meta.code,
@@ -37,36 +54,47 @@ impl Reporter<'_> {
 pub struct ObjectContext<'a> {
     file_id: FileId,
     file: &'a SourceFile,
-    object: Object<'a>,
+    checked: &'a CheckedObject<'a>,
     kubernetes_version: KubernetesVersion,
-    reporter: Reporter<'a>,
+    reporter: Reporter<Vec<Diagnostic>>,
 }
 
 impl<'a> ObjectContext<'a> {
     pub(crate) fn new(
         file_id: FileId,
         file: &'a SourceFile,
-        object: Object<'a>,
+        checked: &'a CheckedObject<'a>,
         kubernetes_version: KubernetesVersion,
         meta: &'static RuleMeta,
         severity: Severity,
-        diagnostics: &'a mut Vec<Diagnostic>,
     ) -> Self {
         Self {
             file_id,
             file,
-            object,
+            checked,
             kubernetes_version,
             reporter: Reporter {
                 meta,
                 severity,
-                diagnostics,
+                diagnostics: Vec::new(),
             },
         }
     }
 
+    pub(crate) fn into_diagnostics(self) -> Vec<Diagnostic> {
+        self.reporter.diagnostics
+    }
+
     pub fn object(&self) -> Object<'a> {
-        self.object
+        self.checked.object
+    }
+
+    /// What the schema of [`kubernetes_version`](Self::kubernetes_version) finds wrong
+    /// in the object, computed once for all the rules of the run.
+    pub fn schema_problems(&self) -> &'a [Problem<'a>] {
+        self.checked
+            .schema_problems
+            .get_or_init(|| Schema::embedded(self.kubernetes_version).validate(self.checked.object))
     }
 
     /// The file the object is in.
@@ -101,7 +129,7 @@ impl<'a> ObjectContext<'a> {
 pub struct RunContext<'a> {
     files: &'a [SourceFile],
     objects: &'a [LintObject<'a>],
-    reporter: Reporter<'a>,
+    reporter: Reporter<&'a mut Vec<Diagnostic>>,
 }
 
 impl<'a> RunContext<'a> {
