@@ -111,11 +111,13 @@ enum values, and removed or deprecated API versions.
   schemas finds them: `networking.k8s.io/v1beta1` `ServiceCIDR` and `IPAddress` and
   `storage.k8s.io/v1beta1` `VolumeAttributesClass` are gone in 1.37). Their replacement
   depends on the selected version
+- [x] End to end server with `--runtime-config api/all=true`, so it serves the alpha and
+  beta versions that no feature gate off by default hides (first piece of the KL1105
+  item below)
 - [ ] KL1105: the alpha and beta versions deprecated inside the window, read from the
   `APILifecycleDeprecated` methods of `zz_generated.prerelease-lifecycle.go` in
-  `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35). A
-  default server serves none of them, so the end to end server first needs
-  `--runtime-config=api/all=true` to show their warnings
+  `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35), each
+  with an end to end case judged by the server's warning
 - [x] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
   hotspots if over budget
 - [x] User docs: choosing the Kubernetes version, and what schema validation covers

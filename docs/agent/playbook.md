@@ -466,9 +466,13 @@ Traps earlier runs fell into. Add new ones as you find them.
   requires get no `MissingField` problem: a Job without `spec` gets none for
   `spec.template`, although the server rejects it. Record such cases as known gaps
   instead of assuming the rule covers them.
-- The end to end API server (`e2e-apiserver.sh`) serves no alpha or beta group version
-  (`kubectl get --raw /apis` lists none on 1.34 to 1.37), so a rule about one cannot be
-  judged there as it stands. To list what a server warns about, run
+- A default API server serves no alpha or beta group version on 1.34 to 1.37. The end to
+  end server (`e2e-apiserver.sh`) runs with `--runtime-config api/all=true`, but a
+  version whose storage Kubernetes registers only behind a feature gate that is off by
+  default (beta included) still answers `no matches`: give its case an
+  `# e2e-skip <version>` line. Do not add `AllAlpha=true`: on 1.34 and 1.35 the server
+  then accepts Service names that start with a digit, and the KL1008 check fails.
+  To list what a server warns about, run
   `kubectl get --raw` on every listable resource of every served group version and keep
   the `Warning:` lines: that is how KL1105's table was found.
 - A `OnceCell` (or any other interior mutability) behind a reference in

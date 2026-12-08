@@ -3,7 +3,9 @@
 # --- E2E ---
 #
 # Starts a real Kubernetes API server (etcd and kube-apiserver, no kubelet) for end to
-# end checks, and the Docker daemon for running containers.
+# end checks, and the Docker daemon for running containers. The server enables every
+# alpha and beta API version, which it serves unless a feature gate that is off by
+# default hides its storage.
 # Usage: .github/scripts/e2e-apiserver.sh [VERSION]
 # VERSION is a minor (1.34), a release (v1.34.13 or 1.34.13), or empty for the binaries
 # on the PATH, else the latest release. Missing binaries are downloaded into
@@ -135,7 +137,8 @@ echo $! >"$state/etcd.pid"
   --service-account-key-file "$state/sa.key" \
   --service-account-signing-key-file "$state/sa.key" \
   --service-cluster-ip-range 10.96.0.0/16 --allow-privileged=true \
-  --disable-admission-plugins ServiceAccount >"$state/apiserver.log" 2>&1 9>&- &
+  --disable-admission-plugins ServiceAccount --runtime-config api/all=true \
+  >"$state/apiserver.log" 2>&1 9>&- &
 echo $! >"$state/apiserver.pid"
 
 cat >"$state/kubeconfig" <<EOF
