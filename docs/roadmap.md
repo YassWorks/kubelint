@@ -11,9 +11,9 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M4: Schema validation.** Check every built-in object against the real Kubernetes API
-schema of a chosen version: unknown fields, wrong types, missing required fields, bad
-enum values, and removed or deprecated API versions.
+**M5: Autofix and editor support.** `kubelint check --fix` for the findings that have a
+safe fix, then a language server so diagnostics and fixes appear while typing (VS Code
+first).
 
 ## Done
 
@@ -36,91 +36,13 @@ enum values, and removed or deprecated API versions.
   switches in KL2008, template placeholders in KL1008 and KL1010, KL2002 and KL2003 off
   by default); a review of every message, help line and explanation; the
   pre-commit hook and the GitHub Action.
-
-## M4: Schema validation (target: 2026-12-08)
-
-- [x] Design: the [schema validation](architecture.md#schema-validation) section of
-  `architecture.md` decides the schema source (OpenAPI v3 of `kubernetes/kubernetes`),
-  the version window (the latest 4 minor releases), the storage format (a stripped JSON
-  form per version, committed and embedded) and the validator (span-aware, our own)
-- [x] `kubelint_schema` crate: the in-memory schema model (object properties, required
-  fields, scalar types, `oneOf`, lists and maps) and a lookup by `apiVersion` and
-  `kind`, tested with small hand-written schemas
-- [x] `cargo xtask import-schemas`: turn the OpenAPI v3 files of one Kubernetes version,
-  read from a local sparse checkout of its release tag, into
-  `crates/kubelint_schema/schemas/<version>.json` and `schemas/sources.toml`, and a
-  test that fails when a committed file was written by an older importer. The upstream
-  files are not vendored (about 12 MB per version)
-- [x] Import every version of the window and embed it in the binary; record the binary
-  size
-- [x] `--kubernetes-version` flag and `kubernetes-version` config key, defaulting to the
-  latest supported version
-- [x] End to end CI job, first piece: `cargo xtask e2e` splits a rule fixture into
-  cases, applies each one to a real API server and compares its verdict with
-  kubelint's; the `e2e` CI job runs it on every version of the window. It checks the
-  Pod Security rules (KL2001 to KL2007) by the check the server names, and cases the
-  server cannot judge carry an `# e2e-skip` marker with the reason
-- [x] End to end check of the correctness rules KL1005, KL1006, KL1007, KL1009 and
-  KL1011, each by the answer the server gives for its field and the stage that gives
-  it (decoding, validation or a warning)
-- [x] End to end check of KL1003, KL1008 and KL1010, each by the validation error that
-  names its field. KL1003 and KL1008 cases are sent with `kubectl create`, because
-  `kubectl apply` refuses objects without a `name`
-- [x] End to end check of KL1001 and KL1002, by the error `kubectl` itself gives before
-  it sends an object (`apiVersion not set`, `kind not set`, a kind it cannot look up),
-  or the server's answer to an empty `apiVersion` on a core kind
-- [x] End to end check of KL1004. A server dry run accepts both copies of a duplicate,
-  so the check stores the cases in order with a real `kubectl create`, judges a copy by
-  `AlreadyExists`, and deletes the cases before and after, finishing the namespaces it
-  deletes through their `finalize` subresource
-- [x] End to end check of KL2008, KL2009 and the reliability rules (KL3001 to KL3005):
-  the server accepts every case, reported or not
-- [x] End to end check of the syntax rules (KL0001 to KL0003): `kubectl` refuses as YAML
-  exactly the cases KL0001 reports, and reads every KL0002 and KL0003 case
-- [x] Span-aware validator that walks an object against its schema and stays silent on
-  kinds it does not know (custom resources). User-provided CRD schemas come after M4
-- [x] KL1101 `unknown-field`, with "did you mean" suggestions
-- [x] KL1102 `invalid-field-type`, without reporting again the values KL1007, KL1009
-  and KL1010 already report
-- [x] KL1103 `missing-required-field`, first piece: report a `MissingField` problem only
-  for a field on a hand-written list of fields the API server rejects when missing,
-  each listed field with an end to end case: the `selector` and `template` of the
-  `apps/v1` workloads, and the container `name` and `containerPort`. The OpenAPI
-  `required` lists are not what the server enforces. A v1.37.3 server accepts a CRD
-  version without `served` and a RoleBinding `roleRef` without `apiGroup`, but rejects
-  a container port without `containerPort` (`Required value`) and a Service port
-  without `port` (`Invalid value: 0`). The server also drops `status` on create, so
-  nothing under it is reported. The design, with **Why** and **Rejected**, goes into
-  `architecture.md` in the same PR
-- [x] KL1103: add Service `ports[].port`, the CronJob `schedule` and `jobTemplate`, the
-  Job `template`, the HorizontalPodAutoscaler `scaleTargetRef` and `maxReplicas` (with
-  the `kind` and `name` of the target), and the pod `containers` (`PodSpec`), one end
-  to end case per field
-- [x] KL1106 `invalid-enum-value`, from a hand-written table of allowed values (the
-  OpenAPI documents have none), starting with the fields users get wrong most
-  (`imagePullPolicy`, `restartPolicy`, `protocol`, Service `type`)
-- [x] API version lifecycle table, first piece: the removals of the Kubernetes
-  deprecation guide (removed in, replacement), checked against the embedded schemas, and
-  KL1104 `removed-api-version`. Removed versions are absent from the OpenAPI files, so the
-  table is written by hand from the guide
-- [x] KL1105 `deprecated-api-version`, first piece: the kinds that a default API server
-  of the window accepts with a deprecation warning (`v1` `Endpoints` since 1.33), each
-  with an end to end case judged by that warning
-- [x] KL1104: the alpha and beta versions removed inside the window, which the deprecation
-  guide does not list because no default server served them (comparing the embedded
-  schemas finds them: `networking.k8s.io/v1beta1` `ServiceCIDR` and `IPAddress` and
-  `storage.k8s.io/v1beta1` `VolumeAttributesClass` are gone in 1.37). Their replacement
-  depends on the selected version
-- [x] End to end server with `--runtime-config api/all=true`, so it serves the alpha and
-  beta versions that no feature gate off by default hides (first piece of the KL1105
-  item below)
-- [x] KL1105: the alpha and beta versions deprecated inside the window, read from the
-  `APILifecycleDeprecated` methods of `zz_generated.prerelease-lifecycle.go` in
-  `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35), each
-  with an end to end case judged by the server's warning
-- [x] Measure the lint time against the M3 benchmark with every schema rule enabled; fix
-  hotspots if over budget
-- [x] User docs: choosing the Kubernetes version, and what schema validation covers
+- **M4: Schema validation** (2026-12-08). The `kubelint_schema` crate with the OpenAPI
+  schemas of the latest four minor releases (1.34 to 1.37) embedded,
+  `--kubernetes-version`, the span-aware validator, KL1101 to KL1106, the API version
+  lifecycle tables (the deprecation guide, and the alpha and beta versions removed or
+  deprecated inside the window), the end to end check of every rule fixture against a
+  real API server of each version, a benchmark measurement with every schema rule
+  enabled, and the user docs on schema validation and choosing the Kubernetes version.
 
 ## M5: Autofix and editor support (target: 2027-01-15)
 
@@ -287,6 +209,16 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `settings.k8s.io/v1alpha1` `PodPreset`) and `apps/v1beta1` and `apps/v1beta2`
   `ControllerRevision` are not reported. Nothing reports a removed version written with
   a kind it never served (`apps/v1beta2` `Ingress`), which kubectl cannot look up either.
+- KL1105's `certificates.k8s.io/v1alpha1` `ClusterTrustBundle` row (1.34 to 1.36) is
+  checked against the upstream lifecycle files only: a feature gate that is off by
+  default hides it from the end to end server, even with `--runtime-config api/all=true`.
+  The rows deprecated in 1.37 (`admissionregistration.k8s.io/v1beta1`,
+  `certificates.k8s.io/v1beta1` and `storagemigration.k8s.io/v1beta1`) are served with a
+  warning on 1.37 but have no fixture case.
+- Importing a new Kubernetes version fails a test until the alpha and beta kinds it
+  removed are in KL1104's `PRERELEASE_REMOVED`, but nothing flags a new deprecation for
+  KL1105's `PRERELEASE_DEPRECATED`: read the `zz_generated.prerelease-lifecycle.go` files
+  of the new tag by hand.
 - KL1104 and KL1105 check the items of a `kind: List` but not those of a typed list:
   a `kind: EndpointsList` with a `v1` `Endpoints` item gets no finding, although the
   server warns about it.
