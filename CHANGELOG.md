@@ -4,6 +4,17 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.25.0] - 2026-12-08
+
+### Features
+
+- add KL1105 deprecated-api-version (#170)
+- add KL1104 removed-api-version (#169)
+
+### Performance
+
+- validate each object once for all schema rules (#171)
+
 ## [0.24.0] - 2026-12-07
 
 ### Features
