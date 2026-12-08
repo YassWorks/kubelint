@@ -805,23 +805,6 @@ The server runs with `--allow-privileged=true`, as real clusters do, and without
 `ServiceAccount` admission plugin, because no controller creates service accounts. It
 reports only the first decoding error of an object, so one bad value can hide another.
 
-It also runs with `--runtime-config api/all=true`, so it serves every beta version and
-the alpha versions whose feature gate is on by default, and the cases about them are
-judged by a server that has them. An alpha version behind a gate that is off by
-default still answers `no matches`, and its cases carry an `# e2e-skip <version>` line.
-
-**Why:** a default server serves no alpha or beta version on 1.34 to 1.37, so it gives
-the same `no matches` answer for a version a release removed and for one it only turned
-off. KL1104 could not show on 1.34 to 1.36 that it is right to pass
-`networking.k8s.io/v1beta1` `ServiceCIDR`, and the alpha and beta deprecations of KL1105
-show their warning only on a server that serves them. With the flag the whole fixture
-check gives the same verdicts on 1.34 to 1.37 as before.
-
-**Rejected:** also passing `--feature-gates AllAlpha=true,AllBeta=true` (on 1.34 and 1.35
-it makes the server accept Service names that start with a digit, which a default server
-of those versions rejects and KL1008 reports); a second server with every API for the rules
-that need it (twice the servers in each CI job for the same answers).
-
 **Why:** the routine's VM has Docker but withholds the permission a kubelet needs to
 start pods (lowering a process's OOM score), so a full cluster cannot run there. The
 claims rules make are about what the API server accepts, which the bare server answers
@@ -833,6 +816,26 @@ against the kubelet source instead.
 **Rejected:** `kind` or `k3s` in the VM (pod sandboxes fail with "failed to update
 /proc/self/oom_score_adj: Permission denied", tested on 2026-11-15); a managed cluster
 (an account and a secret, and network calls from CI to a shared cluster).
+
+The server also runs with `--runtime-config api/all=true`, which enables every alpha and
+beta API version. A version is then served unless Kubernetes registers its storage only
+behind a feature gate that is off by default: `storagemigration.k8s.io/v1alpha1` on 1.34,
+`storagemigration.k8s.io/v1beta1` on 1.35 and 1.36, and `scheduling.k8s.io/v1alpha1` on
+1.35 still answer `no matches`, while alpha versions whose storage checks no gate
+(`coordination.k8s.io/v1alpha2`, `resource.k8s.io/v1alpha3`) are served. A case about a
+hidden version carries an `# e2e-skip <version>` line.
+
+**Why:** a default server serves no alpha or beta version on 1.34 to 1.37, so it gives
+the same `no matches` answer for a version a release removed and for one it only turned
+off. KL1104 could not show on 1.34 to 1.36 that it is right to pass
+`networking.k8s.io/v1beta1` `ServiceCIDR`, and the alpha and beta deprecations of KL1105
+show their warning only on a server that serves them. With the flag the whole fixture
+check gives the same verdicts on 1.34 to 1.37 as before.
+
+**Rejected:** also passing `--feature-gates AllAlpha=true,AllBeta=true` (on 1.34 and 1.35
+it makes the server accept Service names that start with a digit, which a default server
+of those versions rejects and KL1008 reports); a second server with every API for the
+rules that need it (twice the servers in each CI job for the same answers).
 
 #### The fixture check
 
