@@ -114,7 +114,7 @@ enum values, and removed or deprecated API versions.
 - [x] End to end server with `--runtime-config api/all=true`, so it serves the alpha and
   beta versions that no feature gate off by default hides (first piece of the KL1105
   item below)
-- [ ] KL1105: the alpha and beta versions deprecated inside the window, read from the
+- [x] KL1105: the alpha and beta versions deprecated inside the window, read from the
   `APILifecycleDeprecated` methods of `zz_generated.prerelease-lifecycle.go` in
   `staging/src/k8s.io/api` (such as `resource.k8s.io/v1beta1`, deprecated in 1.35), each
   with an end to end case judged by the server's warning

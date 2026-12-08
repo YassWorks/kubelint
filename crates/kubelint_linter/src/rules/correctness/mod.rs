@@ -39,7 +39,7 @@ pub use removed_api_version::RemovedApiVersion;
 pub use selector_mismatch::SelectorMismatch;
 pub use unknown_field::UnknownField;
 
-use kubelint_k8s::{BuiltinKind, Object};
+use kubelint_k8s::{BuiltinKind, GroupVersion, Object};
 use kubelint_source::TextRange;
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
@@ -120,6 +120,19 @@ fn shown(text: &str) -> String {
     match text.char_indices().nth(32) {
         Some((end, _)) if text.chars().count() > 40 => format!("{}...", &text[..end]),
         _ => text.to_owned(),
+    }
+}
+
+/// The help of KL1104 and KL1105 that names the `apiVersion` to use, sending the user to
+/// the rule's explanation when the fields changed.
+fn use_api_version(replacement: GroupVersion<'_>, fields_changed: bool, code: &str) -> String {
+    if fields_changed {
+        format!(
+            "use `apiVersion: {replacement}`, and update the fields it changed \
+             (`kubelint rule {code}`)"
+        )
+    } else {
+        format!("use `apiVersion: {replacement}`")
     }
 }
 

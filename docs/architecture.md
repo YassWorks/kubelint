@@ -667,7 +667,7 @@ KL1104 also reads `PRERELEASE_REMOVED`: each alpha or beta `apiVersion` and kind
 embedded schema has and the next one lacks, with the minor version that dropped it. The
 guide does not list them, because no default API server served them. The replacement is
 not written down: the lookup takes the most stable version of the same group that the
-selected schema has for the kind (stable before beta before alpha, then the highest
+selected schema has for the kind and does not deprecate (stable before beta before alpha, then the highest
 numbers, as Kubernetes orders versions), so `scheduling.k8s.io/v1alpha1` `Workload`
 becomes `v1alpha2` on 1.36 and `v1beta1` on 1.37. `fields_changed` compares the
 removed definition, in the last embedded schema that has it, with the replacement's: it
@@ -703,9 +703,37 @@ and that no listed kind is also removed.
 beta version. The end to end check judges each case by that warning.
 
 **Rejected:** `v1` `ComponentStatus`, which the server also warns about but refuses to
-create (`MethodNotAllowed`), so no manifest holds one; the alpha and beta deprecations of
-the `zz_generated.prerelease-lifecycle.go` files for now (a default server never serves
-them, so the end to end check cannot see their warning until its server enables them).
+create (`MethodNotAllowed`), so no manifest holds one.
+
+KL1105 also reads `PRERELEASE_DEPRECATED`: each alpha or beta `apiVersion` and kind that a
+release of the window has in its schema and deprecates, with the minor version that its
+`APILifecycleDeprecated` method, in the `zz_generated.prerelease-lifecycle.go` files of
+`staging/src/k8s.io/api`, returns. Kinds deprecated only after 1.37
+(`scheduling.k8s.io/v1beta1` `Workload` in 1.40) are left out until a release of the
+window reaches their minor. A
+server warns about such a kind once its version reaches that minor, while it still
+serves it, so the rule reports it only when the selected schema has the kind. The
+replacement is the most stable version of the same group, more stable than the
+deprecated one and not deprecated itself, that the selected schema has for the kind, and
+`fields_changed` compares the two definitions in that schema. KL1104 picks its
+replacements the same way. When there is none (`coordination.k8s.io/v1alpha2` and
+`v1beta1` `LeaseCandidate` on 1.37), the finding stays and its help says so. These findings point at `apiVersion`, as the version is deprecated and the kind
+is not. The table was read from the four release tags of the window and holds the minor
+of the newest one. For `certificates.k8s.io/v1beta1` `ClusterTrustBundle` and
+`PodCertificateRequest` and `storagemigration.k8s.io/v1beta1` `StorageVersionMigration`
+the older tags returned a later minor, so no older release of the window warns earlier.
+
+**Why:** the server warns about these versions like about `Endpoints`
+(`resource.k8s.io/v1beta1 DeviceClass is deprecated in v1.35+, unavailable in v1.38+`),
+and the end to end server, which enables every API version, judges each case by that
+warning. A cluster that enabled a beta version gets the warning on every write, so the
+rule tells the user before they apply.
+
+**Rejected:** dropping a finding without a more stable version to move to (the server
+warns about it all the same, and the end to end check would disagree); the
+`APILifecycleRemoved` minor in the help (it is a plan, not what happened:
+`storagemigration.k8s.io/v1alpha1` says 1.36, but 1.35 already dropped it); deriving the
+table from the schemas (the OpenAPI documents carry no deprecation).
 
 KL1103 reports a `MissingField` problem only when the definition that requires the
 field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in

@@ -23,6 +23,66 @@ items:
       name: queue
       namespace: default
 ---
+# Reported: a beta version deprecated in 1.35, whose replacement has the same fields.
+apiVersion: resource.k8s.io/v1beta1
+kind: DeviceClass
+metadata:
+  name: gpu
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == "gpu.example.com"
+---
+# Reported: a beta version deprecated in 1.35, whose replacement moved `deviceClassName`.
+apiVersion: resource.k8s.io/v1beta1
+kind: ResourceClaim
+metadata:
+  name: gpu-claim
+  namespace: default
+spec:
+  devices:
+    requests:
+      - name: gpu
+        deviceClassName: gpu
+---
+# Reported: an alpha version deprecated in 1.35, in flow style.
+{apiVersion: coordination.k8s.io/v1alpha2, kind: LeaseCandidate, metadata: {name: controller-a, namespace: default}, spec: {leaseName: controller, binaryVersion: "1.36.0", emulationVersion: "1.36.0", strategy: OldestEmulationVersion}}
+---
+# Reported: a beta version deprecated in 1.36 that has no stable version yet.
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: controller-b
+  namespace: default
+spec:
+  leaseName: controller
+  binaryVersion: "1.36.0"
+  emulationVersion: "1.36.0"
+  strategy: OldestEmulationVersion
+---
+# Reported up to 1.36: a beta version deprecated in 1.34. KL1104 reports it from 1.37.
+# e2e-skip 1.37: 1.37 removed the version, which KL1104 reports, so kubectl cannot look it up
+apiVersion: networking.k8s.io/v1beta1
+kind: IPAddress
+metadata:
+  name: 10.96.0.50
+spec:
+  parentRef:
+    group: ""
+    resource: services
+    name: web
+    namespace: default
+---
+# Not reported: the stable replacement of the deprecated DeviceClass version.
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  name: gpu
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == "gpu.example.com"
+---
 # Not reported: the replacement, an EndpointSlice.
 apiVersion: discovery.k8s.io/v1
 kind: EndpointSlice

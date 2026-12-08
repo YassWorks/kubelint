@@ -40,7 +40,7 @@ kubernetes-version = "1.36"
 | [KL1102](../rules/KL1102.md) `invalid-field-type` | A value of the wrong type, such as `replicas: "2"`. |
 | [KL1103](../rules/KL1103.md) `missing-required-field` | A field the API server requires, such as a container port without `containerPort`. |
 | [KL1104](../rules/KL1104.md) `removed-api-version` | An `apiVersion` the version no longer serves, such as `extensions/v1beta1` for an Ingress. |
-| [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`. |
+| [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`, or an alpha or beta `apiVersion` it deprecated, such as `resource.k8s.io/v1beta1` from 1.35. |
 | [KL1106](../rules/KL1106.md) `invalid-enum-value` | A value outside the allowed set, such as `imagePullPolicy: always`. |
 
 All six are on by default. For this Deployment:

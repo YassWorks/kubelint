@@ -3,8 +3,8 @@ use std::collections::{BTreeSet, HashSet};
 use kubelint_k8s::{GroupVersion, GroupVersionKind};
 
 use super::{
-    DEPRECATED, PRERELEASE_REMOVED, REMOVED, breaks, deprecation, deprecation_at, removal,
-    stability,
+    DEPRECATED, PRERELEASE_DEPRECATED, PRERELEASE_REMOVED, REMOVED, breaks, deprecation,
+    deprecation_at, prerelease_deprecated, removal, stability,
 };
 use crate::{KubernetesVersion, Schema, Shape, VERSIONS};
 
@@ -97,14 +97,10 @@ fn deprecated_kinds_and_their_replacements_are_present() {
     {
         let schema = Schema::embedded(version);
         for row in DEPRECATED {
-            let deprecated = row.deprecation;
-            if deprecated.deprecated_in > version.minor() {
+            if row.deprecated_in > version.minor() {
                 continue;
             }
-            let replacement = gvk(
-                deprecated.replacement_api_version,
-                deprecated.replacement_kind,
-            );
+            let replacement = gvk(row.replacement_api_version, row.replacement_kind);
             assert!(schema.lookup(gvk(row.api_version, row.kind)).is_some());
             assert!(schema.lookup(replacement).is_some());
             assert!(removal(gvk(row.api_version, row.kind), version).is_none());
@@ -260,4 +256,95 @@ fn a_recursive_definition_does_not_break_itself() {
         .expect("every version has CustomResourceDefinition");
     let shape = Shape::Ref(crd);
     assert!(!breaks(schema, &shape, schema, &shape, &mut HashSet::new()));
+}
+
+fn gvk_in<'a>(gvk: GroupVersionKind<'a>, version: &'a str) -> GroupVersionKind<'a> {
+    GroupVersionKind { version, ..gvk }
+}
+
+#[test]
+fn prerelease_deprecations_have_a_more_stable_replacement() {
+    for version in window() {
+        let schema = Schema::embedded(version);
+        for row in PRERELEASE_DEPRECATED {
+            for &kind in row.kinds {
+                let deprecated = gvk(row.api_version, kind);
+                let found = deprecation(deprecated, version);
+                let served = schema.lookup(deprecated).is_some();
+                if row.deprecated_in > version.minor() || !served {
+                    assert_eq!(found, None, "{version} {deprecated}");
+                    continue;
+                }
+                let found = found.unwrap_or_else(|| panic!("{version} {deprecated}"));
+                assert!(found.version_only);
+                let newer = schema.versions_of(deprecated.group, kind).any(|other| {
+                    stability(other) > stability(deprecated.version)
+                        && !prerelease_deprecated(gvk_in(deprecated, other), version.minor())
+                });
+                assert_eq!(found.replacement.is_some(), newer, "{version} {deprecated}");
+                if let Some(replacement) = found.replacement {
+                    assert_eq!(replacement.kind, kind);
+                    assert!(stability(replacement.version) > stability(deprecated.version));
+                    assert!(schema.lookup(replacement).is_some());
+                }
+                assert_eq!(removal(deprecated, version), None);
+            }
+        }
+    }
+}
+
+#[test]
+fn each_prerelease_deprecation_is_in_the_window() {
+    for row in PRERELEASE_DEPRECATED {
+        for &kind in row.kinds {
+            let deprecated = gvk(row.api_version, kind);
+            assert!(
+                window()
+                    .into_iter()
+                    .any(|version| Schema::embedded(version).lookup(deprecated).is_some()),
+                "{deprecated}"
+            );
+        }
+    }
+}
+
+#[test]
+fn prerelease_deprecation_depends_on_the_version() {
+    let at = |minor: &str, api_version, kind| {
+        let version = KubernetesVersion::parse(minor).expect("in the window");
+        deprecation(gvk(api_version, kind), version).map(|deprecated| {
+            (
+                deprecated
+                    .replacement
+                    .map(|r| r.group_version().to_string()),
+                deprecated.fields_changed,
+            )
+        })
+    };
+    let some = |api_version: &str, changed| Some((Some(api_version.to_owned()), changed));
+    let device = "resource.k8s.io/v1beta1";
+    assert_eq!(at("1.34", device, "DeviceClass"), None);
+    assert_eq!(
+        at("1.35", device, "DeviceClass"),
+        some("resource.k8s.io/v1", false)
+    );
+    let cidr = "networking.k8s.io/v1beta1";
+    assert_eq!(
+        at("1.36", cidr, "ServiceCIDR"),
+        some("networking.k8s.io/v1", false)
+    );
+    assert_eq!(at("1.37", cidr, "ServiceCIDR"), None);
+    let lease = "coordination.k8s.io/v1alpha2";
+    assert_eq!(at("1.34", lease, "LeaseCandidate"), None);
+    assert_eq!(
+        at("1.35", lease, "LeaseCandidate"),
+        some("coordination.k8s.io/v1beta1", false)
+    );
+    assert_eq!(at("1.37", lease, "LeaseCandidate"), Some((None, false)));
+    let newest = "coordination.k8s.io/v1beta1";
+    assert_eq!(at("1.37", newest, "LeaseCandidate"), Some((None, false)));
+    assert_eq!(
+        at("1.35", device, "ResourceClaim"),
+        some("resource.k8s.io/v1", true)
+    );
 }

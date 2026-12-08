@@ -176,49 +176,92 @@ pub fn removal(gvk: GroupVersionKind<'_>, version: KubernetesVersion) -> Option<
             fields_changed: row.fields_changed,
         });
     }
-    PRERELEASE_REMOVED
-        .iter()
-        .find(|row| matches(row.api_version, row.kinds, row.removed_in))
-        .map(|row| prerelease_removal(row, gvk.kind, version))
+    PRERELEASE_REMOVED.iter().find_map(|row| {
+        let kind = listed_kind(row.api_version, row.kinds, gvk)?;
+        (row.removed_in <= version.minor()).then(|| prerelease_removal(row, kind, version))
+    })
 }
 
-fn prerelease_removal(row: &PrereleaseRow, kind: &str, version: KubernetesVersion) -> Removal {
+fn prerelease_removal(
+    row: &PrereleaseRow,
+    kind: &'static str,
+    version: KubernetesVersion,
+) -> Removal {
     let removed = GroupVersion::parse(row.api_version).expect("the table holds valid versions");
-    let schema = Schema::embedded(version);
-    let replacement = schema
-        .versions_of(removed.group, kind)
-        .max_by_key(|candidate| stability(candidate))
-        .map(|candidate| GroupVersion {
-            group: removed.group,
-            version: candidate,
-        });
+    let replacement = successor(version, removed.group, kind, None);
     let last_served = VERSIONS
         .iter()
         .filter_map(|text| KubernetesVersion::parse(text))
-        .rfind(|older| older.minor() < row.removed_in)
-        .map(Schema::embedded);
+        .rfind(|older| older.minor() < row.removed_in);
     let fields_changed = match (replacement, last_served) {
-        (Some(replacement), Some(old)) => {
-            let old_id = old.lookup(GroupVersionKind::new(removed, kind));
-            let new_id = schema.lookup(GroupVersionKind::new(replacement, kind));
-            old_id.zip(new_id).is_none_or(|(old_id, new_id)| {
-                breaks(
-                    old,
-                    &Shape::Ref(old_id),
-                    schema,
-                    &Shape::Ref(new_id),
-                    &mut HashSet::new(),
-                )
-            })
-        }
+        (Some(replacement), Some(old)) => changes_fields(
+            Schema::embedded(old),
+            GroupVersionKind::new(removed, kind),
+            Schema::embedded(version),
+            replacement,
+        ),
         (Some(_), None) => true,
         (None, _) => false,
     };
     Removal {
         removed_in: row.removed_in,
-        replacement,
+        replacement: replacement.map(|replacement| replacement.group_version()),
         fields_changed,
     }
+}
+
+/// The `'static` spelling of `gvk.kind` when `api_version` and `kinds` list `gvk`.
+fn listed_kind(
+    api_version: &str,
+    kinds: &[&'static str],
+    gvk: GroupVersionKind<'_>,
+) -> Option<&'static str> {
+    if GroupVersion::parse(api_version) != Some(gvk.group_version()) {
+        return None;
+    }
+    kinds.iter().copied().find(|&kind| kind == gvk.kind)
+}
+
+/// The most stable version of `group` that `version` has for `kind` and does not deprecate,
+/// more stable than `above` when given.
+fn successor(
+    version: KubernetesVersion,
+    group: &'static str,
+    kind: &'static str,
+    above: Option<&str>,
+) -> Option<GroupVersionKind<'static>> {
+    Schema::embedded(version)
+        .versions_of(group, kind)
+        .filter(|candidate| above.is_none_or(|above| stability(candidate) > stability(above)))
+        .map(|candidate| GroupVersionKind {
+            group,
+            version: candidate,
+            kind,
+        })
+        .filter(|candidate| !prerelease_deprecated(*candidate, version.minor()))
+        .max_by_key(|candidate| stability(candidate.version))
+}
+
+/// Whether an object of `old` in `old_schema` may need changes to fit `new` in
+/// `new_schema`, true when either is missing.
+fn changes_fields(
+    old_schema: &Schema,
+    old: GroupVersionKind<'_>,
+    new_schema: &Schema,
+    new: GroupVersionKind<'_>,
+) -> bool {
+    old_schema
+        .lookup(old)
+        .zip(new_schema.lookup(new))
+        .is_none_or(|(old_id, new_id)| {
+            breaks(
+                old_schema,
+                &Shape::Ref(old_id),
+                new_schema,
+                &Shape::Ref(new_id),
+                &mut HashSet::new(),
+            )
+        })
 }
 
 /// Orders versions the way Kubernetes prefers them: a stable version before a beta and a
@@ -286,32 +329,130 @@ fn breaks(
     }
 }
 
-/// A kind that a served `apiVersion` accepts with a deprecation warning.
+/// A kind or `apiVersion` that the API server accepts with a deprecation warning.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Deprecation {
     /// The minor version of the first Kubernetes release that warns about it.
     pub deprecated_in: u32,
-    pub replacement_api_version: &'static str,
-    pub replacement_kind: &'static str,
+    /// `None` for an alpha or beta version when the selected schema has no more stable
+    /// version of the kind.
+    pub replacement: Option<GroupVersionKind<'static>>,
+    /// Whether only the alpha or beta `apiVersion` is deprecated, not the kind.
+    pub version_only: bool,
+    /// Whether the replacement lacks a field, gives one another type or requires one that
+    /// the deprecated kind does not.
+    pub fields_changed: bool,
 }
 
 struct DeprecatedRow {
     api_version: &'static str,
     kind: &'static str,
-    deprecation: Deprecation,
+    deprecated_in: u32,
+    replacement_api_version: &'static str,
+    replacement_kind: &'static str,
 }
 
-/// The deprecated kinds that a default API server of the window still serves, as its
-/// `Warning:` line names them.
+/// The deprecated kinds of stable versions that the API server warns about.
 const DEPRECATED: &[DeprecatedRow] = &[DeprecatedRow {
     api_version: "v1",
     kind: "Endpoints",
-    deprecation: Deprecation {
-        deprecated_in: 33,
-        replacement_api_version: "discovery.k8s.io/v1",
-        replacement_kind: "EndpointSlice",
-    },
+    deprecated_in: 33,
+    replacement_api_version: "discovery.k8s.io/v1",
+    replacement_kind: "EndpointSlice",
 }];
+
+/// An alpha or beta `apiVersion` that the API server warns about for some kinds, from the
+/// `APILifecycleDeprecated` methods of `zz_generated.prerelease-lifecycle.go`. The
+/// replacement is the most stable version of the same group that the selected schema has
+/// for the kind.
+struct PrereleaseDeprecatedRow {
+    api_version: &'static str,
+    kinds: &'static [&'static str],
+    deprecated_in: u32,
+}
+
+const PRERELEASE_DEPRECATED: &[PrereleaseDeprecatedRow] = &[
+    PrereleaseDeprecatedRow {
+        api_version: "admissionregistration.k8s.io/v1alpha1",
+        kinds: &["MutatingAdmissionPolicy", "MutatingAdmissionPolicyBinding"],
+        deprecated_in: 35,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "admissionregistration.k8s.io/v1beta1",
+        kinds: &["MutatingAdmissionPolicy", "MutatingAdmissionPolicyBinding"],
+        deprecated_in: 37,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "certificates.k8s.io/v1alpha1",
+        kinds: &["ClusterTrustBundle"],
+        deprecated_in: 34,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "certificates.k8s.io/v1beta1",
+        kinds: &["ClusterTrustBundle", "PodCertificateRequest"],
+        deprecated_in: 37,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "coordination.k8s.io/v1alpha2",
+        kinds: &["LeaseCandidate"],
+        deprecated_in: 35,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "coordination.k8s.io/v1beta1",
+        kinds: &["LeaseCandidate"],
+        deprecated_in: 36,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "networking.k8s.io/v1beta1",
+        kinds: &["IPAddress", "ServiceCIDR"],
+        deprecated_in: 34,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "resource.k8s.io/v1alpha3",
+        kinds: &["DeviceTaintRule"],
+        deprecated_in: 36,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "resource.k8s.io/v1beta1",
+        kinds: &[
+            "DeviceClass",
+            "ResourceClaim",
+            "ResourceClaimTemplate",
+            "ResourceSlice",
+        ],
+        deprecated_in: 35,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "resource.k8s.io/v1beta2",
+        kinds: &[
+            "DeviceClass",
+            "ResourceClaim",
+            "ResourceClaimTemplate",
+            "ResourceSlice",
+        ],
+        deprecated_in: 36,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "storage.k8s.io/v1alpha1",
+        kinds: &["VolumeAttributesClass"],
+        deprecated_in: 32,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "storage.k8s.io/v1beta1",
+        kinds: &["VolumeAttributesClass"],
+        deprecated_in: 34,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "storagemigration.k8s.io/v1alpha1",
+        kinds: &["StorageVersionMigration"],
+        deprecated_in: 33,
+    },
+    PrereleaseDeprecatedRow {
+        api_version: "storagemigration.k8s.io/v1beta1",
+        kinds: &["StorageVersionMigration"],
+        deprecated_in: 37,
+    },
+];
 
 /// The deprecation of `gvk`, if `version` serves it with a warning.
 ///
@@ -322,10 +463,33 @@ const DEPRECATED: &[DeprecatedRow] = &[DeprecatedRow {
 /// let endpoints = GroupVersionKind::new(GroupVersion::parse("v1").unwrap(), "Endpoints");
 /// let deprecated = deprecation(endpoints, KubernetesVersion::LATEST).unwrap();
 /// assert_eq!(deprecated.deprecated_in, 33);
-/// assert_eq!(deprecated.replacement_kind, "EndpointSlice");
+/// assert_eq!(deprecated.replacement.unwrap().kind, "EndpointSlice");
 /// ```
 pub fn deprecation(gvk: GroupVersionKind<'_>, version: KubernetesVersion) -> Option<Deprecation> {
-    deprecation_at(gvk, version.minor())
+    if let Some(deprecated) = deprecation_at(gvk, version.minor()) {
+        return Some(deprecated);
+    }
+    let (row, kind) = PRERELEASE_DEPRECATED.iter().find_map(|row| {
+        let kind = listed_kind(row.api_version, row.kinds, gvk)?;
+        (row.deprecated_in <= version.minor()).then_some((row, kind))
+    })?;
+    let schema = Schema::embedded(version);
+    schema.lookup(gvk)?;
+    let group = GroupVersion::parse(row.api_version)?.group;
+    let replacement = successor(version, group, kind, Some(gvk.version));
+    Some(Deprecation {
+        deprecated_in: row.deprecated_in,
+        replacement,
+        version_only: true,
+        fields_changed: replacement
+            .is_some_and(|replacement| changes_fields(schema, gvk, schema, replacement)),
+    })
+}
+
+fn prerelease_deprecated(gvk: GroupVersionKind<'_>, minor: u32) -> bool {
+    PRERELEASE_DEPRECATED.iter().any(|row| {
+        listed_kind(row.api_version, row.kinds, gvk).is_some() && row.deprecated_in <= minor
+    })
 }
 
 fn deprecation_at(gvk: GroupVersionKind<'_>, minor: u32) -> Option<Deprecation> {
@@ -334,9 +498,15 @@ fn deprecation_at(gvk: GroupVersionKind<'_>, minor: u32) -> Option<Deprecation> 
         .find(|row| {
             GroupVersion::parse(row.api_version) == Some(gvk.group_version())
                 && row.kind == gvk.kind
-                && row.deprecation.deprecated_in <= minor
+                && row.deprecated_in <= minor
         })
-        .map(|row| row.deprecation)
+        .map(|row| Deprecation {
+            deprecated_in: row.deprecated_in,
+            replacement: GroupVersion::parse(row.replacement_api_version)
+                .map(|version| GroupVersionKind::new(version, row.replacement_kind)),
+            version_only: false,
+            fields_changed: true,
+        })
 }
 
 #[cfg(test)]
