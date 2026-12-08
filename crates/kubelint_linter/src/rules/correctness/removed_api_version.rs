@@ -3,6 +3,7 @@
 use kubelint_diagnostics::Severity;
 use kubelint_schema::removal;
 
+use super::use_api_version;
 use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -41,11 +42,7 @@ impl Rule for RemovedApiVersion {
             removed.removed_in
         );
         let help = match removed.replacement {
-            Some(replacement) if removed.fields_changed => format!(
-                "use `apiVersion: {replacement}`, and update the fields it changed \
-                 (`kubelint rule KL1104`)"
-            ),
-            Some(replacement) => format!("use `apiVersion: {replacement}`"),
+            Some(replacement) => use_api_version(replacement, removed.fields_changed, META.code),
             None => format!("remove it: Kubernetes has no `{}` kind any more", gvk.kind),
         };
         cx.report(cx.diagnostic(written.range, message).with_help(help));
