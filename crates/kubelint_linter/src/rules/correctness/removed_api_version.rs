@@ -7,7 +7,8 @@ use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports an `apiVersion` that the selected Kubernetes version no longer serves for the
-/// object's kind, from the removals of the Kubernetes deprecation guide.
+/// object's kind, from the removals of the Kubernetes deprecation guide and the alpha and
+/// beta versions dropped inside the window.
 pub struct RemovedApiVersion;
 
 static META: RuleMeta = RuleMeta {

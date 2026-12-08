@@ -21,10 +21,6 @@ pub struct Removal {
 struct Row {
     api_version: &'static str,
     kinds: &'static [&'static str],
-    removal: RemovalRow,
-}
-
-struct RemovalRow {
     removed_in: u32,
     replacement: Option<&'static str>,
     fields_changed: bool,
@@ -43,11 +39,9 @@ macro_rules! removed {
         const REMOVED: &[Row] = &[$(Row {
             api_version: $api_version,
             kinds: &[$(stringify!($kind)),+],
-            removal: RemovalRow {
-                removed_in: $minor,
-                replacement: removed!(@replacement $($replacement)?),
-                fields_changed: removed!(@changed $($fields)?),
-            },
+            removed_in: $minor,
+            replacement: removed!(@replacement $($replacement)?),
+            fields_changed: removed!(@changed $($fields)?),
         },)+];
     };
 }
@@ -174,12 +168,12 @@ pub fn removal(gvk: GroupVersionKind<'_>, version: KubernetesVersion) -> Option<
     };
     if let Some(row) = REMOVED
         .iter()
-        .find(|row| matches(row.api_version, row.kinds, row.removal.removed_in))
+        .find(|row| matches(row.api_version, row.kinds, row.removed_in))
     {
         return Some(Removal {
-            removed_in: row.removal.removed_in,
-            replacement: row.removal.replacement.and_then(GroupVersion::parse),
-            fields_changed: row.removal.fields_changed,
+            removed_in: row.removed_in,
+            replacement: row.replacement.and_then(GroupVersion::parse),
+            fields_changed: row.fields_changed,
         });
     }
     PRERELEASE_REMOVED

@@ -23,7 +23,7 @@ fn removed_kinds_are_absent_and_replacements_present() {
     {
         let schema = Schema::embedded(version);
         for row in REMOVED {
-            if row.removal.removed_in > version.minor() {
+            if row.removed_in > version.minor() {
                 continue;
             }
             for &kind in row.kinds {
@@ -32,7 +32,7 @@ fn removed_kinds_are_absent_and_replacements_present() {
                     "{version} has {} {kind}",
                     row.api_version
                 );
-                if let Some(replacement) = row.removal.replacement {
+                if let Some(replacement) = row.replacement {
                     assert!(
                         schema.lookup(gvk(replacement, kind)).is_some(),
                         "{version} lacks {replacement} {kind}"
@@ -63,7 +63,7 @@ fn each_kind_is_listed_once() {
 #[test]
 fn a_kind_without_replacement_has_no_changed_fields() {
     for row in REMOVED {
-        assert!(row.removal.replacement.is_some() || !row.removal.fields_changed);
+        assert!(row.replacement.is_some() || !row.fields_changed);
     }
 }
 
@@ -138,8 +138,13 @@ fn window() -> Vec<KubernetesVersion> {
         .collect()
 }
 
+fn lists(api_version: &str, kinds: &[&str], gvk: GroupVersionKind<'_>) -> bool {
+    GroupVersion::parse(api_version) == Some(gvk.group_version()) && kinds.contains(&gvk.kind)
+}
+
 /// The resource kinds that one version of the window has and the next lacks, leaving
-/// out lists and the meta kinds every group version registers (`DeleteOptions`).
+/// out lists, the meta kinds every group version registers (`DeleteOptions`) and the
+/// removals of the deprecation guide.
 fn kinds_gone_from_the_window() -> BTreeSet<(String, String, u32)> {
     let mut gone = BTreeSet::new();
     for pair in window().windows(2) {
@@ -147,6 +152,9 @@ fn kinds_gone_from_the_window() -> BTreeSet<(String, String, u32)> {
         for ((group, version, kind), id) in old.kinds() {
             let gvk = GroupVersionKind::new(GroupVersion { group, version }, kind);
             if new.lookup(gvk).is_none()
+                && !REMOVED
+                    .iter()
+                    .any(|row| lists(row.api_version, row.kinds, gvk))
                 && !kind.ends_with("List")
                 && !old.definition(id).name.starts_with("io.k8s.apimachinery.")
             {

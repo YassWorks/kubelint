@@ -9,11 +9,13 @@ It leaves out a few, such as `apps/v1beta2` `ControllerRevision`, which this rul
 not report either.
 
 The rule also reports the alpha and beta versions that a release since Kubernetes 1.35
-stopped serving, such as `networking.k8s.io/v1beta1` `ServiceCIDR` in 1.37. The guide
-does not list them, as a default API server never served them. For those, the help
-names the most stable version of the same group that the selected Kubernetes version
-serves, so it can differ with `--kubernetes-version`, and says when that version lacks a
-field of the removed one, gives it another type or requires a new one.
+dropped from its API, such as `networking.k8s.io/v1beta1` `ServiceCIDR` in 1.37. A
+server serves those only when they are enabled with `--runtime-config`, so the guide
+does not list them. For those, the help names the most stable version of the same group
+that the selected Kubernetes version has, so it can differ with `--kubernetes-version`.
+An alpha or beta replacement also needs `--runtime-config` to be served. The help says
+when the replacement lacks a field of the removed version, gives it another type or
+requires a new one.
 
 Some replacements also renamed or moved fields, or changed their defaults, and the help
 says so for those kinds. For the versions it lists, the deprecation guide gives the

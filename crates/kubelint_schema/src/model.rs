@@ -178,8 +178,7 @@ impl Schema {
     }
 
     /// Every kind, as its group, version and kind, with its root definition.
-    #[cfg(test)]
-    pub(crate) fn kinds(&self) -> impl Iterator<Item = ((&str, &str, &str), DefinitionId)> {
+    pub fn kinds(&self) -> impl Iterator<Item = ((&str, &str, &str), DefinitionId)> {
         self.roots.iter().map(|root| (root.key(), root.definition))
     }
 
