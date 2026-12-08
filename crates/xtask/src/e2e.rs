@@ -262,6 +262,9 @@ pub const CHECKS: &[Check] = &[
             "no matches for kind \"CronJob\" in version \"batch/v1beta1\"",
             "no matches for kind \"FlowSchema\" in version \"flowcontrol.apiserver.k8s.io/v1beta3\"",
             "no matches for kind \"Role\" in version \"rbac.authorization.k8s.io/v1beta1\"",
+            "no matches for kind \"ServiceCIDR\" in version \"networking.k8s.io/v1beta1\"",
+            "no matches for kind \"Workload\" in version \"scheduling.k8s.io/v1alpha1\"",
+            "no matches for kind \"StorageVersionMigration\" in version \"storagemigration.k8s.io/v1alpha1\"",
         ],
     },
     Check {

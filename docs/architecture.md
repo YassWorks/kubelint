@@ -663,6 +663,33 @@ reporting every group version kind that the selected schema lacks (custom resour
 the same); a link to the guide in each help line (no other help carries a URL, and
 `kubelint rule KL1104` links it).
 
+KL1104 also reads `PRERELEASE_REMOVED`: each alpha or beta `apiVersion` and kind that an
+embedded schema has and the next one lacks, with the minor version that dropped it. The
+guide does not list them, because no default API server served them. The replacement is
+not written down: the lookup takes the most stable version of the same group that the
+selected schema has for the kind (stable before beta before alpha, then the highest
+numbers, as Kubernetes orders versions), so `scheduling.k8s.io/v1alpha1` `Workload`
+becomes `v1alpha2` on 1.36 and `v1beta1` on 1.37. `fields_changed` compares the
+removed definition, in the last embedded schema that has it, with the replacement's: it
+is true when the replacement lacks a field, gives one another type or requires one the
+removed version did not. A test derives the removed kinds from every pair of
+consecutive embedded schemas, leaving out lists and the `io.k8s.apimachinery` meta kinds
+(`DeleteOptions`, `WatchEvent`), and checks that the table equals them, so importing a
+new version fails until its removals are listed.
+
+**Why:** these versions are in the OpenAPI documents up to the release that drops them,
+so the schemas give both the removal and the replacement. The table keeps a lookup from
+parsing the older schemas for every object they lack, which every custom resource is;
+only an object that matches a row reads them. The replacement changes from one release
+to the next (an alpha version is often followed by another alpha, then a beta), so a
+written one would be wrong for part of the window.
+
+**Rejected:** finding removals at lint time by comparing the embedded schemas (parses up
+to three schemas for each custom resource); a written replacement per row (several per
+row, one for each release); copying the guide's notable changes (it has none for these
+versions); counting a field that only the replacement adds as a change (an object
+written for the removed version still fits).
+
 KL1105 reads `DEPRECATED` in the same file: each `apiVersion` and kind that a default
 API server of the window accepts with a deprecation warning, the minor version that
 deprecated it and the `apiVersion` and kind to use instead. Today that is `v1`

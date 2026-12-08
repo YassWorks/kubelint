@@ -51,4 +51,25 @@ error[KL1104]: Role `reader` uses `rbac.authorization.k8s.io/v1beta1`, which Kub
    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use `apiVersion: rbac.authorization.k8s.io/v1`
 
-7 finding(s) in 12 object(s)
+error[KL1104]: ServiceCIDR `extra` uses `networking.k8s.io/v1beta1`, which Kubernetes removed in 1.37
+  --> correctness/KL1104.yaml:70:13
+   |
+70 | apiVersion: networking.k8s.io/v1beta1
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: networking.k8s.io/v1`
+
+error[KL1104]: Workload `training` uses `scheduling.k8s.io/v1alpha1`, which Kubernetes removed in 1.36
+  --> correctness/KL1104.yaml:80:13
+   |
+80 | apiVersion: scheduling.k8s.io/v1alpha1
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: scheduling.k8s.io/v1beta1`, and update the fields it changed (`kubelint rule KL1104`)
+
+error[KL1104]: StorageVersionMigration `secrets` uses `storagemigration.k8s.io/v1alpha1`, which Kubernetes removed in 1.35
+  --> correctness/KL1104.yaml:93:14
+   |
+93 | {apiVersion: storagemigration.k8s.io/v1alpha1, kind: StorageVersionMigration, metadata: {name: secrets}, spec: {resource: {group: "", version: v1, resource: secrets}}}
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: storagemigration.k8s.io/v1`, and update the fields it changed (`kubelint rule KL1104`)
+
+10 finding(s) in 16 object(s)

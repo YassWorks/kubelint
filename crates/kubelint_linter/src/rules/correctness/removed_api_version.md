@@ -8,11 +8,18 @@ which lists the API versions removed from a default API server since Kubernetes 
 It leaves out a few, such as `apps/v1beta2` `ControllerRevision`, which this rule does
 not report either.
 
+The rule also reports the alpha and beta versions that a release since Kubernetes 1.35
+stopped serving, such as `networking.k8s.io/v1beta1` `ServiceCIDR` in 1.37. The guide
+does not list them, as a default API server never served them. For those, the help
+names the most stable version of the same group that the selected Kubernetes version
+serves, so it can differ with `--kubernetes-version`, and says when that version lacks a
+field of the removed one, gives it another type or requires a new one.
+
 Some replacements also renamed or moved fields, or changed their defaults, and the help
-says so for those kinds. The deprecation guide lists the changes for each kind: an
-Ingress backend `serviceName` became `service.name`, for example. Once the
-`apiVersion` is changed, `unknown-field` (KL1101) reports a field that the new version
-does not have.
+says so for those kinds. For the versions it lists, the deprecation guide gives the
+changes of each kind: an Ingress backend `serviceName` became `service.name`, for
+example. Once the `apiVersion` is changed, `unknown-field` (KL1101) reports a field that
+the new version does not have.
 
 PodSecurityPolicy has no replacement: Pod Security admission took its place, configured
 with the `pod-security.kubernetes.io/enforce` label of a namespace.
