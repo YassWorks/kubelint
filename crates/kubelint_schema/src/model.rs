@@ -24,7 +24,7 @@ pub struct Definition {
 }
 
 /// An index into the definitions of the [`Schema`] that returned it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct DefinitionId(usize);
 
 /// What a value must look like.
@@ -163,6 +163,23 @@ impl Schema {
             .binary_search_by(|root| root.key().cmp(&key))
             .ok()
             .map(|index| self.roots[index].definition)
+    }
+
+    /// The versions of `group` that have `kind`, in no particular order.
+    pub fn versions_of<'s, 'q>(
+        &'s self,
+        group: &'q str,
+        kind: &'q str,
+    ) -> impl Iterator<Item = &'s str> + use<'s, 'q> {
+        self.roots
+            .iter()
+            .filter(move |root| root.group == group && root.kind == kind)
+            .map(|root| root.version.as_str())
+    }
+
+    /// Every kind, as its group, version and kind, with its root definition.
+    pub fn kinds(&self) -> impl Iterator<Item = ((&str, &str, &str), DefinitionId)> {
+        self.roots.iter().map(|root| (root.key(), root.definition))
     }
 
     /// # Panics

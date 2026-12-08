@@ -106,7 +106,7 @@ enum values, and removed or deprecated API versions.
 - [x] KL1105 `deprecated-api-version`, first piece: the kinds that a default API server
   of the window accepts with a deprecation warning (`v1` `Endpoints` since 1.33), each
   with an end to end case judged by that warning
-- [ ] KL1104: the alpha and beta versions removed inside the window, which the deprecation
+- [x] KL1104: the alpha and beta versions removed inside the window, which the deprecation
   guide does not list because no default server served them (comparing the embedded
   schemas finds them: `networking.k8s.io/v1beta1` `ServiceCIDR` and `IPAddress` and
   `storage.k8s.io/v1beta1` `VolumeAttributesClass` are gone in 1.37). Their replacement

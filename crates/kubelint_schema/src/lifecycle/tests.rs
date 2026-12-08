@@ -1,7 +1,12 @@
+use std::collections::{BTreeSet, HashSet};
+
 use kubelint_k8s::{GroupVersion, GroupVersionKind};
 
-use super::{DEPRECATED, REMOVED, deprecation, deprecation_at, removal};
-use crate::{KubernetesVersion, Schema, VERSIONS};
+use super::{
+    DEPRECATED, PRERELEASE_REMOVED, REMOVED, breaks, deprecation, deprecation_at, removal,
+    stability,
+};
+use crate::{KubernetesVersion, Schema, Shape, VERSIONS};
 
 fn gvk<'a>(api_version: &'a str, kind: &'a str) -> GroupVersionKind<'a> {
     GroupVersionKind::new(
@@ -18,7 +23,7 @@ fn removed_kinds_are_absent_and_replacements_present() {
     {
         let schema = Schema::embedded(version);
         for row in REMOVED {
-            if row.removal.removed_in > version.minor() {
+            if row.removed_in > version.minor() {
                 continue;
             }
             for &kind in row.kinds {
@@ -27,7 +32,7 @@ fn removed_kinds_are_absent_and_replacements_present() {
                     "{version} has {} {kind}",
                     row.api_version
                 );
-                if let Some(replacement) = row.removal.replacement {
+                if let Some(replacement) = row.replacement {
                     assert!(
                         schema.lookup(gvk(replacement, kind)).is_some(),
                         "{version} lacks {replacement} {kind}"
@@ -43,6 +48,11 @@ fn each_kind_is_listed_once() {
     let mut rows: Vec<(&str, &str)> = REMOVED
         .iter()
         .flat_map(|row| row.kinds.iter().map(|&kind| (row.api_version, kind)))
+        .chain(
+            PRERELEASE_REMOVED
+                .iter()
+                .flat_map(|row| row.kinds.iter().map(|&kind| (row.api_version, kind))),
+        )
         .collect();
     let count = rows.len();
     rows.sort_unstable();
@@ -53,7 +63,7 @@ fn each_kind_is_listed_once() {
 #[test]
 fn a_kind_without_replacement_has_no_changed_fields() {
     for row in REMOVED {
-        assert!(row.removal.replacement.is_some() || !row.removal.fields_changed);
+        assert!(row.replacement.is_some() || !row.fields_changed);
     }
 }
 
@@ -69,7 +79,7 @@ fn lookup_matches_as_written() {
         ("Apps/v1beta2", "Deployment"),
         ("apps/v1beta2", "deployment"),
         ("example.com/v1beta1", "Ingress"),
-        ("storage.k8s.io/v1beta1", "VolumeAttributesClass"),
+        ("storage.k8s.io/v1", "VolumeAttributesClass"),
     ] {
         assert_eq!(
             removal(gvk(api_version, kind), latest),
@@ -119,4 +129,135 @@ fn deprecation_lookup() {
             "{api_version} {kind}"
         );
     }
+}
+
+fn window() -> Vec<KubernetesVersion> {
+    VERSIONS
+        .iter()
+        .filter_map(|version| KubernetesVersion::parse(version))
+        .collect()
+}
+
+fn lists(api_version: &str, kinds: &[&str], gvk: GroupVersionKind<'_>) -> bool {
+    GroupVersion::parse(api_version) == Some(gvk.group_version()) && kinds.contains(&gvk.kind)
+}
+
+/// The resource kinds that one version of the window has and the next lacks, leaving
+/// out lists, the meta kinds every group version registers (`DeleteOptions`) and the
+/// removals of the deprecation guide.
+fn kinds_gone_from_the_window() -> BTreeSet<(String, String, u32)> {
+    let mut gone = BTreeSet::new();
+    for pair in window().windows(2) {
+        let (old, new) = (Schema::embedded(pair[0]), Schema::embedded(pair[1]));
+        for ((group, version, kind), id) in old.kinds() {
+            let gvk = GroupVersionKind::new(GroupVersion { group, version }, kind);
+            if new.lookup(gvk).is_none()
+                && !REMOVED
+                    .iter()
+                    .any(|row| lists(row.api_version, row.kinds, gvk))
+                && !kind.ends_with("List")
+                && !old.definition(id).name.starts_with("io.k8s.apimachinery.")
+            {
+                let api_version = gvk.group_version().to_string();
+                gone.insert((api_version, kind.to_owned(), pair[1].minor()));
+            }
+        }
+    }
+    gone
+}
+
+#[test]
+fn prerelease_removals_are_the_kinds_gone_from_the_window() {
+    let first = window()[0].minor();
+    let listed: BTreeSet<(String, String, u32)> = PRERELEASE_REMOVED
+        .iter()
+        .filter(|row| row.removed_in > first)
+        .flat_map(|row| {
+            row.kinds
+                .iter()
+                .map(|&kind| (row.api_version.to_owned(), kind.to_owned(), row.removed_in))
+        })
+        .collect();
+    assert_eq!(listed, kinds_gone_from_the_window());
+}
+
+#[test]
+fn prerelease_removals_have_a_replacement_in_each_later_version() {
+    for version in window() {
+        for row in PRERELEASE_REMOVED {
+            for &kind in row.kinds {
+                let removed = removal(gvk(row.api_version, kind), version);
+                if row.removed_in > version.minor() {
+                    assert_eq!(removed, None, "{version} {} {kind}", row.api_version);
+                    continue;
+                }
+                let replacement = removed
+                    .and_then(|removed| removed.replacement)
+                    .unwrap_or_else(|| panic!("{version} {} {kind}", row.api_version));
+                let replaced = GroupVersionKind::new(replacement, kind);
+                assert!(Schema::embedded(version).lookup(replaced).is_some());
+            }
+        }
+    }
+}
+
+#[test]
+fn prerelease_replacement_depends_on_the_version() {
+    let at = |minor: &str, api_version, kind| {
+        let version = KubernetesVersion::parse(minor).expect("in the window");
+        removal(gvk(api_version, kind), version).map(|removed| {
+            (
+                removed.replacement.map(|r| r.to_string()),
+                removed.fields_changed,
+            )
+        })
+    };
+    let some = |api_version: &str, changed| Some((Some(api_version.to_owned()), changed));
+    let workload = "scheduling.k8s.io/v1alpha1";
+    assert_eq!(at("1.35", workload, "Workload"), None);
+    assert_eq!(
+        at("1.36", workload, "Workload"),
+        some("scheduling.k8s.io/v1alpha2", true)
+    );
+    assert_eq!(
+        at("1.37", workload, "Workload"),
+        some("scheduling.k8s.io/v1beta1", true)
+    );
+    let request = "certificates.k8s.io/v1alpha1";
+    let request_at = |minor| at(minor, request, "PodCertificateRequest");
+    assert_eq!(
+        request_at("1.35"),
+        some("certificates.k8s.io/v1beta1", false)
+    );
+    assert_eq!(request_at("1.37"), some("certificates.k8s.io/v1", true));
+    let cidr = "networking.k8s.io/v1beta1";
+    assert_eq!(at("1.36", cidr, "ServiceCIDR"), None);
+    assert_eq!(
+        at("1.37", cidr, "ServiceCIDR"),
+        some("networking.k8s.io/v1", false)
+    );
+}
+
+#[test]
+fn stability_orders_versions_like_kubernetes() {
+    let mut versions = [
+        "v1alpha1", "v1beta1", "v2beta1", "v1", "v1beta2", "v2", "v1alpha2",
+    ];
+    versions.sort_by_key(|version| stability(version));
+    assert_eq!(
+        versions,
+        [
+            "v1alpha1", "v1alpha2", "v1beta1", "v1beta2", "v2beta1", "v1", "v2"
+        ]
+    );
+}
+
+#[test]
+fn a_recursive_definition_does_not_break_itself() {
+    let schema = Schema::embedded(KubernetesVersion::LATEST);
+    let crd = schema
+        .lookup(gvk("apiextensions.k8s.io/v1", "CustomResourceDefinition"))
+        .expect("every version has CustomResourceDefinition");
+    let shape = Shape::Ref(crd);
+    assert!(!breaks(schema, &shape, schema, &shape, &mut HashSet::new()));
 }

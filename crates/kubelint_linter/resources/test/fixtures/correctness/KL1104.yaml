@@ -63,6 +63,43 @@ items:
       namespace: default
     rules: []
 ---
+# Reported: a beta version removed in 1.37, whose replacement has the same fields.
+# e2e-skip 1.34: kubelint passes the beta version 1.34 has, which a default server does not serve
+# e2e-skip 1.35: kubelint passes the beta version 1.35 has, which a default server does not serve
+# e2e-skip 1.36: kubelint passes the beta version 1.36 has, which a default server does not serve
+apiVersion: networking.k8s.io/v1beta1
+kind: ServiceCIDR
+metadata:
+  name: extra
+spec:
+  cidrs: ["10.100.0.0/16"]
+---
+# Reported: an alpha version removed in 1.36, whose replacement changed its fields.
+# e2e-skip 1.34: kubelint passes the alpha version 1.34 has, which a default server does not serve
+# e2e-skip 1.35: kubelint passes the alpha version 1.35 has, which a default server does not serve
+apiVersion: scheduling.k8s.io/v1alpha1
+kind: Workload
+metadata:
+  name: training
+  namespace: default
+spec:
+  podGroups:
+    - name: workers
+      policy:
+        basic: {}
+---
+# Reported: an alpha version removed in 1.35, in flow style.
+# e2e-skip 1.34: kubelint passes the alpha version 1.34 has, which a default server does not serve
+{apiVersion: storagemigration.k8s.io/v1alpha1, kind: StorageVersionMigration, metadata: {name: secrets}, spec: {resource: {group: "", version: v1, resource: secrets}}}
+---
+# Not reported: the stable replacement of the removed ServiceCIDR version.
+apiVersion: networking.k8s.io/v1
+kind: ServiceCIDR
+metadata:
+  name: extra
+spec:
+  cidrs: ["10.100.0.0/16"]
+---
 # Not reported: the replacement of the removed Ingress version.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
