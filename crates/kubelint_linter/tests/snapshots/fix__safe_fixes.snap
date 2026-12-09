@@ -1,0 +1,15 @@
+---
+source: crates/kubelint_linter/tests/fix.rs
+expression: fixed.text
+---
+# A ConfigMap whose values the test rules of `tests/fix.rs` fix.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: démo
+data:
+  plain: "héllo"
+  number: "8080"
+  upper: "abc"
+  upper-plain: "abc"
+  quoted: "done"

@@ -54,7 +54,7 @@ first).
   anchor), what `--fix` prints and which exit code it returns, how it treats standard
   input and suppressed findings, and how a fix is checked end to end (the fixed file
   passes the API server dry run)
-- [ ] Apply fixes: `Linter::fix` in `kubelint_linter`, which takes a file and an
+- [x] Apply fixes: `Linter::fix` in `kubelint_linter`, which takes a file and an
   applicability and returns the fixed text, the fixes it applied and the findings left,
   with tests for overlapping fixes, a fix that makes another one unnecessary, a fix that
   never converges and a fix that breaks the YAML
