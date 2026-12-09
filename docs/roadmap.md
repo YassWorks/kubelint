@@ -62,17 +62,22 @@ first).
   merge key refers to, and the engine removes the fix of a diagnostic that edits one
 - [x] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
   case and sends the fixed text to the server, which must accept the rule's field
-- [ ] First safe fixes, each with an end to end case whose fixed text the server
-  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs.
-  `RuleMeta::fix` and the rule context's line ending come with them
+- [ ] First safe fix, with an end to end case whose fixed text the server accepts: quote
+  a KL1009 env value. `RuleMeta::fix` comes with it, on every rule, shown by
+  `kubelint rules` and the rule pages
+- [ ] Second safe fix, with an end to end case whose fixed text the server accepts:
+  quote a KL1102 scalar where a string belongs
 - [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
   `--unsafe-fixes`, with the findings left after fixing in every output format. Human
   output marks a finding that `--fix` can fix, and the summary counts them
-- [ ] First unsafe fixes, each with an end to end case whose fixed text the server
-  accepts: rename a KL1101 key to its "did you mean" suggestion unless the mapping
-  already has that key (no fix when the help names a later Kubernetes version), and add
-  `allowPrivilegeEscalation: false` for KL2002, after which `restricted` no longer
-  reports the container (unsafe, as the container may need the privilege)
+- [ ] First unsafe fix, with an end to end case whose fixed text the server accepts:
+  rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
+  that key (no fix when the help names a later Kubernetes version)
+- [ ] Second unsafe fix, with an end to end case whose fixed text the server accepts:
+  set `allowPrivilegeEscalation: false` for KL2002, after which `restricted` no longer
+  reports the container (unsafe, as the container may need the privilege). When the
+  field is missing, the fix inserts a line, so the rule context's line ending comes with
+  it
 - [ ] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
   threading model, recorded in `architecture.md` with **Why** and **Rejected**
 - [ ] Move the settings code (`crates/kubelint/src/settings.rs`: reading `kubelint.toml`
