@@ -4,6 +4,17 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.26.0] - 2026-12-09
+
+### Features
+
+- report alpha and beta versions deprecated inside the window in KL1105 (#176)
+- report alpha and beta versions removed inside the window in KL1104 (#174)
+
+### Other changes
+
+- serve every API version on the end to end server (#175)
+
 ## [0.25.0] - 2026-12-08
 
 ### Features
