@@ -9,11 +9,13 @@ fn dump(text: &str) -> String {
         .errors
         .iter()
         .map(|e| format!("error {:?} at {}\n", e.message, u32::from(e.range.start())));
+    let aliased = parse.aliased.iter().map(|r| format!("aliased {r:?}\n"));
     parse
         .documents
         .iter()
         .map(Document::dump)
         .chain(errors)
+        .chain(aliased)
         .collect()
 }
 
@@ -150,4 +152,22 @@ fn every_broken_document_reports_one_error() {
         .map(|e| e.range.start().into())
         .collect();
     assert!(starts.is_sorted() && starts[1] >= 5, "{starts:?}");
+}
+
+#[test]
+fn aliased_ranges_after_a_broken_document_are_in_file_offsets() {
+    let text = "a: [é\n---\nb: &x 1\nc: *x\nd: &unused 2\n";
+    let parse = parse(text);
+    assert_eq!(parse.errors.len(), 1);
+    let aliased: Vec<&str> = parse.aliased.iter().map(|&r| &text[r]).collect();
+    assert_eq!(aliased, ["1"]);
+}
+
+#[test]
+fn aliased_ranges_survive_the_tab_rewrite() {
+    let text = "a:\t&x wéb\nb: *x\n";
+    let parse = parse(text);
+    assert!(parse.errors.is_empty());
+    let aliased: Vec<&str> = parse.aliased.iter().map(|&r| &text[r]).collect();
+    assert_eq!(aliased, ["wéb"]);
 }

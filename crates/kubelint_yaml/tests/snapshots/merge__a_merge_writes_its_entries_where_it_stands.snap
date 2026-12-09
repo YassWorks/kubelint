@@ -49,3 +49,4 @@ document 0..172
         entry
           scalar Plain "é" 161..163
           scalar Plain "inline" 165..171
+aliased 7..29

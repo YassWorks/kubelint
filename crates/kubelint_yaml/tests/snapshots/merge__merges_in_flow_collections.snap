@@ -32,3 +32,4 @@ document 0..68
           entry
             scalar Plain "k" 62..63
             scalar Plain "v" 65..66
+aliased 7..18

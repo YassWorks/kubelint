@@ -13,11 +13,13 @@ fn dump(text: &str) -> String {
             e.limit
         )
     });
+    let aliased = parse.aliased.iter().map(|r| format!("aliased {r:?}\n"));
     parse
         .documents
         .iter()
         .map(Document::dump)
         .chain(errors)
+        .chain(aliased)
         .collect()
 }
 

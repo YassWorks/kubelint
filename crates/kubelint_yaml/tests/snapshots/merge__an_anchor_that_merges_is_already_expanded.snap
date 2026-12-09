@@ -46,3 +46,5 @@ document 0..135
             entry
               scalar Plain "a" 127..128
               scalar Plain "inner" 130..135
+aliased 10..28
+aliased 41..59

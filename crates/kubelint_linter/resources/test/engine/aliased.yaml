@@ -1,0 +1,25 @@
+# The second item copies the first item's `data` and one of its values.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata: {name: é}
+    data: &data
+      port: &port 8080
+      plain: text
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata: {name: copy}
+    data:
+      <<: *data
+      copy: *port
+      own: value
+---
+# Nothing is copied here.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: other}
+data:
+  port: 9090
+  own: value

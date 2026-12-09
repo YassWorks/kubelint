@@ -22,3 +22,5 @@ document 0..29
         entry
           scalar Plain "k" 22..23
           scalar Plain "v" 25..26
+aliased 7..8
+aliased 21..27

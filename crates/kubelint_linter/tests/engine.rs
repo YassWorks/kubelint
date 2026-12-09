@@ -1,7 +1,7 @@
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Edit, Fix, Severity};
 use kubelint_linter::{Category, EnabledRule, Linter, ObjectContext, Rule, RuleMeta, RunContext};
 use kubelint_schema::KubernetesVersion;
-use kubelint_source::SourceFile;
+use kubelint_source::{SourceFile, TextRange};
 
 /// Reports every object at its `kind` value.
 struct KindReporter;
@@ -54,6 +54,62 @@ impl Rule for CountReporter {
         assert!(cx.file(last.file).is_some());
         let message = format!("{} objects", cx.objects().len());
         cx.report(cx.diagnostic(last.file, last.object.range(), message));
+    }
+}
+
+/// Offers a fix for every `data` value, and one that appends an entry to `data`. Across
+/// objects, it offers one for every `port` value.
+struct DataFixer;
+
+static DATA_FIXER: RuleMeta = RuleMeta {
+    code: "KL9002",
+    name: "data-fixer",
+    category: Category::Correctness,
+    default_severity: Severity::Warning,
+    default_enabled: true,
+    summary: "test rule",
+    explanation: "test rule",
+};
+
+impl Rule for DataFixer {
+    fn meta(&self) -> &'static RuleMeta {
+        &DATA_FIXER
+    }
+
+    fn check_object(&self, cx: &mut ObjectContext<'_>) {
+        let Some(data) = cx.object().node().get("data") else {
+            return;
+        };
+        let fix = |range: TextRange, replacement: &str| Fix {
+            applicability: Applicability::Safe,
+            edits: vec![Edit {
+                range,
+                replacement: replacement.to_owned(),
+            }],
+        };
+        for entry in data.entries() {
+            let key = entry.key_str().unwrap_or("?");
+            let value = entry.value.range;
+            cx.report(cx.diagnostic(value, key).with_fix(fix(value, "\"x\"")));
+        }
+        let end = TextRange::empty(data.range.end());
+        cx.report(cx.diagnostic(end, "end").with_fix(fix(end, "\n  added: y")));
+    }
+
+    fn check_all(&self, cx: &mut RunContext<'_>) {
+        for object in cx.objects() {
+            let Some(port) = object.object.node().get_path(&["data", "port"]) else {
+                continue;
+            };
+            let fix = Fix {
+                applicability: Applicability::Safe,
+                edits: vec![Edit {
+                    range: port.range,
+                    replacement: "1".to_owned(),
+                }],
+            };
+            cx.report(cx.diagnostic(object.file, port.range, "all").with_fix(fix));
+        }
     }
 }
 
@@ -241,4 +297,40 @@ fn schema_rules_together_report_what_each_reports_alone() {
         assert_eq!(format!("{together:?}"), format!("{alone:?}"), "{version}");
         assert_eq!(together.len(), count, "{version}: {together:?}");
     }
+}
+
+#[test]
+fn fixes_that_edit_an_aliased_anchor_are_removed() {
+    let files = [SourceFile::new(
+        "aliased.yaml",
+        include_str!("../resources/test/engine/aliased.yaml"),
+    )];
+    let fixable: Vec<String> = Linter::new(vec![EnabledRule::new(&DataFixer)])
+        .lint(&files)
+        .diagnostics
+        .iter()
+        .map(|d| {
+            let start = u32::from(d.primary.range.start());
+            format!("{start} {} {}", d.message, d.fix.is_some())
+        })
+        .collect();
+    assert_eq!(
+        fixable,
+        [
+            "203 port false",
+            "203 port false",
+            "203 copy false",
+            "203 all false",
+            "203 all false",
+            "221 plain false",
+            "221 plain false",
+            "225 end false",
+            "347 own true",
+            "352 end true",
+            "452 port true",
+            "452 all true",
+            "464 own true",
+            "469 end true",
+        ]
+    );
 }

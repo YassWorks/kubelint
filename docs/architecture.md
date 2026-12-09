@@ -417,8 +417,8 @@ other user of it. `kubelint_yaml::Parse` lists the ranges of anchored nodes that
 or a merge key refers to. The engine removes the `Fix` of every diagnostic with an edit
 that touches one of them: an edit that shares a byte with the range, or inserts inside it
 or at either of its ends (a mapping's range ends at its last child, so a line appended to
-an anchored `securityContext` inserts at its end). This happens before suppressions and
-sorting. The finding stays and is not marked as fixable.
+an anchored `securityContext` inserts at its end). This happens after suppressions and
+before sorting. The finding stays and is not marked as fixable.
 
 **Why:** a fix is checked for one place, and its safety does not carry to the other users
 of the anchor (quoting an anchored `8080` for an env value also turns a `replicas: *port`
