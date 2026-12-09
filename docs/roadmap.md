@@ -46,7 +46,7 @@ first).
 
 ## M5: Autofix and editor support (target: 2027-01-15)
 
-- [ ] Design: an "Autofix" section in `architecture.md` that decides how fixes are
+- [x] Design: an "Autofix" section in `architecture.md` that decides how fixes are
   applied (the edits of every fix of a file in byte order, skipping a fix that overlaps
   an earlier one, then linting the new text again until nothing changes or a pass limit
   is reached), what makes a fix safe or unsafe, how a fix treats a finding on an aliased
@@ -54,14 +54,17 @@ first).
   anchor), what `--fix` prints and which exit code it returns, how it treats standard
   input and suppressed findings, and how a fix is checked end to end (the fixed file
   passes the API server dry run)
-- [ ] Apply fixes: a function in `kubelint_linter` that takes a file's text and its
-  diagnostics and returns the fixed text and the fixes it applied, with tests for
-  overlapping fixes, a fix that makes another one unnecessary and a fix that never
-  converges
+- [ ] Apply fixes: `Linter::fix` in `kubelint_linter`, which takes a file and an
+  applicability and returns the fixed text, the fixes it applied and the findings left,
+  with tests for overlapping fixes, a fix that makes another one unnecessary, a fix that
+  never converges and a fix that breaks the YAML
+- [ ] Aliased fixes: `kubelint_yaml::Parse` lists the anchored ranges that an alias or a
+  merge key refers to, and the engine removes the fix of a diagnostic that edits one
 - [ ] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
   case and sends the fixed text to the server, which must accept the rule's field
 - [ ] First safe fixes, each with an end to end case whose fixed text the server
-  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs
+  accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs.
+  `RuleMeta::fix` and the rule context's line ending come with them
 - [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
   `--unsafe-fixes`, with the findings left after fixing in every output format. Human
   output marks a finding that `--fix` can fix, and the summary counts them

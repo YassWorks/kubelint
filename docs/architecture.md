@@ -234,8 +234,8 @@ Principles:
   the tree dump would still see `<<`); reporting duplicates on the expanded mapping alone
   (it cannot tell a key written twice from a key a merge repeats); keeping every
   overridden entry (rules would check values the server never reads).
-- **Edits apply to the original text.** Autofix (M5) changes the file by byte range,
-  never by re-serializing the tree, so formatting and comments survive.
+- **Edits apply to the original text.** [Autofix](#autofix) changes the file by byte
+  range, never by re-serializing the tree, so formatting and comments survive.
 
 ### Kubernetes object views, not typed structs
 
@@ -319,10 +319,10 @@ from a `build.rs` (a build that writes into the source tree).
 
 A `Diagnostic` has a rule code, severity, message, a primary label (range + optional
 short text), optional secondary labels, optional help text and an optional `Fix` (a set
-of `Edit { range, replacement }` with an `Applicability`, `Safe` or `Unsafe`, unused
-until M5 autofix). Diagnostics are plain data in `kubelint_diagnostics`; rendering lives
-in `kubelint_output`. The human renderer uses `annotate-snippets`, the renderer rustc
-uses, for the familiar `error[KL2001]: ... --> file:line:col` layout.
+of `Edit { range, replacement }` with an `Applicability`, `Safe` or `Unsafe`, see
+[Autofix](#autofix)). Diagnostics are plain data in `kubelint_diagnostics`; rendering
+lives in `kubelint_output`. The human renderer uses `annotate-snippets`, the renderer
+rustc uses, for the familiar `error[KL2001]: ... --> file:line:col` layout.
 
 Severities are `error`, `warning`, `info`. Each rule has a default, and users can
 override it per rule. The run fails when any diagnostic is at or above `--fail-on`
@@ -348,6 +348,136 @@ advisory by nature.
 
 Invalid YAML is a finding (KL0001), not an exit-code-2 error, because it is a problem in
 the user's files rather than in kubelint.
+
+### Autofix
+
+A rule offers a fix by attaching a `Fix` to its diagnostic: edits by byte range on the
+original text (never a rewrite of the tree, so comments and formatting survive) and an
+`Applicability`. `RuleMeta` gains `fix: Option<Applicability>`, the applicability of
+the fixes the rule offers (`None` when it offers none), so `kubelint rules` and the
+rule's page can say so. The user contract of `--fix` goes into `docs/user/autofix.md`
+with the CLI item.
+
+**What makes a fix safe.** A fix is `Safe` when it changes only the reported node and the
+text it writes has one reading: the object the server receives is the one the file
+already spells out, with nothing guessed and no runtime behavior changed (quoting
+`value: 8080` keeps the characters the user wrote). Anything else is `Unsafe`: a fix that
+picks among readings (renaming a misspelled key to the suggestion), adds a field or
+changes what a container may do (`allowPrivilegeEscalation: false`). `--fix` applies safe
+fixes only, `--fix --unsafe-fixes` applies both. A fix never touches text outside the
+object of its finding. A fix that writes a line break writes the file's line ending:
+the one that ends the file's first line (`\r\n` or `\n`), or `\n` in a file of one line.
+The rule context offers it, so no rule looks for it itself.
+
+**Applying the fixes of a file** is `Linter::fix(&self, file, applicability)` in
+`kubelint_linter`, which returns `Result<Fixed, FixError>`. `Fixed` holds the new text,
+the findings whose fixes were applied and the findings left in the new text, with
+positions in that text. The CLI and the language server both call it.
+
+1. Keep the diagnostics whose fix has the wanted applicability (`Unsafe` allows both), in
+   the engine's order (byte offset, then rule code).
+2. Apply each fix whole or not at all. A fix is skipped when any of its edits overlaps an
+   edit already taken in this pass. Two edits overlap when their ranges share a byte, or
+   when both insert at the same offset or one inserts strictly inside the other; edits
+   that only touch end to start do not overlap. The skipped finding gets its chance in
+   the next pass.
+3. Lint the new text again with the same linter, and repeat. Each pass lints the whole
+   file again, because positions move and a fix can make another finding disappear or
+   appear. The loop ends when the lint offers no fix to apply.
+4. Two outcomes are kubelint bugs and give a `FixError`: the lint after the tenth pass
+   still offers a fix to apply (the fixes do not converge), or a pass leaves more KL0001
+   findings than the text before it (a fix broke the YAML). The error names the rules of
+   the last pass.
+
+A `FixError` leaves that file unchanged and does not stop the run: the other files are
+still fixed and written, the failed file's findings are reported from its original text,
+the error goes to stderr with the file's path, and the run exits with code 2. `--diff`
+shows no diff for that file. The language server offers no "fix all" for it, and its
+quick fixes, which apply one fix each, stay.
+
+**Why:** applying every non-overlapping fix in one pass and linting again is Ruff's
+approach, and Ruff also keeps the original text when a fix breaks the syntax. It needs
+no knowledge of how two rules interact, and a fix that makes another unnecessary leaves
+nothing to fix in the next pass. The YAML check catches an edit that breaks indentation
+or quoting, which is the most likely way a fix goes wrong in YAML.
+
+**Rejected:** applying fixes one at a time with a lint after each (one full lint per fix);
+merging overlapping edits (the result is text no rule wrote); writing the file after a
+failed convergence (a fix that oscillates is wrong, so its output cannot be trusted);
+Ruff's limit of 100 passes (kubelint's fixes do not chain that far, and a lower limit
+reports a loop sooner); keeping the text of the last pass without a word (a bug would go
+unseen); stopping the whole run at the first `FixError` (one bad fix would block the
+fixes of every other file).
+
+**Aliases and merge keys.** An alias and the entries of a `<<` merge keep the range of
+the anchored text, so an edit for a finding on the copy changes the anchor and every
+other user of it. `kubelint_yaml::Parse` lists the ranges of anchored nodes that an alias
+or a merge key refers to. The engine removes the `Fix` of every diagnostic with an edit
+that touches one of them: an edit that shares a byte with the range, or inserts inside it
+or at either of its ends (a mapping's range ends at its last child, so a line appended to
+an anchored `securityContext` inserts at its end). This happens before suppressions and
+sorting. The finding stays and is not marked as fixable.
+
+**Why:** a fix is checked for one place, and its safety does not carry to the other users
+of the anchor (quoting an anchored `8080` for an env value also turns a `replicas: *port`
+into a string). Removing the fix in the engine means the CLI, the end to end check and the
+language server all see the same thing.
+
+**Rejected:** applying the edit anyway (it changes fields no rule looked at); expanding
+the alias in place (it rewrites the user's structure, which is not a fix for the finding);
+a check inside each rule (every rule with a fix would repeat it).
+
+**What `--fix` touches.** Only findings that reach the output: suppressed findings
+(comments or `kubelint/ignore`) and findings of disabled rules are never fixed. Findings
+below `--fail-on` are fixed like the others, because the threshold decides the exit code,
+not what is worth fixing. A file is written only when its text changed, in place, through
+`std::fs::write`, which keeps its permissions.
+
+**Output and exit code.** After fixing, kubelint reports the findings left in the fixed
+text, in the chosen format, with positions in the fixed text, and the exit code follows
+those findings and `--fail-on` as for `check` (2 if any file had a `FixError`). The human
+summary adds how many findings were fixed. The machine formats list only the remaining
+findings, so their schemas do not change. A finding that the run's fixes would fix (safe
+ones, plus unsafe ones with `--unsafe-fixes`) is marked in human output.
+
+- `--diff` computes the fixes `--fix` would apply (with `--unsafe-fixes`, the unsafe ones
+  too) without `--fix` being given, writes nothing, and prints a unified diff of every
+  file that would change to stdout and no findings. It exits 1 when some file would
+  change, 0 when none would, 2 on an error.
+- Standard input (`-`) with `--fix` writes the fixed text to stdout and the remaining
+  findings to stderr, in the chosen format, so `kubelint check --fix - < in.yaml >
+  out.yaml` works as a filter. On a `FixError` it writes the original text to stdout and
+  the error to stderr, and exits 2, so the filter never empties the file. With `--diff`,
+  it prints the diff for `<stdin>`.
+
+**Why:** reporting what is left keeps `--fix` useful in CI (the job fails on what a human
+must still fix) and keeps one meaning for every output format. `--diff` exits 1 on a
+change so a CI step can check that a pull request leaves nothing to fix. The standard
+input behavior matches Ruff, so an editor or a pipe can use it.
+
+**Rejected:** printing the fixed findings in the machine formats (a schema change for
+something only a human reads); refusing `--fix` on standard input (it rules out the filter
+use); a `fix` key in `kubelint.toml` (writing files is a decision for each run, and a
+config file that makes `kubelint check` write would surprise a CI job).
+
+**Checking a fix end to end.** A fix is right only if the server agrees. The fixture
+check (`cargo xtask e2e`) gains a second step for every case that the rule reports with a
+fix and that has no `# e2e-skip` marker for the server's version. It applies that rule's
+fixes, safe and unsafe, to the case alone with `Linter::fix`. Every finding whose fix was
+applied must be gone (findings without a fix may stay), and the fixed text is sent to the
+API server with the rule's command. The server must judge the fixed case under the same
+"judged the case when" column as the case itself, and give none of the rule's needles (for
+a Pod Security rule, name none of its checks). A fixed case the server rejects at an
+earlier stage, or that keeps a needle, is a disagreement, so a fixture case with a fix is
+checked twice.
+
+**Why:** the fixtures already hold the cases that carry fixes, so every fix is checked
+on every version of the window with no new examples.
+
+**Rejected:** snapshots of the fixed text alone (they show what the fix writes, not that
+the server takes it); a separate set of fix examples (it drifts from the fixtures);
+requiring the rule to report nothing in the fixed case (a case can hold several findings,
+and some of them have no fix).
 
 ### Configuration and suppressions
 
