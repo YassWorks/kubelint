@@ -1,0 +1,35 @@
+# Fixed: the value is quoted.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: fixed}
+data:
+  port: 8080
+---
+# Not reported.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: quoted}
+data:
+  port: "8080"
+---
+# The fix never converges.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: flip}
+data:
+  flip: a
+---
+# Skipped, so not fixed.
+# e2e-skip: a test of the marker
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: skipped}
+data:
+  port: 8080
+---
+# The finding stays after its fix.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: stay}
+data:
+  stay: 8080

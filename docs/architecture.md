@@ -58,7 +58,7 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 | `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), applying fixes (`Linter::fix`), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
 | `kubelint_output` | Renderers: `human` (`annotate-snippets`), `json`, `sarif`, `github`. | source, diagnostics |
 | `kubelint` | CLI: `clap` argument parsing, file discovery (`ignore` crate, Helm chart detection), stdin, orchestration, exit codes, and [`kubelint self update`](#self-update), the only code that uses the network. Thin. | all of the above |
-| `xtask` | Developer automation run with `cargo xtask <task>`: `gen-rule-docs` writes `docs/rules/<CODE>.md`, `gen-corpus` writes the [benchmark corpus](#measuring-it), `import-schemas` writes `crates/kubelint_schema/schemas/` ([importing a version](#importing-a-version)), `e2e` checks rule fixtures against a real API server ([the fixture check](#the-fixture-check)). Not part of the release binary. | source, yaml, linter, schema |
+| `xtask` | Developer automation run with `cargo xtask <task>`: `gen-rule-docs` writes `docs/rules/<CODE>.md`, `gen-corpus` writes the [benchmark corpus](#measuring-it), `import-schemas` writes `crates/kubelint_schema/schemas/` ([importing a version](#importing-a-version)), `e2e` checks rule fixtures against a real API server ([the fixture check](#the-fixture-check)). Not part of the release binary. | source, yaml, diagnostics, linter, schema |
 
 **Layering rule:** dependencies point downward in the table only. Lower crates never know
 about higher ones. If a lower crate seems to need something from a higher one, the type
@@ -471,7 +471,9 @@ API server with the rule's command. The server must judge the fixed case under t
 "judged the case when" column as the case itself, and give none of the rule's needles (for
 a Pod Security rule, name none of its checks). A fixed case the server rejects at an
 earlier stage, or that keeps a needle, is a disagreement, so a fixture case with a fix is
-checked twice.
+checked twice. The run prints the second verdict with `(fixed)` after the case's place.
+A rule whose cases are stored (KL1004) sends its fixed cases with a dry run of
+`kubectl create`, so a fixed case is never stored and no later case meets it.
 
 **Why:** the fixtures already hold the cases that carry fixes, so every fix is checked
 on every version of the window with no new examples.
@@ -1045,6 +1047,9 @@ disagreement fails CI.
   A Pod Security needle is a check name (`privileged`, `runAsNonRoot != true`...),
   given in a rejection for a Pod and in a warning for a workload. A case the server
   rejects before the rule's stage is a disagreement too, because it proves nothing.
+- A reported case that the rule's fixes change when it is linted alone is sent a second
+  time after its fixes, and printed with `(fixed)`
+  ([checking a fix end to end](#autofix)).
 - A case the server cannot judge carries a marker comment with the reason:
   `# e2e-skip: <reason>` on every version, `# e2e-skip 1.34: <reason>` on one (a marker
   with no reason or an unsupported version stops the run). Typical

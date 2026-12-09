@@ -11,6 +11,7 @@ homepage.workspace = true
 publish = false
 
 [dependencies]
+kubelint_diagnostics = { workspace = true }
 kubelint_linter = { workspace = true }
 kubelint_schema = { workspace = true }
 kubelint_source = { workspace = true }

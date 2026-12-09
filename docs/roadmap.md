@@ -60,7 +60,7 @@ first).
   never converges and a fix that breaks the YAML
 - [x] Aliased fixes: `kubelint_yaml::Parse` lists the anchored ranges that an alias or a
   merge key refers to, and the engine removes the fix of a diagnostic that edits one
-- [ ] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
+- [x] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
   case and sends the fixed text to the server, which must accept the rule's field
 - [ ] First safe fixes, each with an end to end case whose fixed text the server
   accepts: quote a KL1009 env value, and quote a KL1102 scalar where a string belongs.

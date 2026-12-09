@@ -1,8 +1,12 @@
+use kubelint_diagnostics::{Applicability, Edit, Fix, Severity};
+use kubelint_linter::{Category, ObjectContext, Rule, RuleMeta};
 use kubelint_schema::{KubernetesVersion, VERSIONS};
+use kubelint_yaml::ScalarStyle;
 use xtask::e2e::{self, CHECKS, Case, Outcome};
 
 const FIXTURE: &str = include_str!("../resources/test/e2e/KL2001.yaml");
 const SEPARATOR_FIXTURE: &str = include_str!("../resources/test/e2e/KL0001.yaml");
+const FIXES_FIXTURE: &str = include_str!("../resources/test/e2e/fixes.yaml");
 
 fn version(text: &str) -> KubernetesVersion {
     KubernetesVersion::parse(text).expect("a supported version")
@@ -316,6 +320,7 @@ fn judges_server_answers() {
             reported,
             skip: None,
             namespaces: Vec::new(),
+            fixed: None,
         };
         let outcome = Outcome {
             accepted,
@@ -348,4 +353,107 @@ fn ci_checks_every_supported_version() {
             .join(", ")
     );
     assert!(workflow.contains(&expected), "ci.yml must list {expected}");
+}
+
+/// Quotes every plain `data` value, except that it swaps a `flip` value between `a` and
+/// `b`, which never converges, and still reports a quoted `stay` value, with no fix.
+struct QuoteData;
+
+static QUOTE_DATA: RuleMeta = RuleMeta {
+    code: "KL9001",
+    name: "quote-data",
+    category: Category::Correctness,
+    default_severity: Severity::Warning,
+    default_enabled: true,
+    summary: "test rule",
+    explanation: "test rule",
+};
+
+impl Rule for QuoteData {
+    fn meta(&self) -> &'static RuleMeta {
+        &QUOTE_DATA
+    }
+
+    fn check_object(&self, cx: &mut ObjectContext<'_>) {
+        let Some(data) = cx.object().node().get("data") else {
+            return;
+        };
+        for entry in data.entries() {
+            let (range, Some(scalar)) = (entry.value.range, entry.value.as_scalar()) else {
+                continue;
+            };
+            let plain = scalar.style == ScalarStyle::Plain;
+            let replacement = match (entry.key_str(), scalar.value.as_str()) {
+                (Some("flip"), "a") => "b".to_owned(),
+                (Some("flip"), _) => "a".to_owned(),
+                (Some("stay"), _) if !plain => {
+                    cx.report(cx.diagnostic(range, "stays"));
+                    continue;
+                }
+                _ if plain => format!("\"{}\"", scalar.value),
+                _ => continue,
+            };
+            let fix = Fix {
+                applicability: Applicability::Unsafe,
+                edits: vec![Edit { range, replacement }],
+            };
+            cx.report(cx.diagnostic(range, "quote").with_fix(fix));
+        }
+    }
+}
+
+#[test]
+fn a_reported_case_carries_its_fixed_text() {
+    let cases =
+        e2e::cases(&QuoteData, FIXES_FIXTURE, KubernetesVersion::LATEST).expect("valid markers");
+    let fixed: Vec<_> = cases.iter().map(|case| case.fixed.clone()).collect();
+    assert_eq!(
+        fixed,
+        [
+            Some(Ok(cases[0].text.replace("8080", "\"8080\""))),
+            None,
+            Some(Err(
+                "the fixes of KL9001 did not converge after 10 passes, \
+                 which is a bug in kubelint: please report it"
+                    .to_owned()
+            )),
+            None,
+            Some(Err("a finding is still there after its fix".to_owned())),
+        ]
+    );
+}
+
+#[test]
+fn a_fixed_case_must_reach_the_rules_stage_without_its_needles() {
+    let check = CHECKS
+        .iter()
+        .find(|check| check.code == "KL2003")
+        .expect("the rule is checked");
+    let answers = [
+        (true, CREATED, None),
+        (true, SECCOMP, None),
+        (
+            true,
+            NON_ROOT,
+            Some(
+                "after the fix: not reported, but the server says runAsNonRoot != true or runAsUser=0",
+            ),
+        ),
+        (
+            false,
+            NAMELESS,
+            Some("after the fix: the server rejected the case before it checked the rule's field"),
+        ),
+    ];
+    for (accepted, output, expected) in answers {
+        let outcome = Outcome {
+            accepted,
+            output: output.to_owned(),
+        };
+        assert_eq!(
+            e2e::fixed_mismatch(check, &outcome).as_deref(),
+            expected,
+            "{output}"
+        );
+    }
 }

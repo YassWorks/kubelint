@@ -220,12 +220,11 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
             let mut args = check.request.args().to_vec();
             args.extend(["-f", file]);
             let outcome = kubectl(&args, None)?;
-            match e2e::mismatch(check, case, &outcome) {
-                None => println!("ok       {place}"),
-                Some(reason) => {
-                    mismatches += 1;
-                    println!("mismatch {place}: {reason}\n{}", outcome.output.trim_end());
-                }
+            mismatches += report(place, e2e::mismatch(check, case, &outcome), &outcome);
+            if let Some(fixed) = &case.fixed {
+                let path = dir.join(format!("{}-{}-fixed.yaml", check.code, case.line));
+                let (verdict, outcome) = send_fixed(check, fixed, &path)?;
+                mismatches += report(&format!("{place} (fixed)"), verdict, &outcome);
             }
         }
         if store {
@@ -239,6 +238,40 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
         .into());
     }
     Ok(())
+}
+
+/// Prints the verdict on one case and returns 1 for a mismatch.
+fn report(place: &str, verdict: Option<String>, outcome: &Outcome) -> usize {
+    let Some(reason) = verdict else {
+        println!("ok       {place}");
+        return 0;
+    };
+    println!("mismatch {place}: {reason}\n{}", outcome.output.trim_end());
+    1
+}
+
+/// Sends a fixed case, or explains why its fixes failed.
+fn send_fixed(
+    check: &e2e::Check,
+    fixed: &Result<String, String>,
+    path: &Path,
+) -> Result<(Option<String>, Outcome), Box<dyn Error>> {
+    let text = match fixed {
+        Ok(text) => text,
+        Err(error) => {
+            let outcome = Outcome {
+                accepted: false,
+                output: String::new(),
+            };
+            return Ok((Some(format!("the fix failed: {error}")), outcome));
+        }
+    };
+    std::fs::write(path, text)?;
+    let path = path.to_string_lossy();
+    let mut args = check.request.for_fixed().args().to_vec();
+    args.extend(["-f", &path]);
+    let outcome = kubectl(&args, None)?;
+    Ok((e2e::fixed_mismatch(check, &outcome), outcome))
 }
 
 /// Deletes the objects of `files`, last file first. An object made from a `generateName`

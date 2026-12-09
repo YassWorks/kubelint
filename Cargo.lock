@@ -814,6 +814,7 @@ name = "xtask"
 version = "0.26.0"
 dependencies = [
  "insta",
+ "kubelint_diagnostics",
  "kubelint_linter",
  "kubelint_schema",
  "kubelint_source",

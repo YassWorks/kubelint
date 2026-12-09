@@ -3,6 +3,7 @@
 
 use std::ops::Range;
 
+use kubelint_diagnostics::Applicability;
 use kubelint_linter::{EnabledRule, Linter, Rule, rules};
 use kubelint_schema::KubernetesVersion;
 use kubelint_source::{SourceFile, TextSize};
@@ -66,6 +67,16 @@ impl Request {
             Self::Apply => &["apply", "--dry-run=server"],
             Self::Create => &["create", "--dry-run=server"],
             Self::Store => &["create"],
+        }
+    }
+
+    /// The request for a fixed case, which is sent once more after the case itself and
+    /// must not be stored.
+    #[must_use]
+    pub fn for_fixed(self) -> Self {
+        match self {
+            Self::Store => Self::Create,
+            other => other,
         }
     }
 }
@@ -342,6 +353,9 @@ pub struct Case {
     /// The `metadata.namespace` of the case and of its `kind: List` items, which must
     /// exist before it is sent.
     pub namespaces: Vec<String>,
+    /// For a reported case without a skip marker that the rule's fixes (safe and unsafe)
+    /// change when it is linted alone: the fixed text, or why the fixes failed.
+    pub fixed: Option<Result<String, String>>,
 }
 
 /// What the check's `kubectl` dry run did with a case.
@@ -378,8 +392,8 @@ pub fn cases(
     version: KubernetesVersion,
 ) -> Result<Vec<Case>, String> {
     let file = SourceFile::new(fixture_path(rule), text);
-    let findings: Vec<TextSize> = Linter::new(vec![EnabledRule::new(rule)])
-        .with_kubernetes_version(version)
+    let linter = Linter::new(vec![EnabledRule::new(rule)]).with_kubernetes_version(version);
+    let findings: Vec<TextSize> = linter
         .lint(std::slice::from_ref(&file))
         .diagnostics
         .iter()
@@ -390,19 +404,19 @@ pub fn cases(
     for (index, piece) in text.split_inclusive('\n').enumerate() {
         if piece.trim_end() == "---" {
             let reach = offset + piece.len();
-            cases.push(case(text, start..offset, reach, line, &findings, version)?);
+            cases.push(case(&linter, text, start..offset, reach, line, &findings)?);
             start = reach;
             line = index + 2;
         }
         offset += piece.len();
     }
     cases.push(case(
+        &linter,
         text,
         start..text.len(),
         text.len(),
         line,
         &findings,
-        version,
     )?);
     Ok(cases)
 }
@@ -410,14 +424,18 @@ pub fn cases(
 /// `reach` ends the `---` line after the case, where a parser reports an error that the
 /// case left open.
 fn case(
+    linter: &Linter,
     text: &str,
     range: Range<usize>,
     reach: usize,
     line: usize,
     findings: &[TextSize],
-    version: KubernetesVersion,
 ) -> Result<Case, String> {
+    let version = linter.kubernetes_version();
     let body = &text[range.clone()];
+    let reported = findings
+        .iter()
+        .any(|&offset| (range.start..reach).contains(&usize::from(offset)));
     let mut skip = None;
     for (index, marker) in body.lines().enumerate() {
         let Some(rest) = marker.strip_prefix(SKIP_MARKER) else {
@@ -443,9 +461,10 @@ fn case(
     Ok(Case {
         line,
         text: body.to_owned(),
-        reported: findings
-            .iter()
-            .any(|&offset| (range.start..reach).contains(&usize::from(offset))),
+        reported,
+        fixed: (reported && skip.is_none())
+            .then(|| fixed(linter, body))
+            .flatten(),
         skip,
         namespaces: kubelint_yaml::parse(body)
             .documents
@@ -464,8 +483,41 @@ fn case(
     })
 }
 
+/// `body` after `linter`'s fixes, `None` when it has none to apply. Every finding whose
+/// fix was applied must be gone, so the fixed text may keep only the findings that had no
+/// fix.
+fn fixed(linter: &Linter, body: &str) -> Option<Result<String, String>> {
+    let file = SourceFile::new("case.yaml", body);
+    let fixed = match linter.fix(&file, Applicability::Unsafe) {
+        Err(error) => return Some(Err(error.to_string())),
+        Ok(fixed) if fixed.fixed.is_empty() => return None,
+        Ok(fixed) => fixed,
+    };
+    let unfixable = linter
+        .lint(std::slice::from_ref(&file))
+        .diagnostics
+        .iter()
+        .filter(|d| d.fix.is_none())
+        .count();
+    Some(if fixed.remaining.len() > unfixable {
+        Err("a finding is still there after its fix".to_owned())
+    } else {
+        Ok(fixed.text)
+    })
+}
+
 /// Why the server disagrees with kubelint on `case`, or `None` when it agrees.
 pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String> {
+    judge(check, case.reported, outcome)
+}
+
+/// Why the server does not take a fixed case: it must judge it as the rule's stage says
+/// and give none of the rule's needles.
+pub fn fixed_mismatch(check: &Check, outcome: &Outcome) -> Option<String> {
+    judge(check, false, outcome).map(|reason| format!("after the fix: {reason}"))
+}
+
+fn judge(check: &Check, reported: bool, outcome: &Outcome) -> Option<String> {
     if check.stage == Stage::Parsed {
         return YAML_ERRORS
             .iter()
@@ -500,7 +552,7 @@ pub fn mismatch(check: &Check, case: &Case, outcome: &Outcome) -> Option<String>
             Stage::Warning | Stage::Storage | Stage::Accepted | Stage::Parsed => false,
         };
     let needles = check.needles.join(" or ");
-    match (judged, case.reported, named) {
+    match (judged, reported, named) {
         (false, ..) => {
             Some("the server rejected the case before it checked the rule's field".to_owned())
         }
