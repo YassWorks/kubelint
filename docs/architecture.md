@@ -55,7 +55,7 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 | `kubelint_k8s` | `Object` view over a YAML document, `GroupVersionKind`, workload helpers (`pod_spec()`, `containers()`), Kubernetes value parsers (quantities, image references, DNS-1123 names, label syntax). | source, yaml |
 | `kubelint_schema` | The Kubernetes API schema of one version (`Schema`, `Shape`), read from the compact JSON form, a lookup by group, version and kind, and the validator that checks an object against it ([schema validation](#schema-validation)). | source, yaml, k8s |
 | `kubelint_config` | Config file discovery and parsing (`kubelint.toml`, `.kubelint.toml`), CLI overrides, resolved `Settings`. Knows rule *selectors* as strings, not the rule registry. | source |
-| `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
+| `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), applying fixes (`Linter::fix`), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
 | `kubelint_output` | Renderers: `human` (`annotate-snippets`), `json`, `sarif`, `github`. | source, diagnostics |
 | `kubelint` | CLI: `clap` argument parsing, file discovery (`ignore` crate, Helm chart detection), stdin, orchestration, exit codes, and [`kubelint self update`](#self-update), the only code that uses the network. Thin. | all of the above |
 | `xtask` | Developer automation run with `cargo xtask <task>`: `gen-rule-docs` writes `docs/rules/<CODE>.md`, `gen-corpus` writes the [benchmark corpus](#measuring-it), `import-schemas` writes `crates/kubelint_schema/schemas/` ([importing a version](#importing-a-version)), `e2e` checks rule fixtures against a real API server ([the fixture check](#the-fixture-check)). Not part of the release binary. | source, yaml, linter, schema |
@@ -372,7 +372,9 @@ The rule context offers it, so no rule looks for it itself.
 **Applying the fixes of a file** is `Linter::fix(&self, file, applicability)` in
 `kubelint_linter`, which returns `Result<Fixed, FixError>`. `Fixed` holds the new text,
 the findings whose fixes were applied and the findings left in the new text, with
-positions in that text. The CLI and the language server both call it.
+positions in that text. It lints the file alone, so every label has `FileId(0)`, and a
+caller that lints several files sets its own id. The CLI and the language server both
+call it.
 
 1. Keep the diagnostics whose fix has the wanted applicability (`Unsafe` allows both), in
    the engine's order (byte offset, then rule code).
