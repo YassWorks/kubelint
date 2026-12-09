@@ -47,3 +47,4 @@ document 233..246
       scalar Plain "after" 237..242
       scalar Plain "ok" 244..246
 error "while parsing a quoted scalar, found unknown escape character" at 226
+aliased 167..172

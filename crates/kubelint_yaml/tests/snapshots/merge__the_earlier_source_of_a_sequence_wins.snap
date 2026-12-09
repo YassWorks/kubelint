@@ -58,3 +58,5 @@ document 0..172
         entry
           scalar Plain "y" 18..19
           scalar Plain "first" 21..26
+aliased 7..27
+aliased 34..56

@@ -58,7 +58,7 @@ first).
   applicability and returns the fixed text, the fixes it applied and the findings left,
   with tests for overlapping fixes, a fix that makes another one unnecessary, a fix that
   never converges and a fix that breaks the YAML
-- [ ] Aliased fixes: `kubelint_yaml::Parse` lists the anchored ranges that an alias or a
+- [x] Aliased fixes: `kubelint_yaml::Parse` lists the anchored ranges that an alias or a
   merge key refers to, and the engine removes the fix of a diagnostic that edits one
 - [ ] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
   case and sends the fixed text to the server, which must accept the rule's field

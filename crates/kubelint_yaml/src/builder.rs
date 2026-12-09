@@ -32,6 +32,9 @@ pub struct Parse {
     /// Comments in source order. Comments between a syntax error and the next document
     /// marker are missing: there a `#` could be inside a scalar the parser never reported.
     pub comments: Vec<Comment>,
+    /// The ranges of the anchored nodes that an alias (a `<<` value included) copies,
+    /// sorted. A copy keeps its anchor's range, so an edit there changes every copy.
+    pub aliased: Vec<TextRange>,
 }
 
 /// Parses a YAML stream into documents.
@@ -77,6 +80,8 @@ pub fn parse(text: &str) -> Parse {
                 range: c.range + delta,
                 text: c.text,
             }));
+        out.aliased
+            .extend(part.aliased.into_iter().map(|range| range + delta));
         match error_at.and_then(|at| next_document_marker(text, base, at)) {
             Some(next) => base = next,
             None => break,
@@ -231,6 +236,11 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
         }
     }
     out.comments = comments::extract(text, &mut builder.scalars, limit);
+    builder
+        .aliased
+        .sort_unstable_by_key(|r| (r.start(), r.end()));
+    builder.aliased.dedup();
+    out.aliased = builder.aliased;
     Attempt {
         parse: out,
         scalars: builder.scalars,
@@ -359,6 +369,7 @@ struct Builder<'a> {
     scalars: Vec<TextRange>,
     /// Sorted offsets of the `\'` escapes rewritten before parsing.
     rewritten: &'a [usize],
+    aliased: Vec<TextRange>,
 }
 
 impl<'a> Builder<'a> {
@@ -375,6 +386,7 @@ impl<'a> Builder<'a> {
             depth: 0,
             scalars: Vec::new(),
             rewritten,
+            aliased: Vec::new(),
         }
     }
 
@@ -498,6 +510,9 @@ impl<'a> Builder<'a> {
             },
             |a| a.node.clone(),
         );
+        if target.is_some() {
+            self.aliased.push(node.range);
+        }
         self.finish(node, 0, self.budget.visits() - before, height, range);
         Ok(())
     }

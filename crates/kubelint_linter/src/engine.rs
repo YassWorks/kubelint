@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::{Diagnostic, Severity};
 use kubelint_schema::KubernetesVersion;
-use kubelint_source::{FileId, SourceFile};
+use kubelint_source::{FileId, SourceFile, TextRange};
 use kubelint_yaml::Parse;
 use rayon::prelude::*;
 
@@ -149,6 +149,19 @@ impl Linter {
             .flat_map(|lint| lint.diagnostics)
             .chain(cross_object)
             .collect();
+        for diagnostic in &mut diagnostics {
+            let Some(parse) = parses.get(diagnostic.primary.file.0 as usize) else {
+                continue;
+            };
+            diagnostic.fix = diagnostic.fix.take().filter(|fix| {
+                !fix.edits.iter().any(|edit| {
+                    parse
+                        .aliased
+                        .iter()
+                        .any(|&range| touches(edit.range, range))
+                })
+            });
+        }
         diagnostics.sort_by(|a, b| {
             (a.primary.file, a.primary.range.start(), a.code).cmp(&(
                 b.primary.file,
@@ -220,9 +233,19 @@ impl Linter {
     }
 }
 
+/// Whether `edit` changes the text of `anchored`: it shares a byte with it, or inserts
+/// inside it or at either end.
+fn touches(edit: TextRange, anchored: TextRange) -> bool {
+    edit.intersect(anchored)
+        .is_some_and(|common| !common.is_empty() || edit.is_empty())
+}
+
 /// The part of a run that [`Linter::lint_file`] computes for one file.
 struct FileLint<'a> {
     objects: Vec<LintObject<'a>>,
     diagnostics: Vec<Diagnostic>,
     suppressions: Suppressions,
 }
+
+#[cfg(test)]
+mod tests;
