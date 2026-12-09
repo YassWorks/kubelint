@@ -427,6 +427,9 @@ Traps earlier runs fell into. Add new ones as you find them.
   `git status` before committing. Wait for its report before running your own end to
   end commands, then run `eval "$(bash .github/scripts/e2e-apiserver.sh <VERSION>)"`
   again (it reuses the server when the version matches) and check `kubectl version`.
+  To build the next item while it runs, use `git worktree add -b claude/<topic>
+  <scratch dir> origin/main` with its own `CARGO_TARGET_DIR`, and rebase that branch
+  onto `origin/main` once the reviewed PR is merged.
 - An end to end needle with `*` matches any text, so `no matches for kind "*"` also
   matches a misspelled kind or a missing CRD, which the rule does not report. Write the
   exact answer for each case (`no matches for kind "  "` for a kind of two spaces), and
@@ -442,7 +445,12 @@ Traps earlier runs fell into. Add new ones as you find them.
   `# kubelint-disable-line <CODE>` to a reported case, run `cargo xtask e2e <CODE>`, see
   the mismatch, then restore the fixture from the copy. Name the rule: a bare
   `# kubelint-disable-line` silences nothing (KL0003 reports it, see
-  `docs/user/suppressions.md`).
+  `docs/user/suppressions.md`). For a fix, save a copy of the rule, give its fix a wrong
+  replacement, and see the `(fixed)` mismatch.
+- Suppression comments resolve names against `rules::ALL` (`suppression::target`), so
+  a rule that exists only in a test cannot be silenced: `# kubelint-disable-line
+  KL9001` silences nothing and KL0003 reports it as unknown. Test suppression with a
+  built-in rule.
 - A rule that reads keys or values the user wrote must skip text with a template
   placeholder (`has_placeholder` in
   `crates/kubelint_linter/src/rules/correctness/mod.rs`): `${REPLICAS}` or
