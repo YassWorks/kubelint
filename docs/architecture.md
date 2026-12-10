@@ -364,9 +364,12 @@ text it writes has one reading: the object the server receives is the one the fi
 already spells out, with nothing guessed and no runtime behavior changed (quoting
 `value: 8080` keeps the characters the user wrote). Anything else is `Unsafe`: a fix that
 picks among readings (renaming a misspelled key to the suggestion), adds a field or
-changes what a container may do (`allowPrivilegeEscalation: false`). `--fix` applies safe
-fixes only, `--fix --unsafe-fixes` applies both. A fix never touches text outside the
-object of its finding. A fix that writes a line break writes the file's line ending:
+changes what a container may do (`allowPrivilegeEscalation: false`). Quoting is safe
+only for a plain string field: the server decodes a `byte` or `date-time` string (see
+the schema storage below), so quoting `1234` in Secret `data` stores other bytes, and
+such a field gets no quote fix. `--fix` applies safe fixes only, `--fix --unsafe-fixes`
+applies both. A fix never touches text outside the object of its finding. A fix that
+writes a line break writes the file's line ending:
 the one that ends the file's first line (`\r\n` or `\n`), or `\n` in a file of one line.
 The rule context offers it, so no rule looks for it itself.
 

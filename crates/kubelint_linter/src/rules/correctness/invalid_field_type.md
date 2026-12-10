@@ -9,6 +9,11 @@ whole number written as a float, such as `1.0`.
 Env var values, label values and resource quantities have rules of their own (KL1009,
 KL1010 and KL1007), so this rule leaves those scalars to them.
 
+A number or boolean where a string belongs has a safe fix that quotes it as written,
+except in a field the server reads as base64 (Secret `data`, ConfigMap `binaryData`) or
+as a time (`creationTimestamp`). There quotes are not enough: `password: "1234"` in a
+Secret is base64 for other bytes, so write the base64 of the text, or use `stringData`.
+
 ## Why it matters
 
 The API server cannot decode the object and rejects all of it with an error such as

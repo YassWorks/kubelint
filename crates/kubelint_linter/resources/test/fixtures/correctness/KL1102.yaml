@@ -93,6 +93,59 @@ metadata:
 data:
   port: 8080
 ---
+# Reported: numbers and YAML 1.1 booleans in flow style ConfigMap data, each fixed by
+# quoting it as written.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flow
+data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+---
+# Reported with no fix: values with an explicit tag, which quoting leaves a number,
+# values an alias reuses, and a value after an anchor and a comment, whose range starts
+# at the comment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unfixable
+data:
+  tagged: !!int 8080
+  anchored: &port 8081
+  alias: *port
+  comment: &comment # the port
+    8082
+---
+# Reported with no fix: a number in Secret data and in ConfigMap binaryData, which
+# the server decodes as base64, so quoting it stores other bytes.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pin
+data:
+  password: 1234
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: binary
+binaryData:
+  blob: 12
+---
+# Reported with no fix: a number for a time, where quoting it is still not a time.
+# e2e-skip: a schema problem, which kubectl rejects before it sends the object
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: created
+  creationTimestamp: 2024
+---
+# Reported with no fix: a tag right after the colon of a JSON style key.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: json-tag
+data: {"port":!!int 8083}
+---
 # Reported: a boolean for an IntOrString port in a probe.
 apiVersion: v1
 kind: Pod

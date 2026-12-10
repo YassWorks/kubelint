@@ -3,16 +3,16 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_k8s::Object;
 use kubelint_schema::{ProblemKind, Scalar, Schema, Shape};
 use kubelint_source::TextRange;
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
-use super::has_placeholder;
 use super::invalid_label::label_maps;
 use super::invalid_resource_quantity::quantity_values;
 use super::non_string_env_value::env_values;
+use super::{has_placeholder, quote_fix};
 use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -31,7 +31,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
-    fix: None,
+    fix: Some(Applicability::Safe),
     summary: "A value of the wrong type for its field.",
     explanation: include_str!("invalid_field_type.md"),
 };
@@ -64,10 +64,15 @@ impl Rule for InvalidFieldType {
                 expected_name(schema, expected),
                 actual_name(value, expected)
             );
-            cx.report(
-                cx.diagnostic(value.range, message)
-                    .with_help(help(expected, value)),
-            );
+            let mut diagnostic = cx
+                .diagnostic(value.range, message)
+                .with_help(help(expected, value));
+            if matches!(expected, Shape::Scalar(Scalar::String))
+                && let Some(fix) = quote_fix(cx.file().text(), value)
+            {
+                diagnostic = diagnostic.with_fix(fix);
+            }
+            cx.report(diagnostic);
         }
     }
 }
@@ -93,7 +98,9 @@ fn expected_name(schema: &Schema, expected: &Shape) -> Cow<'static, str> {
         Shape::Scalar(Scalar::Boolean) => "a boolean",
         Shape::Scalar(Scalar::Integer) => "an integer",
         Shape::Scalar(Scalar::Number) => "a number",
-        Shape::Scalar(Scalar::String | Scalar::Bytes | Scalar::DateTime) => "a string",
+        Shape::Scalar(Scalar::String) => "a string",
+        Shape::Scalar(Scalar::Bytes) => "a base64 string",
+        Shape::Scalar(Scalar::DateTime) => "an RFC 3339 time string",
         Shape::Array(_) => "a list",
         Shape::Map(_) | Shape::Object(_) | Shape::Any | Shape::Ref(_) => "a mapping",
         Shape::OneOf(branches) => {
@@ -137,6 +144,10 @@ fn help(expected: &Shape, value: &Node) -> String {
     let resolved = scalar.resolve_kubernetes();
     let plain = !scalar.value.contains(['"', '\\']);
     match (expected, resolved) {
+        (Shape::Scalar(Scalar::Bytes), _) => "write the value in base64, in quotes".to_owned(),
+        (Shape::Scalar(Scalar::DateTime), _) => {
+            "write the time in quotes, such as `\"2024-01-31T12:00:00Z\"`".to_owned()
+        }
         (Shape::Scalar(Scalar::String), _) if plain => {
             format!("quote the value: `\"{}\"`", scalar.value)
         }

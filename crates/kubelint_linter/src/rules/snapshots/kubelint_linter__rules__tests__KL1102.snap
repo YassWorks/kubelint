@@ -22,6 +22,7 @@ error[KL1102]: `spec.jobTemplate.spec.template.spec.containers[0].workingDir` of
 50 |               workingDir: on
    |                           ^^
   = help: quote the value: `"on"`
+  = safe fix at 50:27: replace "on" with "\"on\""
 
 error[KL1102]: `spec.hostNetwork` of Pod `host-network` must be a boolean, not a string
   --> correctness/KL1102.yaml:58:16
@@ -57,54 +58,151 @@ error[KL1102]: `data[port]` of ConfigMap `number` must be a string, not an integ
 94 |   port: 8080
    |         ^^^^
   = help: quote the value: `"8080"`
+  = safe fix at 94:9: replace "8080" with "\"8080\""
+
+error[KL1102]: `data[retries]` of ConfigMap `flow` must be a string, not an integer
+   --> correctness/KL1102.yaml:102:17
+    |
+102 | data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+    |                 ^
+  = help: quote the value: `"3"`
+  = safe fix at 102:17: replace "3" with "\"3\""
+
+error[KL1102]: `data[debug]` of ConfigMap `flow` must be a string, not a boolean
+   --> correctness/KL1102.yaml:102:27
+    |
+102 | data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+    |                           ^^^
+  = help: quote the value: `"yes"`
+  = safe fix at 102:27: replace "yes" with "\"yes\""
+
+error[KL1102]: `data[ratio]` of ConfigMap `flow` must be a string, not a number
+   --> correctness/KL1102.yaml:102:39
+    |
+102 | data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+    |                                       ^^^^
+  = help: quote the value: `"1.10"`
+  = safe fix at 102:39: replace "1.10" with "\"1.10\""
+
+error[KL1102]: `data[mode]` of ConfigMap `flow` must be a string, not an integer
+   --> correctness/KL1102.yaml:102:51
+    |
+102 | data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+    |                                                   ^^^^
+  = help: quote the value: `"0755"`
+  = safe fix at 102:51: replace "0755" with "\"0755\""
+
+error[KL1102]: `data[json]` of ConfigMap `flow` must be a string, not an integer
+   --> correctness/KL1102.yaml:102:64
+    |
+102 | data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
+    |                                                                ^^
+  = help: quote the value: `"12"`
+  = safe fix at 102:64: replace "12" with "\"12\""
+
+error[KL1102]: `data[tagged]` of ConfigMap `unfixable` must be a string, not an integer
+   --> correctness/KL1102.yaml:112:17
+    |
+112 |   tagged: !!int 8080
+    |                 ^^^^
+  = help: quote the value: `"8080"`
+
+error[KL1102]: `data[anchored]` of ConfigMap `unfixable` must be a string, not an integer
+   --> correctness/KL1102.yaml:113:19
+    |
+113 |   anchored: &port 8081
+    |                   ^^^^
+  = help: quote the value: `"8081"`
+
+error[KL1102]: `data[alias]` of ConfigMap `unfixable` must be a string, not an integer
+   --> correctness/KL1102.yaml:113:19
+    |
+113 |   anchored: &port 8081
+    |                   ^^^^
+  = help: quote the value: `"8081"`
+
+error[KL1102]: `data[comment]` of ConfigMap `unfixable` must be a string, not an integer
+   --> correctness/KL1102.yaml:115:21
+    |
+115 |   comment: &comment # the port
+    |                     ^^^^^^^^^^
+  = help: quote the value: `"8082"`
+
+error[KL1102]: `data[password]` of Secret `pin` must be a base64 string, not an integer
+   --> correctness/KL1102.yaml:125:13
+    |
+125 |   password: 1234
+    |             ^^^^
+  = help: write the value in base64, in quotes
+
+error[KL1102]: `binaryData[blob]` of ConfigMap `binary` must be a base64 string, not an integer
+   --> correctness/KL1102.yaml:132:9
+    |
+132 |   blob: 12
+    |         ^^
+  = help: write the value in base64, in quotes
+
+error[KL1102]: `metadata.creationTimestamp` of ConfigMap `created` must be an RFC 3339 time string, not an integer
+   --> correctness/KL1102.yaml:140:22
+    |
+140 |   creationTimestamp: 2024
+    |                      ^^^^
+  = help: write the time in quotes, such as `"2024-01-31T12:00:00Z"`
+
+error[KL1102]: `data[port]` of ConfigMap `json-tag` must be a string, not an integer
+   --> correctness/KL1102.yaml:147:21
+    |
+147 | data: {"port":!!int 8083}
+    |                     ^^^^
+  = help: quote the value: `"8083"`
 
 error[KL1102]: `spec.containers[0].livenessProbe.httpGet.port` of Pod `probe` must be an integer or a string, not a boolean
-   --> correctness/KL1102.yaml:106:34
+   --> correctness/KL1102.yaml:159:34
     |
-106 |         httpGet: {path: /, port: false}
+159 |         httpGet: {path: /, port: false}
     |                                  ^^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.ports[0].port` of Service `svc` must be an integer, not a string
-   --> correctness/KL1102.yaml:116:22
+   --> correctness/KL1102.yaml:169:22
     |
-116 |       ports: [{port: "80"}]
+169 |       ports: [{port: "80"}]
     |                      ^^^^
   = help: remove the quotes: `80`
 
 error[KL1102]: `spec.metrics[0].resource.target.averageValue` of HorizontalPodAutoscaler `hpa` must be a string or a number, not a boolean
-   --> correctness/KL1102.yaml:130:52
+   --> correctness/KL1102.yaml:183:52
     |
-130 |         target: {type: AverageValue, averageValue: true}
+183 |         target: {type: AverageValue, averageValue: true}
     |                                                    ^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.replicas` of Deployment `huge` must be an integer, not a number too large for it
-   --> correctness/KL1102.yaml:138:13
+   --> correctness/KL1102.yaml:191:13
     |
-138 |   replicas: 9223372036854775808
+191 |   replicas: 9223372036854775808
     |             ^^^^^^^^^^^^^^^^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.containers[0].command` of Pod `comma` must be a list, not a string
-   --> correctness/KL1102.yaml:156:58
+   --> correctness/KL1102.yaml:209:58
     |
-156 |   containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
+209 |   containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
     |                                                          ^^^^^^^^^^^^^^^^^^
   = help: write it as a list: `["run --a=1, --b=2"]`
 
 error[KL1102]: `spec.containers[0].args` of Pod `number-args` must be a list, not an integer
-   --> correctness/KL1102.yaml:164:55
+   --> correctness/KL1102.yaml:217:55
     |
-164 |   containers: [{name: web, image: "nginx:1.27", args: 8080}]
+217 |   containers: [{name: web, image: "nginx:1.27", args: 8080}]
     |                                                       ^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.containers[0].resources.limits[memory]` of Pod `quantity` must be a string or a number, not a mapping
-   --> correctness/KL1102.yaml:176:26
+   --> correctness/KL1102.yaml:229:26
     |
-176 |         limits: {memory: {value: 1Gi}}
+229 |         limits: {memory: {value: 1Gi}}
     |                          ^^^^^^^^^^^^
   = help: write a value of that type
 
-15 finding(s) in 21 object(s)
+28 finding(s) in 27 object(s)

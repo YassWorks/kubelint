@@ -1,9 +1,10 @@
 //! KL1009 `non-string-env-value`.
 
-use kubelint_diagnostics::{Applicability, Edit, Fix, Severity};
+use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_k8s::{Container, Object, PodSpec};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
+use super::quote_fix;
 use crate::rules::container_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -52,44 +53,11 @@ impl Rule for NonStringEnvValue {
             );
             let help = format!("quote the value: `value: \"{}\"`", scalar.value);
             let mut diagnostic = cx.diagnostic(value.range, message).with_help(help);
-            let text = cx.file().text();
-            if text[value.range] == scalar.value && !has_tag(&text[..value.range.start().into()]) {
-                diagnostic = diagnostic.with_fix(Fix {
-                    applicability: Applicability::Safe,
-                    edits: vec![Edit {
-                        range: value.range,
-                        replacement: format!("\"{}\"", scalar.value),
-                    }],
-                });
+            if let Some(fix) = quote_fix(cx.file().text(), value) {
+                diagnostic = diagnostic.with_fix(fix);
             }
             cx.report(diagnostic);
         }
-    }
-}
-
-/// Whether the scalar that starts right after `before` has an explicit tag, such as
-/// `!!int` or `!<tag:yaml.org,2002:int>`. The scalar's range leaves the tag and the
-/// anchor out, and quoting a tagged value does not make it a string: kubectl rejects
-/// `!!int "12"`. In flow style a tag can follow the `:` of its key with no space.
-fn has_tag(before: &str) -> bool {
-    let mut rest = before.trim_end();
-    loop {
-        if rest.ends_with('>') {
-            return true;
-        }
-        let start = rest
-            .char_indices()
-            .rev()
-            .find(|&(_, c)| c.is_whitespace() || matches!(c, ':' | ',' | '[' | '{'))
-            .map_or(0, |(index, c)| index + c.len_utf8());
-        let token = &rest[start..];
-        if token.starts_with('!') {
-            return true;
-        }
-        if !token.starts_with('&') {
-            return false;
-        }
-        rest = rest[..start].trim_end();
     }
 }
 
