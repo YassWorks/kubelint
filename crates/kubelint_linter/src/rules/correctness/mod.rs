@@ -39,9 +39,10 @@ pub use removed_api_version::RemovedApiVersion;
 pub use selector_mismatch::SelectorMismatch;
 pub use unknown_field::UnknownField;
 
+use kubelint_diagnostics::{Applicability, Edit, Fix};
 use kubelint_k8s::{BuiltinKind, GroupVersion, Object};
 use kubelint_source::TextRange;
-use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
+use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, ScalarStyle};
 
 /// What is wrong with one of the two type fields, `apiVersion` and `kind`.
 enum TypeField<'a> {
@@ -143,4 +144,47 @@ fn has_placeholder(value: &str) -> bool {
         || value.split('$').skip(1).any(|rest| {
             rest.starts_with(|c: char| matches!(c, '{' | '(' | '_') || c.is_ascii_alphabetic())
         })
+}
+
+/// The safe fix that quotes a plain scalar, which keeps the characters as written and
+/// makes them a string. `None` when the scalar is not plain, when its range does not
+/// cover exactly its text, or when it has an explicit tag.
+fn quote_fix(text: &str, node: &Node) -> Option<Fix> {
+    let scalar = node.as_scalar()?;
+    let quotable = scalar.style == ScalarStyle::Plain
+        && text[node.range] == scalar.value
+        && !has_tag(&text[..node.range.start().into()]);
+    quotable.then(|| Fix {
+        applicability: Applicability::Safe,
+        edits: vec![Edit {
+            range: node.range,
+            replacement: format!("\"{}\"", scalar.value),
+        }],
+    })
+}
+
+/// Whether the scalar that starts right after `before` has an explicit tag, such as
+/// `!!int` or `!<tag:yaml.org,2002:int>`. The scalar's range leaves the tag and the
+/// anchor out, and quoting a tagged value does not make it a string: kubectl rejects
+/// `!!int "12"`. In flow style a tag can follow the `:` of its key with no space.
+fn has_tag(before: &str) -> bool {
+    let mut rest = before.trim_end();
+    loop {
+        if rest.ends_with('>') {
+            return true;
+        }
+        let start = rest
+            .char_indices()
+            .rev()
+            .find(|&(_, c)| c.is_whitespace() || matches!(c, ':' | ',' | '[' | '{'))
+            .map_or(0, |(index, c)| index + c.len_utf8());
+        let token = &rest[start..];
+        if token.starts_with('!') {
+            return true;
+        }
+        if !token.starts_with('&') {
+            return false;
+        }
+        rest = rest[..start].trim_end();
+    }
 }
