@@ -19,6 +19,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Reliability,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "An image uses `:latest` or no tag at all (digests are fine).",
     explanation: include_str!("unpinned_image_tag.md"),
 };

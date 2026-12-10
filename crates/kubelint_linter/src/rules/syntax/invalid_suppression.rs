@@ -21,6 +21,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Syntax,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "A suppression names a rule that does not exist or cannot be suppressed.",
     explanation: include_str!("invalid_suppression.md"),
 };

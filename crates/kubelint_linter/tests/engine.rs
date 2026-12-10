@@ -12,6 +12,7 @@ static KIND_REPORTER: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "test rule",
     explanation: "test rule",
 };
@@ -38,6 +39,7 @@ static COUNT_REPORTER: RuleMeta = RuleMeta {
     category: Category::Syntax,
     default_severity: Severity::Info,
     default_enabled: false,
+    fix: None,
     summary: "test rule",
     explanation: "test rule",
 };
@@ -67,6 +69,7 @@ static DATA_FIXER: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: Some(Applicability::Safe),
     summary: "test rule",
     explanation: "test rule",
 };

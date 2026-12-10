@@ -1,6 +1,6 @@
 //! The [`Rule`] trait and the metadata every rule carries.
 
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Severity};
 
 use crate::{ObjectContext, RunContext};
 
@@ -42,6 +42,8 @@ pub struct RuleMeta {
     pub default_severity: Severity,
     /// Whether the rule runs without being selected explicitly.
     pub default_enabled: bool,
+    /// The applicability of the fixes the rule offers, `None` when it offers none.
+    pub fix: Option<Applicability>,
     /// One line, shown by `kubelint rules`.
     pub summary: &'static str,
     /// Markdown: why it matters, examples, how to fix it. Built-in rules keep it in
@@ -58,8 +60,12 @@ impl RuleMeta {
         } else {
             "Disabled by default, select it by code or name to run it"
         };
+        let fix = match self.fix {
+            Some(applicability) => format!(" Fix: `{}`.", applicability.as_str()),
+            None => String::new(),
+        };
         format!(
-            "# {} `{}`\n\n{}\n\nCategory: `{}`. Severity: `{}`. {enabled}.\n\n{}\n",
+            "# {} `{}`\n\n{}\n\nCategory: `{}`. Severity: `{}`. {enabled}.{fix}\n\n{}\n",
             self.code,
             self.name,
             self.summary,

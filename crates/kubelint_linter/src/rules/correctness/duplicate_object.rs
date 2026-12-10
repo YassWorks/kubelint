@@ -27,6 +27,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "The same object is defined more than once in one file.",
     explanation: include_str!("duplicate_object.md"),
 };

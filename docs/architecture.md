@@ -280,6 +280,7 @@ pub struct RuleMeta {
     pub category: Category,          // Syntax | Correctness | Security | Reliability
     pub default_severity: Severity,
     pub default_enabled: bool,
+    pub fix: Option<Applicability>,  // Safe | Unsafe, None when it offers no fix
     pub summary: &'static str,       // one line, shown in `kubelint rules`
     pub explanation: &'static str,   // markdown from <rule_name>.md: why, examples, fix
 }

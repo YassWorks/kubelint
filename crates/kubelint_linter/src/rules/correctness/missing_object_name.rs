@@ -22,6 +22,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "Object has no `metadata.name`.",
     explanation: include_str!("missing_object_name.md"),
 };

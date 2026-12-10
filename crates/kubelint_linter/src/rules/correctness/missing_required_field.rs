@@ -22,6 +22,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A field the Kubernetes API server requires is absent.",
     explanation: include_str!("missing_required_field.md"),
 };

@@ -1,7 +1,10 @@
 use std::collections::HashSet;
 
+use kubelint_source::SourceFile;
+
 use super::ALL;
-use crate::testing::check_fixture;
+use crate::testing::{check_fixture, fixture_path, read};
+use crate::{EnabledRule, Linter};
 
 #[test]
 fn fixtures() {
@@ -41,4 +44,27 @@ fn codes_and_names_are_unique_and_well_formed() {
 fn registry_is_in_code_order() {
     let codes: Vec<_> = ALL.iter().map(|r| r.meta().code).collect();
     assert!(codes.is_sorted(), "{codes:?}");
+}
+
+#[test]
+fn every_rule_declares_the_fixes_its_fixture_offers() {
+    for &rule in ALL {
+        let meta = rule.meta();
+        let file = SourceFile::new("fixture.yaml", read(&fixture_path(meta)));
+        let result = Linter::new(vec![EnabledRule::new(rule)]).lint(&[file]);
+        let offered: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter_map(|diagnostic| Some(diagnostic.fix.as_ref()?.applicability))
+            .collect();
+        let declared = match meta.fix {
+            None => offered.is_empty(),
+            Some(fix) => !offered.is_empty() && offered.iter().all(|&offer| offer == fix),
+        };
+        assert!(
+            declared,
+            "{} declares {:?} but its fixture offers {offered:?}",
+            meta.code, meta.fix
+        );
+    }
 }

@@ -34,6 +34,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "An object name or namespace that Kubernetes would reject.",
     explanation: include_str!("invalid_object_name.md"),
 };

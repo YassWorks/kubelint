@@ -21,6 +21,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "The same env var name is set twice in one container.",
     explanation: include_str!("duplicate_env_name.md"),
 };

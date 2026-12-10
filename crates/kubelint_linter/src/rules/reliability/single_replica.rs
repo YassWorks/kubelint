@@ -17,6 +17,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Reliability,
     default_severity: Severity::Info,
     default_enabled: false,
+    fix: None,
     summary: "A Deployment or StatefulSet sets `replicas: 1`.",
     explanation: include_str!("single_replica.md"),
 };

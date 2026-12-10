@@ -19,6 +19,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: false,
+    fix: None,
     summary: "A container does not set `readOnlyRootFilesystem: true`.",
     explanation: include_str!("writable_root_filesystem.md"),
 };

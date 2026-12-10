@@ -18,6 +18,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A value outside the allowed set of its field.",
     explanation: include_str!("invalid_enum_value.md"),
 };

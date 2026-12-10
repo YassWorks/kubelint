@@ -17,6 +17,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "An `apiVersion` or kind that Kubernetes deprecated.",
     explanation: include_str!("deprecated_api_version.md"),
 };

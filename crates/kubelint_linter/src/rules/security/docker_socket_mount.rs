@@ -15,6 +15,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A volume mounts the container runtime socket of the node.",
     explanation: include_str!("docker_socket_mount.md"),
 };

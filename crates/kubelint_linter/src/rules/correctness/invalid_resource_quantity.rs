@@ -23,6 +23,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A resource quantity that Kubernetes cannot parse.",
     explanation: include_str!("invalid_resource_quantity.md"),
 };

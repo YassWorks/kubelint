@@ -21,6 +21,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Reliability,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "A container has no `resources.limits.memory`.",
     explanation: include_str!("missing_memory_limit.md"),
 };

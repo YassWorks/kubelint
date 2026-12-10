@@ -226,8 +226,8 @@ is usually what a CI gate wants.
 ## `kubelint rules` and `kubelint rule`
 
 `kubelint rules` prints a table with one rule per line, in code order: `CODE`, `NAME`,
-`CATEGORY`, `DEFAULT` (`on` or `off`), `SEVERITY` and `SUMMARY`. The table is for people
-and its layout may change.
+`CATEGORY`, `DEFAULT` (`on` or `off`), `SEVERITY`, `FIX` (`safe`, `unsafe` or `none`)
+and `SUMMARY`. The table is for people and its layout may change.
 
 `kubelint rules --format json` prints a JSON array in code order. New fields may be
 added; renaming or removing one is a breaking change.
@@ -239,15 +239,24 @@ added; renaming or removing one is a breaking change.
 | `category` | string | `"syntax"` |
 | `default_enabled` | boolean | `true` |
 | `default_severity` | string | `"error"` |
+| `fix` | string or null: `"safe"` or `"unsafe"` when the rule offers fixes | `null` |
 | `summary` | string | `"The file is not valid YAML or is over a limit kubectl enforces."` |
 
 `kubelint rule <CODE|NAME>` prints the rule's documentation as Markdown: a heading with
-the code and name, the summary, a line with the category, severity and default state,
-then the explanation. An unknown code or name is an error, exit code 2.
+the code and name, the summary, a line with the category, severity and default state
+(and `Fix: safe` or `Fix: unsafe` when the rule offers fixes), then the explanation. An
+unknown code or name is an error, exit code 2.
+
+**Why `fix` names the applicability:** `--fix` applies safe fixes only, so a user
+choosing rules needs to know which fixes it applies, not only that a rule has some.
 
 **Rejected:**
 
 - A top-level object with a `version` field for `kubelint rules --format json`. Nothing
   needs it yet.
+- A boolean `fixable` field. It cannot say whether `--fix` applies the fix without
+  `--unsafe-fixes`.
+- An empty `FIX` cell for a rule without fixes. Splitting a row on whitespace would then
+  shift the summary into the wrong column.
 - Plain text for `kubelint rule`. Markdown reads fine in a terminal and is the same text
   the SARIF output carries.

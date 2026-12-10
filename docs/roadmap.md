@@ -62,7 +62,7 @@ first).
   merge key refers to, and the engine removes the fix of a diagnostic that edits one
 - [x] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
   case and sends the fixed text to the server, which must accept the rule's field
-- [ ] First safe fix, with an end to end case whose fixed text the server accepts: quote
+- [x] First safe fix, with an end to end case whose fixed text the server accepts: quote
   a KL1009 env value. `RuleMeta::fix` comes with it, on every rule, shown by
   `kubelint rules` and the rule pages
 - [ ] Second safe fix, with an end to end case whose fixed text the server accepts:
@@ -174,7 +174,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (KL1007, KL1009, KL1010).
 - Because explicit tags are ignored, `!!str 12` as an env value gets KL1009 although
   kubectl sends a string, and `!!int "12"` or `!!bool "yes"` gets nothing although
-  kubectl rejects it.
+  kubectl rejects it. KL1009 offers no fix for a tagged value, since quoting keeps the
+  tag, and its help line still says to quote it.
 - A tab right after a block `-`, or after the `:` of a `? key` line, is accepted although
   kubectl refuses the file ("found character that cannot start any token").
 - Each double-quoted scalar with a `\'` escape makes the builder parse the file again,
