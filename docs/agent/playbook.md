@@ -492,6 +492,17 @@ Traps earlier runs fell into. Add new ones as you find them.
   commit, build it in `git worktree add --detach <scratch dir> <commit>` with its own
   `CARGO_TARGET_DIR`, then time every binary in one call, back to back. The clone has
   no release tags: find a release commit with `git log --grep "chore(release): vX.Y.Z"`.
+- A hosted runner image can lose a tool overnight: on 2026-12-10 `windows-latest` had
+  no `unzip` in Git Bash, so `action (windows-latest)` failed on a PR that did not touch
+  the Action. When a job fails in a step the diff does not touch, compare with the same
+  job on the last green `main` run, fix the cause in its own PR first, then rebase the
+  blocked one. Prefer tools that ship with the OS (`powershell.exe` on Windows).
+- A fix that writes text must hold for every field it can reach, not only the one in
+  its fixture. Quoting looked safe for every string field KL1102 reports until the
+  self-review tried Secret `data` (the server decodes quoted digits as base64 and stores
+  other bytes) and `creationTimestamp` (a time). Before marking a fix `Safe`, list the
+  kinds of fields its rule reports and run the fixed text for one of each against the
+  server.
 
 ## Keeping this playbook healthy
 
