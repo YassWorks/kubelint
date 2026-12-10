@@ -42,7 +42,8 @@ grep -E " \*?$name\.$ext\$" "$sums" > expected
 if command -v sha256sum > /dev/null; then sha256sum -c expected; else shasum -a 256 -c expected; fi
 
 if [ "$ext" = zip ]; then
-  unzip -q -o -j "$name.$ext" -d "$name"
+  powershell.exe -NoProfile -NonInteractive -Command \
+    "Expand-Archive -Force -LiteralPath '$name.$ext' -DestinationPath '$name'"
 else
   tar -xzf "$name.$ext"
 fi
