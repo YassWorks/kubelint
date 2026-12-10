@@ -15,6 +15,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "An env var that looks like a secret has its value written in the manifest.",
     explanation: include_str!("secret_in_env_literal.md"),
 };

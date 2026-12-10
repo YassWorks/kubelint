@@ -280,6 +280,7 @@ pub struct RuleMeta {
     pub category: Category,          // Syntax | Correctness | Security | Reliability
     pub default_severity: Severity,
     pub default_enabled: bool,
+    pub fix: Option<Applicability>,  // Safe | Unsafe, None when it offers no fix
     pub summary: &'static str,       // one line, shown in `kubelint rules`
     pub explanation: &'static str,   // markdown from <rule_name>.md: why, examples, fix
 }
@@ -353,7 +354,7 @@ the user's files rather than in kubelint.
 
 A rule offers a fix by attaching a `Fix` to its diagnostic: edits by byte range on the
 original text (never a rewrite of the tree, so comments and formatting survive) and an
-`Applicability`. `RuleMeta` gains `fix: Option<Applicability>`, the applicability of
+`Applicability`. `RuleMeta` carries `fix: Option<Applicability>`, the applicability of
 the fixes the rule offers (`None` when it offers none), so `kubelint rules` and the
 rule's page can say so. The user contract of `--fix` goes into `docs/user/autofix.md`
 with the CLI item.

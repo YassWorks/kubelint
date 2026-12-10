@@ -27,6 +27,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A label key or value that breaks Kubernetes' label syntax.",
     explanation: include_str!("invalid_label.md"),
 };

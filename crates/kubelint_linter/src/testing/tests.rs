@@ -14,6 +14,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: false,
+    fix: None,
     summary: "test rule",
     explanation: "test rule",
 };

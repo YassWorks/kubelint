@@ -8,6 +8,7 @@ error[KL1009]: container `web` sets env var `PORT` to a value that YAML reads as
 19 |           value: 8080
    |                  ^^^^
   = help: quote the value: `value: "8080"`
+  = safe fix at 19:18: replace "8080" with "\"8080\""
 
 error[KL1009]: container `web` sets env var `VERSION` to a value that YAML reads as a number, not a string
   --> correctness/KL1009.yaml:21:18
@@ -15,6 +16,7 @@ error[KL1009]: container `web` sets env var `VERSION` to a value that YAML reads
 21 |           value: 1.10
    |                  ^^^^
   = help: quote the value: `value: "1.10"`
+  = safe fix at 21:18: replace "1.10" with "\"1.10\""
 
 error[KL1009]: container `web` sets env var `DEBUG` to a value that YAML reads as a boolean, not a string
   --> correctness/KL1009.yaml:23:18
@@ -22,6 +24,7 @@ error[KL1009]: container `web` sets env var `DEBUG` to a value that YAML reads a
 23 |           value: yes
    |                  ^^^
   = help: quote the value: `value: "yes"`
+  = safe fix at 23:18: replace "yes" with "\"yes\""
 
 error[KL1009]: container `web` sets env var `MODE` to a value that YAML reads as a number, not a string
   --> correctness/KL1009.yaml:25:18
@@ -29,6 +32,7 @@ error[KL1009]: container `web` sets env var `MODE` to a value that YAML reads as
 25 |           value: 0755
    |                  ^^^^
   = help: quote the value: `value: "0755"`
+  = safe fix at 25:18: replace "0755" with "\"0755\""
 
 error[KL1009]: container `setup` sets env var `ENABLED` to a value that YAML reads as a boolean, not a string
   --> correctness/KL1009.yaml:30:34
@@ -36,6 +40,7 @@ error[KL1009]: container `setup` sets env var `ENABLED` to a value that YAML rea
 30 |         - {name: ENABLED, value: true}
    |                                  ^^^^
   = help: quote the value: `value: "true"`
+  = safe fix at 30:34: replace "true" with "\"true\""
 
 error[KL1009]: container `setup` sets an env var to a value that YAML reads as a boolean, not a string
   --> correctness/KL1009.yaml:31:18
@@ -43,6 +48,7 @@ error[KL1009]: container `setup` sets an env var to a value that YAML reads as a
 31 |         - value: off
    |                  ^^^
   = help: quote the value: `value: "off"`
+  = safe fix at 31:18: replace "off" with "\"off\""
 
 error[KL1009]: container `report` sets env var `LIMIT` to a value that YAML reads as a number, not a string
   --> correctness/KL1009.yaml:50:22
@@ -50,6 +56,7 @@ error[KL1009]: container `report` sets env var `LIMIT` to a value that YAML read
 50 |               value: 1e3
    |                      ^^^
   = help: quote the value: `value: "1e3"`
+  = safe fix at 50:22: replace "1e3" with "\"1e3\""
 
 error[KL1009]: container sets env var `RETRIES` to a value that YAML reads as a number, not a string
    --> correctness/KL1009.yaml:110:14
@@ -57,5 +64,77 @@ error[KL1009]: container sets env var `RETRIES` to a value that YAML reads as a 
 110 |       value: 3
     |              ^
   = help: quote the value: `value: "3"`
+  = safe fix at 110:14: replace "3" with "\"3\""
 
-8 finding(s) in 6 object(s)
+error[KL1009]: container `app` sets env var `ALONE` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:123:21
+    |
+123 |       value: &alone 1
+    |                     ^
+  = help: quote the value: `value: "1"`
+  = safe fix at 123:21: replace "1" with "\"1\""
+
+error[KL1009]: container `app` sets env var `TAGGED` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:138:20
+    |
+138 |       value: !!int 12
+    |                    ^^
+  = help: quote the value: `value: "12"`
+
+error[KL1009]: container `app` sets env var `FLOW` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:139:39
+    |
+139 |     - {name: FLOW, value: &flow !!int 13}
+    |                                       ^^
+  = help: quote the value: `value: "13"`
+
+error[KL1009]: container `app` sets env var `PORT` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:141:20
+    |
+141 |       value: &port 8080
+    |                    ^^^^
+  = help: quote the value: `value: "8080"`
+
+error[KL1009]: container `app` sets env var `COPY` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:141:20
+    |
+141 |       value: &port 8080
+    |                    ^^^^
+  = help: quote the value: `value: "8080"`
+
+error[KL1009]: container `app` sets env var `JSON` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:144:36
+    |
+144 |     - {"name":"JSON","value":!!int 14}
+    |                                    ^^
+  = help: quote the value: `value: "14"`
+
+error[KL1009]: container `app` sets env var `BOTH` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:146:26
+    |
+146 |       value: !!int &both 15
+    |                          ^^
+  = help: quote the value: `value: "15"`
+
+error[KL1009]: container `app` sets env var `BASE` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:147:33
+    |
+147 |     - &base {name: BASE, value: 16}
+    |                                 ^^
+  = help: quote the value: `value: "16"`
+
+error[KL1009]: container `app` sets env var `MERGED` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:147:33
+    |
+147 |     - &base {name: BASE, value: 16}
+    |                                 ^^
+  = help: quote the value: `value: "16"`
+
+error[KL1009]: container `app` sets env var `COMMENT` to a value that YAML reads as a number, not a string
+   --> correctness/KL1009.yaml:151:23
+    |
+151 |       value: &comment # the port
+    |                       ^^^^^^^^^^
+  = help: quote the value: `value: "17"`
+
+18 finding(s) in 8 object(s)

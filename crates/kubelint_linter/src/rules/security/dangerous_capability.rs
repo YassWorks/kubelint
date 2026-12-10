@@ -18,6 +18,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "A container adds a Linux capability that weakens its isolation.",
     explanation: include_str!("dangerous_capability.md"),
 };

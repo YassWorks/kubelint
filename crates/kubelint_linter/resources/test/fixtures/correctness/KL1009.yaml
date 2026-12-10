@@ -108,3 +108,45 @@ spec:
     env:
     - name: RETRIES
       value: 3
+---
+# Reported: an anchored value that no alias reuses, fixed after its anchor.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: anchored
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    env:
+    - name: ALONE
+      value: &alone 1
+---
+# Reported with no fix: a value with an explicit tag, which quoting leaves a number,
+# an anchored value that an alias or a merge key reuses, where a fix would change
+# both, and a value after a comment, whose range starts at the comment.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tagged
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    env:
+    - name: TAGGED
+      value: !!int 12
+    - {name: FLOW, value: &flow !!int 13}
+    - name: PORT
+      value: &port 8080
+    - name: COPY
+      value: *port
+    - {"name":"JSON","value":!!int 14}
+    - name: BOTH
+      value: !!int &both 15
+    - &base {name: BASE, value: 16}
+    - <<: *base
+      name: MERGED
+    - name: COMMENT
+      value: &comment # the port
+        17

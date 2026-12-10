@@ -20,6 +20,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Syntax,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "The same key appears twice in one mapping.",
     explanation: include_str!("duplicate_key.md"),
 };

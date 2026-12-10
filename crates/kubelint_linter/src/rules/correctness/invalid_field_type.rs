@@ -31,6 +31,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A value of the wrong type for its field.",
     explanation: include_str!("invalid_field_type.md"),
 };

@@ -19,6 +19,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A field that does not exist in the Kubernetes API schema.",
     explanation: include_str!("unknown_field.md"),
 };

@@ -17,6 +17,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: false,
+    fix: None,
     summary: "A pod or container does not require a non-root user.",
     explanation: include_str!("run_as_root.md"),
 };

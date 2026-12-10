@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 
+use kubelint_diagnostics::Applicability;
 use kubelint_linter::{RuleMeta, rules};
 
 #[derive(Debug, Clone, Copy, clap::ValueEnum)]
@@ -20,6 +21,10 @@ fn on_off(meta: &RuleMeta) -> &'static str {
     if meta.default_enabled { "on" } else { "off" }
 }
 
+fn fix(meta: &RuleMeta) -> &'static str {
+    meta.fix.map_or("none", Applicability::as_str)
+}
+
 /// Every rule, in code order.
 pub fn list(format: RulesFormat) -> String {
     match format {
@@ -29,8 +34,10 @@ pub fn list(format: RulesFormat) -> String {
 }
 
 fn table() -> String {
-    let header = ["CODE", "NAME", "CATEGORY", "DEFAULT", "SEVERITY", "SUMMARY"];
-    let rows: Vec<[&str; 6]> = metas()
+    let header = [
+        "CODE", "NAME", "CATEGORY", "DEFAULT", "SEVERITY", "FIX", "SUMMARY",
+    ];
+    let rows: Vec<[&str; 7]> = metas()
         .map(|meta| {
             [
                 meta.code,
@@ -38,6 +45,7 @@ fn table() -> String {
                 meta.category.as_str(),
                 on_off(meta),
                 meta.default_severity.as_str(),
+                fix(meta),
                 meta.summary,
             ]
         })
@@ -69,6 +77,7 @@ fn json() -> String {
                 "category": meta.category.as_str(),
                 "default_enabled": meta.default_enabled,
                 "default_severity": meta.default_severity.as_str(),
+                "fix": meta.fix.map(Applicability::as_str),
                 "summary": meta.summary,
             })
         })

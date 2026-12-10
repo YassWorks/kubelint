@@ -15,6 +15,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A container runs in privileged mode.",
     explanation: include_str!("privileged_container.md"),
 };

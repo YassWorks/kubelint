@@ -18,6 +18,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "An `apiVersion` that Kubernetes no longer serves.",
     explanation: include_str!("removed_api_version.md"),
 };

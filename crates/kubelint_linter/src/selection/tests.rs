@@ -22,6 +22,7 @@ macro_rules! fake {
             category: Category::$category,
             default_severity: Severity::$severity,
             default_enabled: $on,
+            fix: None,
             summary: "",
             explanation: "",
         })

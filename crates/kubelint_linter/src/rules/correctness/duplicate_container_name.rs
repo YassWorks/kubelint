@@ -20,6 +20,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "Two containers in one pod share a name.",
     explanation: include_str!("duplicate_container_name.md"),
 };

@@ -19,6 +19,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Syntax,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "The file is not valid YAML or is over a limit kubectl enforces.",
     explanation: include_str!("invalid_yaml.md"),
 };

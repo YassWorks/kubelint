@@ -284,20 +284,45 @@ fn rules_lists_every_rule() {
         "{out}"
     );
     // Columns are padded to the longest cell, so compare words, not spacing.
-    let row = [
-        "KL1001",
-        "missing-api-version",
-        "correctness",
-        "on",
-        "error",
-    ];
-    assert!(
-        out.lines()
-            .any(|line| line.split_whitespace().take(row.len()).eq(row)),
-        "{out}"
-    );
+    for row in [
+        [
+            "KL1001",
+            "missing-api-version",
+            "correctness",
+            "on",
+            "error",
+            "none",
+        ],
+        [
+            "KL1009",
+            "non-string-env-value",
+            "correctness",
+            "on",
+            "error",
+            "safe",
+        ],
+    ] {
+        assert!(
+            out.lines()
+                .any(|line| line.split_whitespace().take(row.len()).eq(row)),
+            "{out}"
+        );
+    }
     let json = run(&["rules", "--format", "json"], None);
     assert!(json.contains("\"name\": \"missing-kind\""), "{json}");
+    assert!(json.contains("\"fix\": \"safe\""), "{json}");
+    assert!(json.contains("\"fix\": null"), "{json}");
+}
+
+#[test]
+fn rule_says_whether_the_rule_has_a_fix() {
+    let with_fix = run(&["rule", "KL1009"], None);
+    assert!(
+        with_fix.contains("Enabled by default. Fix: `safe`.\n"),
+        "{with_fix}"
+    );
+    let without = run(&["rule", "KL1002"], None);
+    assert!(!without.contains("Fix:"), "{without}");
 }
 
 #[test]

@@ -20,6 +20,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Reliability,
     default_severity: Severity::Info,
     default_enabled: false,
+    fix: None,
     summary: "A long-running workload container has no `readinessProbe`.",
     explanation: include_str!("missing_readiness_probe.md"),
 };

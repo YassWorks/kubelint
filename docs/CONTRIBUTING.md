@@ -72,10 +72,11 @@ small example to copy.
    judge needs a `# e2e-skip: <reason>` line in its comment.
 3. **Write the rule** in `crates/kubelint_linter/src/rules/<category>/<rule_name>.rs`
    (the name in snake case): a unit struct implementing `Rule`, with a `static META:
-   RuleMeta` (code, name, category, default severity, default enabled, summary,
-   explanation). The explanation is Markdown in `<rule_name>.md` next to the rule
-   (what it does, why it matters, an example and its fix), loaded with
-   `explanation: include_str!("<rule_name>.md")`. `check_object` gets an
+   RuleMeta` (code, name, category, default severity, default enabled, fix, summary,
+   explanation; `fix` is `None` unless the rule attaches a `Fix` to its findings,
+   and a test checks it against the fixture). The explanation is Markdown in
+   `<rule_name>.md` next to the rule (what it does, why it matters, an example and its
+   fix), loaded with `explanation: include_str!("<rule_name>.md")`. `check_object` gets an
    `ObjectContext`: read the object with `cx.object()`, build a finding with
    `cx.diagnostic(range, message)` plus `.with_help(...)`, and hand it to
    `cx.report(...)`. The context fills in the code and the configured severity. Use the

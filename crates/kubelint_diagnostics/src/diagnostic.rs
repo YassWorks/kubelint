@@ -70,6 +70,22 @@ pub enum Applicability {
     Unsafe,
 }
 
+impl Applicability {
+    /// The lowercase name shown by `kubelint rules` and the rule pages.
+    ///
+    /// ```
+    /// use kubelint_diagnostics::Applicability;
+    ///
+    /// assert_eq!(Applicability::Unsafe.as_str(), "unsafe");
+    /// ```
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Applicability::Safe => "safe",
+            Applicability::Unsafe => "unsafe",
+        }
+    }
+}
+
 /// A set of edits that resolves a diagnostic. All edits apply to the file of the
 /// diagnostic's primary label.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -15,6 +15,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: None,
     summary: "A volume mounts a directory or file of the node.",
     explanation: include_str!("host_path_volume.md"),
 };

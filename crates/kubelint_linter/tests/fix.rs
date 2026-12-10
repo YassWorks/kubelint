@@ -48,6 +48,7 @@ macro_rules! data_rule {
                 category: Category::Correctness,
                 default_severity: Severity::Warning,
                 default_enabled: true,
+                fix: Some(Applicability::$applicability),
                 summary: "test rule",
                 explanation: "test rule",
             },
@@ -184,4 +185,25 @@ fn a_fix_that_breaks_the_yaml_is_an_error() {
         error.to_string(),
         "the fixes of KL9005 broke the YAML, which is a bug in kubelint: please report it"
     );
+}
+
+#[test]
+fn kl1009_quotes_values_and_keeps_line_endings_and_comments() {
+    let rule = *kubelint_linter::rules::ALL
+        .iter()
+        .find(|rule| rule.meta().code == "KL1009")
+        .expect("KL1009 is built in");
+    let file = SourceFile::new(
+        "env.crlf.yaml",
+        include_str!("../resources/test/fix/KL1009.crlf.yaml"),
+    );
+    let fixed = Linter::new(vec![EnabledRule::new(rule)])
+        .fix(&file, Applicability::Safe)
+        .expect("quoting converges");
+    assert_eq!(
+        fixed.text,
+        include_str!("../resources/test/fix/KL1009.fixed.crlf.yaml")
+    );
+    assert_eq!(fixed.fixed.len(), 3);
+    assert!(fixed.remaining.is_empty(), "{:?}", fixed.remaining);
 }

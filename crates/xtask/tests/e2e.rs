@@ -365,6 +365,7 @@ static QUOTE_DATA: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Warning,
     default_enabled: true,
+    fix: Some(Applicability::Unsafe),
     summary: "test rule",
     explanation: "test rule",
 };

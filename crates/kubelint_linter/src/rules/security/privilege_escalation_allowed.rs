@@ -22,6 +22,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: false,
+    fix: None,
     summary: "A container does not set `allowPrivilegeEscalation: false`.",
     explanation: include_str!("privilege_escalation_allowed.md"),
 };

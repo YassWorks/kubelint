@@ -16,7 +16,7 @@ use std::path::PathBuf;
 
 use kubelint_diagnostics::{Diagnostic, Label};
 use kubelint_schema::KubernetesVersion;
-use kubelint_source::{SourceFile, TextRange};
+use kubelint_source::{SourceFile, TextRange, TextSize};
 
 use crate::{EnabledRule, LintResult, Linter, Rule, RuleMeta};
 
@@ -89,6 +89,7 @@ fn render(out: &mut String, file: &SourceFile, result: &LintResult) -> fmt::Resu
 /// 2 | kind: Pod
 ///   |       ^^^ label message
 ///   = help: help text
+///   = safe fix at 2:7: replace "Pod" with "\"Pod\""
 /// ```
 fn render_diagnostic(out: &mut String, file: &SourceFile, diagnostic: &Diagnostic) -> fmt::Result {
     writeln!(
@@ -105,6 +106,18 @@ fn render_diagnostic(out: &mut String, file: &SourceFile, diagnostic: &Diagnosti
     if let Some(help) = &diagnostic.help {
         writeln!(out, "  = help: {help}")?;
     }
+    if let Some(fix) = &diagnostic.fix {
+        for edit in &fix.edits {
+            let (line, col) = line_col(file, edit.range.start());
+            writeln!(
+                out,
+                "  = {} fix at {line}:{col}: replace {:?} with {:?}",
+                fix.applicability.as_str(),
+                &file.text()[edit.range],
+                edit.replacement
+            )?;
+        }
+    }
     writeln!(out)
 }
 
@@ -112,31 +125,40 @@ fn render_diagnostic(out: &mut String, file: &SourceFile, diagnostic: &Diagnosti
 /// that spans lines is marked to the end of its first line.
 fn render_label(out: &mut String, file: &SourceFile, label: &Label, marker: char) -> fmt::Result {
     let text = file.text();
-    let index = file.line_index();
     let start = label.range.start();
-    let pos = index.line_col(text, start);
-    let line = index
-        .line_range(text, pos.line)
+    let (line_number, column) = line_col(file, start);
+    let line = file
+        .line_index()
+        .line_range(text, line_number)
         .unwrap_or_else(|| TextRange::empty(start));
-    let before = text[line.start().into()..start.into()].chars().count();
+    let before = column - 1;
     let end = label.range.end().min(line.end()).max(start);
     let width = text[start.into()..end.into()].chars().count().max(1);
-    let gutter = " ".repeat(pos.line.to_string().len());
+    let gutter = " ".repeat(line_number.to_string().len());
     writeln!(
         out,
-        "{gutter}--> {}:{}:{}",
-        file.path().display(),
-        pos.line,
-        before + 1
+        "{gutter}--> {}:{line_number}:{column}",
+        file.path().display()
     )?;
     writeln!(out, "{gutter} |")?;
-    writeln!(out, "{} | {}", pos.line, &text[line])?;
+    writeln!(out, "{line_number} | {}", &text[line])?;
     let marks = marker.to_string().repeat(width);
     write!(out, "{gutter} | {}{marks}", " ".repeat(before))?;
     match &label.message {
         Some(message) => writeln!(out, " {message}"),
         None => writeln!(out),
     }
+}
+
+/// The 1-based line and column of `offset`, the column in characters.
+fn line_col(file: &SourceFile, offset: TextSize) -> (u32, usize) {
+    let text = file.text();
+    let index = file.line_index();
+    let line = index.line_col(text, offset).line;
+    let start = index
+        .line_range(text, line)
+        .map_or(offset, TextRange::start);
+    (line, text[start.into()..offset.into()].chars().count() + 1)
 }
 
 mod tests;

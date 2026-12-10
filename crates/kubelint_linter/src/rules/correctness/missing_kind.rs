@@ -18,6 +18,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "Object has no `kind`.",
     explanation: include_str!("missing_kind.md"),
 };

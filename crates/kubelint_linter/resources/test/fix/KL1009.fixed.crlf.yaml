@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crlf
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    env:
+    - {name: "Ä", value: "on"}
+    - name: HEX
+      value: "0x1F" # kept
+    - name: FLOAT
+      value: "1.10"

@@ -23,6 +23,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
+    fix: None,
     summary: "A workload's selector does not match its pod template labels.",
     explanation: include_str!("selector_mismatch.md"),
 };
