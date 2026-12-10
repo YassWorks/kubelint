@@ -314,6 +314,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - `CONTRIBUTING.md` step 5 runs only the linter tests, and nothing ties the catalog in
   `docs/rules/README.md` to the registry.
 - `e2e-apiserver.sh` reports a network failure as an unknown version.
+- Three `self_update` snapshot tests failed once in a git worktree built with
+  `CARGO_TARGET_DIR` outside the checkout: the binary path was not replaced by `[EXE]`
+  (`crates/kubelint/tests/self_update.rs` replaces `exe.display()`). A rerun of the same
+  worktree passed, as do the main checkout and CI. The cause is unknown.
 
 ## Rule ideas
 
@@ -332,6 +336,11 @@ before building it.
 - An `apiVersion` that is newer than the selected Kubernetes version (it exists in a
   later version of the window). The schema validator skips it like a custom resource.
 - CronJob names longer than 52 characters.
+- A Secret `data`, ConfigMap `binaryData` or other `byte` field (such as `caBundle`)
+  whose value is not valid base64 (the server answers `illegal base64 data`), or is
+  valid base64 but looks like a plain value (`password: "1234"` is stored as the bytes
+  `d7 6d f8`), with a hint to use `stringData`. The embedded schema marks every `byte`
+  string as `Scalar::Bytes`.
 - The `baseline` Pod Security checks that no rule covers: `hostPort`, an `Unconfined`
   seccomp or AppArmor profile, unsafe sysctls, SELinux type and user options,
   `hostProcess`, and `procMount` (rejected by baseline on 1.34 only).
