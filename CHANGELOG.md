@@ -4,6 +4,20 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.27.0] - 2026-12-10
+
+### Features
+
+- quote a KL1102 scalar where a string belongs as a safe fix (#186)
+- keep the byte and date-time formats of string fields (#185)
+- quote a KL1009 env value as a safe fix (#183)
+- drop fixes that edit an aliased anchor (#180)
+- apply the fixes of a file's findings in passes (#179)
+
+### Other changes
+
+- check each fixed case against the API server (#181)
+
 ## [0.26.0] - 2026-12-09
 
 ### Features
