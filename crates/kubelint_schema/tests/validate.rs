@@ -52,6 +52,8 @@ fn describe(shape: &Shape) -> String {
         Shape::Scalar(Scalar::Integer) => "integer".to_owned(),
         Shape::Scalar(Scalar::Number) => "number".to_owned(),
         Shape::Scalar(Scalar::String) => "string".to_owned(),
+        Shape::Scalar(Scalar::Bytes) => "base64 string".to_owned(),
+        Shape::Scalar(Scalar::DateTime) => "date-time string".to_owned(),
         Shape::Array(_) => "list".to_owned(),
         Shape::Map(_) | Shape::Object(_) => "mapping".to_owned(),
         Shape::OneOf(branches) => branches

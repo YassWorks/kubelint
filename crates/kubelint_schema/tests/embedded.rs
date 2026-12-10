@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use kubelint_k8s::{GroupVersion, GroupVersionKind};
-use kubelint_schema::{KubernetesVersion, Schema, VERSIONS};
+use kubelint_schema::{KubernetesVersion, Scalar, Schema, Shape, VERSIONS};
 
 fn has_kind(version: &str, api_version: &str, kind: &str) -> bool {
     let version = KubernetesVersion::parse(version).expect("tests use supported versions");
@@ -99,5 +99,37 @@ fn supported_versions_are_named_with_or_without_v_and_patch() {
     ] {
         let parsed = KubernetesVersion::parse(text).map(KubernetesVersion::as_str);
         assert_eq!(parsed, expected, "{text:?}");
+    }
+}
+
+#[test]
+fn byte_and_date_time_strings_keep_their_format() {
+    for version in VERSIONS {
+        let version = KubernetesVersion::parse(version).expect("every listed version parses");
+        let schema = Schema::embedded(version);
+        let secret = GroupVersionKind::new(GroupVersion::parse("v1").expect("valid"), "Secret");
+        let root = &schema
+            .definition(schema.lookup(secret).expect("every version has Secret"))
+            .shape;
+        let field = |shape: &'static Shape, name: &str| match schema.resolve(shape) {
+            Shape::Object(object) => schema.resolve(&object.properties[name]),
+            other => panic!("{version:?}: not an object: {other:?}"),
+        };
+        assert!(
+            matches!(field(root, "data"), Shape::Map(values) if matches!(**values, Shape::Scalar(Scalar::Bytes))),
+            "{version:?}"
+        );
+        let metadata = field(root, "metadata");
+        assert!(
+            matches!(
+                field(metadata, "creationTimestamp"),
+                Shape::Scalar(Scalar::DateTime)
+            ),
+            "{version:?}"
+        );
+        assert!(
+            matches!(field(metadata, "name"), Shape::Scalar(Scalar::String)),
+            "{version:?}"
+        );
     }
 }

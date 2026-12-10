@@ -104,63 +104,75 @@ fn keeps_required_fields() {
 
 const INVALID: &[(&str, &str)] = &[
     (
-        r#"{"format": 2, "definitions": {}, "kinds": []}"#,
-        "schema format 2 is not the supported format 1",
+        r#"{"format": 3, "definitions": {}, "kinds": []}"#,
+        "schema format 3 is not the supported format 2",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"$ref": "B"}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"$ref": "B"}}, "kinds": []}"#,
         "definition `A`: refers to the unknown definition `B`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "map"}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "map"}}, "kinds": []}"#,
         "definition `A`: unknown type `map`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "array"}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "string", "format": "uuid"}}, "kinds": []}"#,
+        "definition `A`: unknown string format `uuid`",
+    ),
+    (
+        r#"{"format": 2, "definitions": {"A": {"type": "integer", "format": "byte"}}, "kinds": []}"#,
+        "definition `A`: format `byte` on a value that is not a string",
+    ),
+    (
+        r#"{"format": 2, "definitions": {"A": {"format": "date-time"}}, "kinds": []}"#,
+        "definition `A`: format `date-time` on a value that is not a string",
+    ),
+    (
+        r#"{"format": 2, "definitions": {"A": {"type": "array"}}, "kinds": []}"#,
         "definition `A`: an array without `items`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "object", "properties": {"x": {"type": "date"}}}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "object", "properties": {"x": {"type": "date"}}}}, "kinds": []}"#,
         "definition `A`: property `x`: unknown type `date`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "object", "properties": {}, "required": ["x"]}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "object", "properties": {}, "required": ["x"]}}, "kinds": []}"#,
         "definition `A`: required property `x` is not defined",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "object", "properties": {}, "additionalProperties": {}}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "object", "properties": {}, "additionalProperties": {}}}, "kinds": []}"#,
         "definition `A`: an object with both `properties` and `additionalProperties`",
     ),
     (
-        r#"{"format": 1, "definitions": {}, "kinds": [{"group": "", "version": "v1", "kind": "Pod", "definition": "Pod"}]}"#,
+        r#"{"format": 2, "definitions": {}, "kinds": [{"group": "", "version": "v1", "kind": "Pod", "definition": "Pod"}]}"#,
         "kind `` `v1` `Pod`: refers to the unknown definition `Pod`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {}}, "kinds": [{"group": "", "version": "v1", "kind": "A", "definition": "A"}, {"group": "", "version": "v1", "kind": "A", "definition": "A"}]}"#,
+        r#"{"format": 2, "definitions": {"A": {}}, "kinds": [{"group": "", "version": "v1", "kind": "A", "definition": "A"}, {"group": "", "version": "v1", "kind": "A", "definition": "A"}]}"#,
         "kind `` `v1` `A` is listed twice",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"oneOf": [{"type": "date"}]}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"oneOf": [{"type": "date"}]}}, "kinds": []}"#,
         "definition `A`: unknown type `date`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "object", "additionalProperties": {"type": "date"}}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "object", "additionalProperties": {"type": "date"}}}, "kinds": []}"#,
         "definition `A`: unknown type `date`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "array", "items": {"$ref": "B"}}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "array", "items": {"$ref": "B"}}}, "kinds": []}"#,
         "definition `A`: refers to the unknown definition `B`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"type": "object", "required": ["x"]}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"type": "object", "required": ["x"]}}, "kinds": []}"#,
         "definition `A`: `required` without `properties`",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"$ref": "B"}, "B": {"$ref": "A"}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"$ref": "B"}, "B": {"$ref": "A"}}, "kinds": []}"#,
         "definition `A` refers to itself",
     ),
     (
-        r#"{"format": 1, "definitions": {"A": {"$ref": "A"}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"$ref": "A"}}, "kinds": []}"#,
         "definition `A` refers to itself",
     ),
 ];
@@ -173,9 +185,9 @@ fn rejects_invalid_files() {
     }
     for json in [
         "{",
-        r#"{"format": 1, "definitions": {"A": {"requried": []}}, "kinds": []}"#,
-        r#"{"format": 1, "definitions": {"A": {"allOf": [{"$ref": "A"}]}}, "kinds": []}"#,
-        r#"{"format": 1, "definitions": {}, "kinds": [], "extra": true}"#,
+        r#"{"format": 2, "definitions": {"A": {"requried": []}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {"A": {"allOf": [{"$ref": "A"}]}}, "kinds": []}"#,
+        r#"{"format": 2, "definitions": {}, "kinds": [], "extra": true}"#,
     ] {
         let error = Schema::from_json(json).unwrap_err();
         assert!(
@@ -187,16 +199,16 @@ fn rejects_invalid_files() {
 
 #[test]
 fn checks_the_format_before_the_fields() {
-    let error = Schema::from_json(r#"{"format": 2, "types": {}}"#).unwrap_err();
+    let error = Schema::from_json(r#"{"format": 3, "types": {}}"#).unwrap_err();
     assert_eq!(
         error.to_string(),
-        "schema format 2 is not the supported format 1"
+        "schema format 3 is not the supported format 2"
     );
 }
 
 #[test]
 fn accepts_references_that_reach_a_shape() {
-    let json = r#"{"format": 1, "definitions": {"A": {"$ref": "B"}, "B": {"$ref": "C"}, "C": {"type": "object", "properties": {"self": {"$ref": "A"}}}}, "kinds": []}"#;
+    let json = r#"{"format": 2, "definitions": {"A": {"$ref": "B"}, "B": {"$ref": "C"}, "C": {"type": "object", "properties": {"self": {"$ref": "A"}}}}, "kinds": []}"#;
     assert!(Schema::from_json(json).is_ok());
 }
 

@@ -216,3 +216,15 @@ spec:
       image: nginx:1.27
       imagePullPolicy: always
       ports: [{containerPort: 80, protocol: 6}, {containerPort: 81, protocol: "UDP"}, {containerPort: 82, protocol: ~}, {containerPort: 83, protocol: ""}]
+---
+# A number where base64 or a time belongs is a wrong type, and any string is accepted
+# for both: the validator does not decode base64 or times.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: formats
+  creationTimestamp: 2024
+  deletionTimestamp: "not a time"
+binaryData:
+  number: 12
+  text: "not base64"

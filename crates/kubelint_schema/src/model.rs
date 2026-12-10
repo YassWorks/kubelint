@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 /// The version of the compact JSON form. `cargo xtask import-schemas` writes it into each
 /// file, and a file with another version is rejected.
-pub const FORMAT_VERSION: u32 = 1;
+pub const FORMAT_VERSION: u32 = 2;
 
 /// The API schema of one Kubernetes version.
 #[derive(Debug)]
@@ -50,6 +50,11 @@ pub enum Scalar {
     Integer,
     Number,
     String,
+    /// A string the server decodes as base64 (`format: byte`), such as Secret `data`.
+    Bytes,
+    /// A string the server decodes as an RFC 3339 time (`format: date-time`), such as
+    /// `metadata.creationTimestamp`.
+    DateTime,
 }
 
 #[derive(Debug)]
@@ -79,7 +84,7 @@ impl Schema {
     /// use kubelint_schema::{Schema, Shape};
     ///
     /// let schema = Schema::from_json(
-    ///     r#"{"format": 1,
+    ///     r#"{"format": 2,
     ///         "definitions": {"ConfigMap": {"type": "object", "properties": {}}},
     ///         "kinds": [{"group": "", "version": "v1", "kind": "ConfigMap",
     ///                    "definition": "ConfigMap"}]}"#,
@@ -284,6 +289,7 @@ struct RawShape {
     properties: Option<BTreeMap<String, RawShape>>,
     required: Option<Vec<String>>,
     additional_properties: Option<Box<RawShape>>,
+    format: Option<String>,
     items: Option<Box<RawShape>>,
     one_of: Option<Vec<RawShape>>,
     #[serde(rename = "$ref")]
@@ -292,6 +298,11 @@ struct RawShape {
 
 impl RawShape {
     fn convert(self, names: &[String]) -> Result<Shape, String> {
+        if let Some(format) = &self.format
+            && self.ty.as_deref() != Some("string")
+        {
+            return Err(format!("format `{format}` on a value that is not a string"));
+        }
         if let Some(name) = self.reference {
             return definition_id(names, &name).map(Shape::Ref);
         }
@@ -309,7 +320,12 @@ impl RawShape {
             "boolean" => Shape::Scalar(Scalar::Boolean),
             "integer" => Shape::Scalar(Scalar::Integer),
             "number" => Shape::Scalar(Scalar::Number),
-            "string" => Shape::Scalar(Scalar::String),
+            "string" => Shape::Scalar(match self.format.as_deref() {
+                None => Scalar::String,
+                Some("byte") => Scalar::Bytes,
+                Some("date-time") => Scalar::DateTime,
+                Some(other) => return Err(format!("unknown string format `{other}`")),
+            }),
             "array" => {
                 let items = self.items.ok_or("an array without `items`")?;
                 Shape::Array(Box::new(items.convert(names)?))

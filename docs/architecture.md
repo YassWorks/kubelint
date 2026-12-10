@@ -606,9 +606,10 @@ into one table of definitions keyed by definition name, since every file repeats
 shared ones (`ObjectMeta`), and builds a lookup from each group version kind to its
 definition (a definition such as `DeleteOptions` lists several). It keeps only what
 validation uses (types, properties, required fields, `additionalProperties`, array
-items, `oneOf` and `$ref`), drops descriptions, formats, defaults and the list, map and
-patch extensions, and writes `crates/kubelint_schema/schemas/<version>.json` with
-sorted keys, one definition per line. `schemas/sources.toml` records the tag and commit
+items, `oneOf` and `$ref`, and the `byte` and `date-time` formats of a string), drops
+descriptions, the other formats, defaults and the list, map and patch extensions, and
+writes `crates/kubelint_schema/schemas/<version>.json` with sorted keys, one definition
+per line. `schemas/sources.toml` records the tag and commit
 of each version. `kubelint_schema` embeds the files with `include_str!` and parses only
 the selected version, once, on first use. The format version is a constant in
 `kubelint_schema`, written into each file's header, and a test fails when a committed
@@ -624,13 +625,23 @@ of JSON) grow the release binary from 3.4 MB to 4.6 MB once the CLI calls
 Git, CI cannot regenerate the output, so the test checks the format version, which
 catches an importer change that was not followed by a new import.
 
+**Why the two formats:** the API server decodes a `byte` string as base64 (Secret
+`data`, `caBundle`), and kubectl and the server decode a `date-time` string as an RFC
+3339 time (`creationTimestamp`), so text that is a fine string can still be rejected or
+stored as other bytes. A rule that writes a string, such as KL1102's quote fix, must
+know them. `Scalar::Bytes` and `Scalar::DateTime` keep them, and the validator accepts
+any string for both. A kept format next to `$ref` or `allOf`, or on a value that is not
+a string, stops the import or the load.
+
 **Rejected:** vendoring the upstream files so CI can regenerate the output (repository
-size); generated Rust tables (slow builds and huge source files); a binary format such
-as `postcard` or compression such as `zstd` (new dependencies and unreadable diffs,
-worth revisiting only if the binary grows too much); a SHA-256 of each upstream file in
-`sources.toml` (a hash crate for a check that cannot run offline, while the tag and
-commit already pin the input); downloading schemas at run time (kubelint never uses
-the network).
+size); keeping every `format` (`int32`, `int64` and `double` change nothing that a rule
+reads yet, and each would need its own handling); keeping `format` as a free string on
+every shape (each caller would compare strings); generated Rust tables (slow builds and
+huge source files); a binary format such as `postcard` or compression such as `zstd`
+(new dependencies and unreadable diffs, worth revisiting only if the binary grows too
+much); a SHA-256 of each upstream file in `sources.toml` (a hash crate for a check that
+cannot run offline, while the tag and commit already pin the input); downloading
+schemas at run time (kubelint never uses the network).
 
 #### Importing a version
 

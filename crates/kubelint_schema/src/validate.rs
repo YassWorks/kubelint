@@ -231,7 +231,7 @@ impl Schema {
 fn accepts(scalar: Scalar, value: ResolvedScalar) -> bool {
     match (scalar, value) {
         (Scalar::Boolean, ResolvedScalar::Bool(_))
-        | (Scalar::String, ResolvedScalar::String)
+        | (Scalar::String | Scalar::Bytes | Scalar::DateTime, ResolvedScalar::String)
         | (Scalar::Integer, ResolvedScalar::Int(_))
         | (Scalar::Number, ResolvedScalar::Int(_) | ResolvedScalar::Uint(_)) => true,
         (Scalar::Number, ResolvedScalar::Float(float)) => float.is_finite(),
