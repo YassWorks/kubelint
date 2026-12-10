@@ -123,7 +123,8 @@ spec:
       value: &alone 1
 ---
 # Reported with no fix: a value with an explicit tag, which quoting leaves a number,
-# and an anchored value that an alias reuses, where a fix would change both.
+# an anchored value that an alias or a merge key reuses, where a fix would change
+# both, and a value after a comment, whose range starts at the comment.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -140,3 +141,12 @@ spec:
       value: &port 8080
     - name: COPY
       value: *port
+    - {"name":"JSON","value":!!int 14}
+    - name: BOTH
+      value: !!int &both 15
+    - &base {name: BASE, value: 16}
+    - <<: *base
+      name: MERGED
+    - name: COMMENT
+      value: &comment # the port
+        17

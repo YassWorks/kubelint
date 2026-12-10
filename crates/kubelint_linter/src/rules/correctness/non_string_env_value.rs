@@ -53,12 +53,12 @@ impl Rule for NonStringEnvValue {
             let help = format!("quote the value: `value: \"{}\"`", scalar.value);
             let mut diagnostic = cx.diagnostic(value.range, message).with_help(help);
             let text = cx.file().text();
-            if !has_tag(&text[..value.range.start().into()]) {
+            if text[value.range] == scalar.value && !has_tag(&text[..value.range.start().into()]) {
                 diagnostic = diagnostic.with_fix(Fix {
                     applicability: Applicability::Safe,
                     edits: vec![Edit {
                         range: value.range,
-                        replacement: format!("\"{}\"", &text[value.range]),
+                        replacement: format!("\"{}\"", scalar.value),
                     }],
                 });
             }
@@ -68,14 +68,29 @@ impl Rule for NonStringEnvValue {
 }
 
 /// Whether the scalar that starts right after `before` has an explicit tag, such as
-/// `!!int`. The scalar's range leaves the tag and the anchor out, and quoting a tagged
-/// value does not make it a string: kubectl rejects `!!int "12"`.
+/// `!!int` or `!<tag:yaml.org,2002:int>`. The scalar's range leaves the tag and the
+/// anchor out, and quoting a tagged value does not make it a string: kubectl rejects
+/// `!!int "12"`. In flow style a tag can follow the `:` of its key with no space.
 fn has_tag(before: &str) -> bool {
-    before
-        .split_whitespace()
-        .rev()
-        .take_while(|token| token.starts_with(['!', '&']))
-        .any(|token| token.starts_with('!'))
+    let mut rest = before.trim_end();
+    loop {
+        if rest.ends_with('>') {
+            return true;
+        }
+        let start = rest
+            .char_indices()
+            .rev()
+            .find(|&(_, c)| c.is_whitespace() || matches!(c, ':' | ',' | '[' | '{'))
+            .map_or(0, |(index, c)| index + c.len_utf8());
+        let token = &rest[start..];
+        if token.starts_with('!') {
+            return true;
+        }
+        if !token.starts_with('&') {
+            return false;
+        }
+        rest = rest[..start].trim_end();
+    }
 }
 
 /// The `value` of every env var of every container, with the container and the var.

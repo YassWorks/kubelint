@@ -152,6 +152,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - An alias keeps the range of its anchor, so a finding on an aliased node points at the
   anchor: KL1103 reports a container written as `- *base` at the `&base` mapping, and a
   suppression comment next to the alias does not apply.
+- A plain scalar after an anchor and a comment (`value: &a # c` with `12` on the next
+  line) gets a range that starts at the comment. KL1009 offers no fix for it.
 - A block scalar's range ends at the next token, so a finding on it highlights the
   lines after it.
 - CR-only line endings put every position on line 1, and a UTF-8 byte order mark counts

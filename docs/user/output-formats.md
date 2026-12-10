@@ -244,18 +244,18 @@ added; renaming or removing one is a breaking change.
 
 `kubelint rule <CODE|NAME>` prints the rule's documentation as Markdown: a heading with
 the code and name, the summary, a line with the category, severity and default state
-(and `Fix: safe` or `Fix: unsafe` when the rule offers fixes), then the explanation. An
-unknown code or name is an error, exit code 2.
+(followed by ``Fix: `safe`.`` or ``Fix: `unsafe`.`` when the rule offers fixes), then
+the explanation. An unknown code or name is an error, exit code 2.
 
-**Why `fix` names the applicability:** `--fix` applies safe fixes only, so a user
-choosing rules needs to know which fixes it applies, not only that a rule has some.
+**Why `fix` names the applicability:** the planned `--fix` applies safe fixes only, so
+a user choosing rules needs to know which fixes it applies, not only that a rule has
+some.
 
 **Rejected:**
 
 - A top-level object with a `version` field for `kubelint rules --format json`. Nothing
   needs it yet.
-- A boolean `fixable` field. It cannot say whether `--fix` applies the fix without
-  `--unsafe-fixes`.
+- A boolean `fixable` field. It cannot say whether a fix is safe or unsafe.
 - An empty `FIX` cell for a rule without fixes. Splitting a row on whitespace would then
   shift the summary into the wrong column.
 - Plain text for `kubelint rule`. Markdown reads fine in a terminal and is the same text
