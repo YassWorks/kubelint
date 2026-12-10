@@ -64,6 +64,16 @@ fn reports_what_the_importer_cannot_read() {
             "`$ref` next to `type`",
         ),
         (
+            format!(r#"{{"A": {{"allOf": [{{"type": "string"}}], "format": "byte", {KIND}}}}}"#),
+            "`allOf` next to `format`",
+        ),
+        (
+            format!(
+                r##"{{"A": {{"$ref": "#/components/schemas/B", "format": "date-time", {KIND}}}}}"##
+            ),
+            "`$ref` next to `format`",
+        ),
+        (
             r#"{"A": {"type": "object"}}"#.to_owned(),
             "no document defines a kind",
         ),

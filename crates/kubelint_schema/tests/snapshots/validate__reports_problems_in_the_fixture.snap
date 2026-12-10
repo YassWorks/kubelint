@@ -32,3 +32,5 @@ expression: render(FIXTURE)
 213:18 spec.restartPolicy: unsupported value, allowed Always, OnFailure, Never: `Sometimes`
 217:24 spec.containers[0].imagePullPolicy: unsupported value, allowed Always, IfNotPresent, Never: `always`
 218:45 spec.containers[0].ports[0].protocol: wrong type, expected string: `6`
+226:22 metadata.creationTimestamp: wrong type, expected date-time string: `2024`
+229:11 binaryData[number]: wrong type, expected base64 string: `12`

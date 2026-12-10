@@ -65,8 +65,11 @@ first).
 - [x] First safe fix, with an end to end case whose fixed text the server accepts: quote
   a KL1009 env value. `RuleMeta::fix` comes with it, on every rule, shown by
   `kubelint rules` and the rule pages
+- [x] The embedded schemas keep the `byte` and `date-time` formats of a string
+  (`Scalar::Bytes`, `Scalar::DateTime`), so a fix can tell base64 and time strings
+  apart: quoting `data: {password: 1234}` in a Secret makes the server store other bytes
 - [ ] Second safe fix, with an end to end case whose fixed text the server accepts:
-  quote a KL1102 scalar where a string belongs
+  quote a KL1102 scalar where a string belongs, but not a `byte` or `date-time` string
 - [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
   `--unsafe-fixes`, with the findings left after fixing in every output format. Human
   output marks a finding that `--fix` can fix, and the summary counts them

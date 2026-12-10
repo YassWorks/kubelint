@@ -93,7 +93,7 @@ fn expected_name(schema: &Schema, expected: &Shape) -> Cow<'static, str> {
         Shape::Scalar(Scalar::Boolean) => "a boolean",
         Shape::Scalar(Scalar::Integer) => "an integer",
         Shape::Scalar(Scalar::Number) => "a number",
-        Shape::Scalar(Scalar::String) => "a string",
+        Shape::Scalar(Scalar::String | Scalar::Bytes | Scalar::DateTime) => "a string",
         Shape::Array(_) => "a list",
         Shape::Map(_) | Shape::Object(_) | Shape::Any | Shape::Ref(_) => "a mapping",
         Shape::OneOf(branches) => {

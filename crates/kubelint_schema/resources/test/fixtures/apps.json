@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "definitions": {
     "io.k8s.api.apps.v1.Deployment": {
       "type": "object",

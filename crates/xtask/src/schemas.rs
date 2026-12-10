@@ -12,12 +12,15 @@ pub const SCHEMAS_DIR: &str = "crates/kubelint_schema/schemas";
 const SOURCES_HEADER: &str = "# Written by `cargo xtask import-schemas`. Do not edit.\n";
 const REF_PREFIX: &str = "#/components/schemas/";
 const GROUP_VERSION_KIND: &str = "x-kubernetes-group-version-kind";
-/// Keywords that validation does not use. Any keyword missing here and from [`shape`]
-/// stops the import, so a new upstream keyword is never dropped unseen.
-const DROPPED: [&str; 10] = [
+/// The `format` values of a string that change how the server decodes it. Every other
+/// `format` is dropped.
+const KEPT_FORMATS: [&str; 2] = ["byte", "date-time"];
+/// Keywords that validation does not use, besides the formats [`is_dropped`] drops. Any
+/// keyword missing here and from [`shape`] stops the import, so a new upstream keyword
+/// is never dropped unseen.
+const DROPPED: [&str; 9] = [
     "default",
     "description",
-    "format",
     GROUP_VERSION_KIND,
     "x-kubernetes-list-map-keys",
     "x-kubernetes-list-type",
@@ -35,6 +38,8 @@ struct Shape {
     reference: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     additional_properties: Option<Box<Shape>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    format: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     items: Option<Box<Shape>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -169,8 +174,9 @@ fn shape(value: &Value) -> Result<Shape, String> {
             continue;
         }
         if let Some(other) = schema
-            .keys()
-            .find(|key| *key != wrapper && !DROPPED.contains(&key.as_str()))
+            .iter()
+            .find(|(key, value)| *key != wrapper && !is_dropped(key, value))
+            .map(|(key, _)| key)
         {
             return Err(format!("`{wrapper}` next to `{other}`"));
         }
@@ -193,6 +199,12 @@ fn shape(value: &Value) -> Result<Shape, String> {
                 out.reference = Some(name.to_owned());
             }
             "type" => out.ty = Some(string(value).map_err(within)?),
+            "format" => {
+                let format = string(value).map_err(within)?;
+                if KEPT_FORMATS.contains(&format.as_str()) {
+                    out.format = Some(format);
+                }
+            }
             "required" => {
                 let names = value.as_array().ok_or("`required` is not a list")?;
                 out.required = Some(names.iter().map(string).collect::<Result<_, _>>()?);
@@ -225,6 +237,16 @@ fn shape(value: &Value) -> Result<Shape, String> {
         }
     }
     Ok(out)
+}
+
+/// Whether the import drops `key` with this value.
+fn is_dropped(key: &str, value: &Value) -> bool {
+    match key {
+        "format" => !value
+            .as_str()
+            .is_some_and(|format| KEPT_FORMATS.contains(&format)),
+        key => DROPPED.contains(&key),
+    }
 }
 
 fn string(value: &Value) -> Result<String, String> {
