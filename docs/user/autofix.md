@@ -23,7 +23,8 @@ Found 1 error after fixing 2 findings. Checked 2 files and 3 objects in 9ms.
   several, adds a field or changes what a container may do.
 
 `--fix` applies safe fixes only. `--fix --unsafe-fixes` applies both, so read the
-changes before you commit them. `--unsafe-fixes` without `--fix` is an error.
+changes before you commit them, or look at them first with
+`--diff --unsafe-fixes`. `--unsafe-fixes` without `--fix` or `--diff` is an error.
 
 ## What gets fixed
 
@@ -54,6 +55,35 @@ text, an error naming the file goes to stderr, the other files are still fixed, 
 run exits with code `2`. A fixed file that cannot be written (it is read-only, for
 example) is treated the same way.
 
+## Seeing the fixes first
+
+`kubelint check --diff` computes the fixes `--fix` would apply and prints them as a
+unified diff on stdout, without changing any file. It prints no findings, and a count
+on stderr (`Would fix 2 findings in 1 file.`, or `Nothing to fix.`).
+
+```console
+$ kubelint check --diff k8s/
+--- k8s/web.yaml
++++ k8s/web.yaml
+@@ -8,7 +8,7 @@
+       image: nginx:1.27
+       env:
+         - name: PORT
+-          value: 8080
++          value: "8080"
+         - name: DEBUG
+           value: "true"
+ ---
+Would fix 1 finding in 1 file.
+```
+
+It exits with `1` when some file would change and `0` when none would, so a CI step can
+check that a pull request leaves nothing to fix, whatever `fail-on` says. A file whose
+fixes fail gets no diff and makes the run exit with `2`. `--diff` cannot be combined
+with `--fix`, `--format` or `--fail-on`. For files below the directory kubelint ran in,
+the diff applies with `patch -p0` from that directory; a path with `..` or an absolute
+path does not.
+
 ## Standard input
 
 With `-`, `--fix` works as a filter: the fixed text goes to stdout and the findings to
@@ -66,3 +96,4 @@ kubelint check --fix - < deploy.yaml > deploy.fixed.yaml
 
 The text is printed even when nothing was fixed. If the fixes fail, the original text
 is printed and the run exits with code `2`, so the output file is never left empty.
+With `--diff`, standard input is named `<stdin>` in the diff headers.

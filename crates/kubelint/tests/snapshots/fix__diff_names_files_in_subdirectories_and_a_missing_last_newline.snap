@@ -1,0 +1,36 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--diff\", \"sub\", \"-\"], Some(FIXABLE))"
+---
+exit: 1
+--- stdout
+--- sub/no-newline.yaml
++++ sub/no-newline.yaml
+@@ -3,4 +3,4 @@
+ metadata:
+   name: last
+ data:
+-  port: 8080
+\ No newline at end of file
++  port: "8080"
+\ No newline at end of file
+--- <stdin>
++++ <stdin>
+@@ -8,7 +8,7 @@
+       image: nginx:1.27
+       env:
+         - name: PORT
+-          value: 8080
++          value: "8080"
+         - name: DEBUG
+           value: true # kubelint-disable-line KL1009
+ ---
+@@ -17,5 +17,5 @@
+ metadata:
+   name: cfg
+ data:
+-  port: 8080
++  port: "8080"
+   host: web
+--- stderr
+Would fix 3 findings in 2 files.

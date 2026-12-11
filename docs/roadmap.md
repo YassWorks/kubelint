@@ -73,7 +73,7 @@ first).
 - [x] `kubelint check --fix` and `--unsafe-fixes`, with the findings left after fixing
   in every output format, standard input as a filter, the count of fixed findings in
   the human summary, and `docs/user/autofix.md`
-- [ ] `kubelint check --diff`: print a unified diff of the fixes `--fix` would apply,
+- [x] `kubelint check --diff`: print a unified diff of the fixes `--fix` would apply,
   change nothing, exit 1 when some file would change. `--unsafe-fixes` then works with
   `--fix` or `--diff`
 - [ ] Human output marks a finding that the run's fixes would fix (safe ones, plus

@@ -454,6 +454,23 @@ Keeping the start of the summary line keeps it easy to grep in CI logs.
 with few fixes); a separate `Fixed N findings.` sentence before the count (two
 sentences that both describe the findings).
 
+`--diff` cannot be combined with `--fix`, `--format` or `--fail-on`, and
+`--unsafe-fixes` needs `--fix` or `--diff`. The diff names each file by the path
+kubelint printed for it, on both header lines (`--- k8s/web.yaml`, `+++ k8s/web.yaml`),
+with three lines of context, so it applies with `patch -p0` for files below the current
+directory. A count line goes to stderr (`Would fix 2 findings in 1 file.` or
+`Nothing to fix.`), so stdout stays a diff that tools can read.
+
+**Why:** `--fix --diff` would mean both writing and not writing, and `--diff` prints no
+findings, so a format or a threshold for them would be ignored. Without the count line,
+a run with nothing to fix prints nothing at all. `similar`
+(Apache-2.0) is already in the lock file through `insta`, and a correct unified diff
+with hunks and the `\ No newline at end of file` marker is far more than 50 lines.
+
+**Rejected:** accepting `--fix --diff` as a diff that writes nothing (one of the two
+flags would be ignored without a word); `a/` and `b/` prefixes as in `git diff` (they need
+`patch -p1` and name paths that do not exist); writing a diff by hand.
+
 **Output and exit code.** After fixing, kubelint reports the findings left in the fixed
 text, in the chosen format, with positions in the fixed text, and the exit code follows
 those findings and `--fail-on` as for `check` (2 if any file had a `FixError`). The human
@@ -1209,5 +1226,6 @@ Pre-approved crates are declared in the root `Cargo.toml` under
 | `rayon` | data parallelism over files |
 | `serde`, `serde_json`, `toml` | config parsing, JSON/SARIF output and schema files |
 | `anyhow` | error handling in the CLI binary only |
+| `similar` | the unified diff of `kubelint check --diff` |
 | `insta` | snapshot tests (dev-dependency) |
 | `assert_cmd` | CLI integration tests (dev-dependency) |

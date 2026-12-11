@@ -13,7 +13,8 @@ Whatever the format, the exit code is the same: `0` when nothing at or above the
 `fail-on` severity was found, `1` when something was, `2` when kubelint could not run
 (for example an invalid configuration file) or a file's fixes failed (see
 [autofix](autofix.md)). With `--fix` and `-`, the output goes to standard error, because
-standard output holds the fixed text. Notes and errors that stop the run are
+standard output holds the fixed text. `--diff` prints a unified diff instead of
+findings and takes no `--format` ([autofix](autofix.md)). Notes and errors that stop the run are
 printed on standard error in the human format.
 
 ## `human`

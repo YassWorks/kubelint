@@ -36,6 +36,7 @@ rayon = "1.12.0"
 saphyr-parser = "0.3.3"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
+similar = "2.7.0"
 text-size = "1.1.1"
 toml = "1.1.8"
 
