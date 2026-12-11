@@ -42,7 +42,7 @@ pub use unknown_field::UnknownField;
 use kubelint_diagnostics::{Applicability, Edit, Fix};
 use kubelint_k8s::{BuiltinKind, GroupVersion, Object};
 use kubelint_source::TextRange;
-use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, ScalarStyle};
+use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, Scalar, ScalarStyle};
 
 /// What is wrong with one of the two type fields, `apiVersion` and `kind`.
 enum TypeField<'a> {
@@ -150,17 +150,24 @@ fn has_placeholder(value: &str) -> bool {
 /// makes them a string. `None` when the scalar is not plain, when its range does not
 /// cover exactly its text, or when it has an explicit tag.
 fn quote_fix(text: &str, node: &Node) -> Option<Fix> {
-    let scalar = node.as_scalar()?;
-    let quotable = scalar.style == ScalarStyle::Plain
-        && text[node.range] == scalar.value
-        && !has_tag(&text[..node.range.start().into()]);
-    quotable.then(|| Fix {
+    let scalar = plain_untagged(text, node)?;
+    Some(Fix {
         applicability: Applicability::Safe,
         edits: vec![Edit {
             range: node.range,
             replacement: format!("\"{}\"", scalar.value),
         }],
     })
+}
+
+/// `node` as a plain scalar whose text is its value, with no tag: one a fix can rewrite
+/// without changing an escape, an anchor or a tag.
+fn plain_untagged<'a>(text: &str, node: &'a Node) -> Option<&'a Scalar> {
+    let scalar = node.as_scalar()?;
+    let plain = scalar.style == ScalarStyle::Plain
+        && text[node.range] == scalar.value
+        && !has_tag(&text[..node.range.start().into()]);
+    plain.then_some(scalar)
 }
 
 /// Whether the scalar that starts right after `before` has an explicit tag, such as

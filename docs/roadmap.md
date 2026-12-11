@@ -78,7 +78,7 @@ first).
   `--fix` or `--diff`
 - [x] Human output marks a finding with a fix by a note naming the flags that apply it
   (`--fix`, or `--fix --unsafe-fixes`), and the summary counts them
-- [ ] First unsafe fix, with an end to end case whose fixed text the server accepts:
+- [x] First unsafe fix, with an end to end case whose fixed text the server accepts:
   rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
   that key (no fix when the help names a later Kubernetes version)
 - [ ] Second unsafe fix, with an end to end case whose fixed text the server accepts:

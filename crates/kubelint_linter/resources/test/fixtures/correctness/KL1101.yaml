@@ -113,6 +113,64 @@ spec:
   schedulingGroup: {}
   containers: [{name: web, image: "nginx:1.27"}]
 ---
+# Reported with a suggestion but no fix: the container already has `image`, after
+# the typo.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: both
+spec:
+  containers:
+    - name: web
+      imagee: nginx:1.28
+      image: nginx:1.27
+---
+# Reported with a suggestion but no fix: a `<<` merge brings `image`.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: merged
+spec:
+  containers:
+    - &base {name: web, image: "nginx:1.27"}
+    - <<: *base
+      name: sidecar
+      imagee: nginx:1.28
+---
+# Reported and fixed: a typo in a flow mapping, and a non-ASCII typo.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: flow
+spec:
+  containers: [{name: web, imagee: "nginx:1.27"}]
+  restartPolicé: Always
+---
+# Reported with a suggestion but no fix: both keys would become `replicas`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: twice
+spec:
+  replica: 2
+  replics: 3
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers: [{name: web, image: "nginx:1.27"}]
+---
+# Reported with a suggestion but no fix: a quoted key and a tagged key.
+apiVersion: v1
+kind: Service
+metadata:
+  name: quoted
+spec:
+  "selectr": {app: web}
+  ports: [{port: 80, !!str protocl: TCP}]
+---
 # Not reported: a valid Deployment with labels, annotations, resources and a node
 # selector, whose keys are names chosen by the user.
 apiVersion: apps/v1
