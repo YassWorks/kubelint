@@ -262,8 +262,8 @@ The same text is in the [rule catalog](../rules/README.md), one page per rule.
 | Code | Meaning |
 | --- | --- |
 | `0` | Nothing at or above the `fail-on` severity (`warning` by default) was found. |
-| `1` | At least one finding at or above `fail-on`. |
-| `2` | kubelint could not run: a missing file, a bad argument or an invalid configuration. With `--fix`, also a file whose fixes failed or that could not be written ([autofix](autofix.md)). |
+| `1` | At least one finding at or above `fail-on`. With `--diff`, some file would change. |
+| `2` | kubelint could not run: a missing file, a bad argument or an invalid configuration. With `--fix` or `--diff`, also a file whose fixes failed or that could not be written ([autofix](autofix.md)). |
 
 ## Helm charts and Kustomize
 

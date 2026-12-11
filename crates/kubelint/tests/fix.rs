@@ -6,6 +6,7 @@ use assert_cmd::Command;
 
 const FIXABLE: &str = include_str!("fixtures/fix/fixable.yaml");
 const UNFIXABLE: &str = include_str!("fixtures/fix/unfixable.yaml");
+const NO_NEWLINE: &str = include_str!("fixtures/fix/no-newline.yaml");
 const SEVERITY_INFO: &str = include_str!("fixtures/fix/kubelint.toml");
 
 /// A temporary directory with `fixable.yaml` and `unfixable.yaml`. Removed on drop.
@@ -19,6 +20,12 @@ impl Project {
         std::fs::write(root.join("fixable.yaml"), FIXABLE).expect("write");
         std::fs::write(root.join("unfixable.yaml"), UNFIXABLE).expect("write");
         Self(root)
+    }
+
+    fn write(&self, file: &str, text: &str) {
+        let path = self.0.join(file);
+        std::fs::create_dir_all(path.parent().expect("has a parent")).expect("mkdir");
+        std::fs::write(path, text).expect("write");
     }
 
     fn read(&self, file: &str) -> String {
@@ -116,10 +123,57 @@ fn fix_on_standard_input_prints_text_without_fixes_unchanged() {
 }
 
 #[test]
-fn unsafe_fixes_needs_fix() {
+fn unsafe_fixes_needs_fix_or_diff() {
     let project = Project::new("unsafe");
     let out = project.run(&["--unsafe-fixes", "fixable.yaml"], None);
     assert!(out.starts_with("exit: 2\n"), "{out}");
     assert!(out.contains("--fix"), "{out}");
+    assert_eq!(project.read("fixable.yaml"), FIXABLE);
+}
+
+#[test]
+fn diff_prints_the_fixes_and_writes_nothing() {
+    let project = Project::new("diff");
+    insta::assert_snapshot!(project.run(&["--diff", "."], None));
+    assert_eq!(project.read("fixable.yaml"), FIXABLE);
+}
+
+#[test]
+fn diff_on_standard_input_names_it() {
+    let project = Project::new("diff-stdin");
+    let out = project.run(&["--diff", "--unsafe-fixes", "-"], Some(FIXABLE));
+    assert!(
+        out.starts_with("exit: 1\n--- stdout\n--- <stdin>\n+++ <stdin>\n"),
+        "{out}"
+    );
+}
+
+#[test]
+fn diff_exits_zero_when_nothing_would_change() {
+    let project = Project::new("diff-clean");
+    let out = project.run(&["--diff", "unfixable.yaml"], None);
+    assert_eq!(out, "exit: 0\n--- stdout\n--- stderr\nNothing to fix.\n");
+}
+
+#[test]
+fn diff_names_files_in_subdirectories_and_a_missing_last_newline() {
+    let project = Project::new("diff-sub");
+    project.write("sub/no-newline.yaml", NO_NEWLINE);
+    insta::assert_snapshot!(project.run(&["--diff", "sub", "-"], Some(FIXABLE)));
+    assert_eq!(project.read("sub/no-newline.yaml"), NO_NEWLINE);
+}
+
+#[test]
+fn diff_cannot_be_combined_with_fix_format_or_fail_on() {
+    let project = Project::new("diff-fix");
+    for other in [
+        &["--fix"][..],
+        &["--format", "json"],
+        &["--fail-on", "error"],
+    ] {
+        let out = project.run(&[&["--diff", "fixable.yaml"], other].concat(), None);
+        assert!(out.starts_with("exit: 2\n"), "{out}");
+        assert!(out.contains("cannot be used with"), "{out}");
+    }
     assert_eq!(project.read("fixable.yaml"), FIXABLE);
 }

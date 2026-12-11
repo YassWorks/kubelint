@@ -101,15 +101,37 @@ struct CheckArgs {
     #[arg(long, value_name = "VERSION")]
     kubernetes_version: Option<String>,
 
+    #[command(flatten)]
+    fixing: FixArgs,
+}
+
+#[derive(Debug, clap::Args)]
+struct FixArgs {
     /// Apply the safe fixes of the findings and write the files that change, then report
     /// the findings left. With `-`, the fixed text goes to stdout and the findings to
     /// stderr.
-    #[arg(long)]
+    #[arg(long, group = "fixing")]
     fix: bool,
 
-    /// With `--fix`, also apply unsafe fixes, which may change what the manifest means.
-    #[arg(long, requires = "fix")]
+    /// Print a unified diff of the fixes `--fix` would apply and change nothing. Exits 1
+    /// when some file would change.
+    #[arg(long, group = "fixing", conflicts_with_all = ["format", "fail_on"])]
+    diff: bool,
+
+    /// With `--fix` or `--diff`, also apply unsafe fixes, which may change what the
+    /// manifest means.
+    #[arg(long, requires = "fixing")]
     unsafe_fixes: bool,
+}
+
+impl FixArgs {
+    fn applicability(&self) -> Applicability {
+        if self.unsafe_fixes {
+            Applicability::Unsafe
+        } else {
+            Applicability::Safe
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -195,7 +217,7 @@ fn main() -> ExitCode {
 
 fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
     let start = Instant::now();
-    let filter = args.fix && args.paths.iter().any(|path| path.as_os_str() == "-");
+    let filter = args.fixing.fix && args.paths.iter().any(|path| path.as_os_str() == "-");
     let report_on_terminal = if filter {
         std::io::stderr().is_terminal()
     } else {
@@ -235,18 +257,19 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
     let mut files = read_inputs(&discovery.inputs)?;
     let linter = Linter::new(settings.rules).with_kubernetes_version(settings.kubernetes_version);
     let result = linter.lint(&files);
-    let outcome = if args.fix {
-        let applicability = if args.unsafe_fixes {
-            Applicability::Unsafe
-        } else {
-            Applicability::Safe
-        };
+    let FixArgs { fix, diff, .. } = args.fixing;
+    let outcome = if fix || diff {
         fixing::fix(
             &linter,
             &discovery.inputs,
             &mut files,
             result.diagnostics,
-            applicability,
+            args.fixing.applicability(),
+            if diff {
+                fixing::Mode::Preview
+            } else {
+                fixing::Mode::Write
+            },
         )
     } else {
         fixing::Outcome {
@@ -254,6 +277,9 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
             ..fixing::Outcome::default()
         }
     };
+    if diff {
+        return print_diff(&outcome, &files);
+    }
     let summary = Summary {
         files_checked: files.len(),
         objects_checked: result.objects_checked,
@@ -288,6 +314,46 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
             write_to(std::io::stderr().lock(), &output, code)
         }
         _ => print(&output, code),
+    }
+}
+
+/// `--diff`: the diff of every changed file on stdout, a count on stderr, exit code 1
+/// when some file would change.
+fn print_diff(outcome: &fixing::Outcome, files: &[SourceFile]) -> anyhow::Result<ExitCode> {
+    let diff: String = outcome
+        .originals
+        .iter()
+        .map(|(i, original)| {
+            let path = original.path().to_string_lossy().replace('\\', "/");
+            fixing::unified_diff(&path, original.text(), files[*i].text())
+        })
+        .collect();
+    let code = if outcome.failed {
+        EXIT_FAILURE
+    } else if outcome.originals.is_empty() {
+        0
+    } else {
+        EXIT_FINDINGS
+    };
+    print(&diff, ExitCode::from(code))?;
+    if outcome.originals.is_empty() {
+        eprintln!("Nothing to fix.");
+    } else {
+        eprintln!(
+            "Would fix {} in {}.",
+            plural(outcome.fixed, "finding"),
+            plural(outcome.originals.len(), "file")
+        );
+    }
+    Ok(ExitCode::from(code))
+}
+
+/// `1 file`, `2 files`.
+fn plural(n: usize, noun: &str) -> String {
+    if n == 1 {
+        format!("{n} {noun}")
+    } else {
+        format!("{n} {noun}s")
     }
 }
 
@@ -342,10 +408,7 @@ fn read_inputs(inputs: &[Input]) -> anyhow::Result<Vec<SourceFile>> {
 
 /// One note for all skipped Helm charts, telling the user how to lint them anyway.
 fn helm_note(discovery: &Discovery) -> Option<String> {
-    let files = match discovery.files_skipped() {
-        1 => "1 file".to_owned(),
-        files => format!("{files} files"),
-    };
+    let files = plural(discovery.files_skipped(), "file");
     let dir = |chart: &SkippedChart| chart.dir.to_string_lossy().replace('\\', "/");
     let (what, chart) = match discovery.skipped_charts.as_slice() {
         [] => return None,

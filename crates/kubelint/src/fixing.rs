@@ -1,8 +1,9 @@
-//! `kubelint check --fix`: applies the fixes of each file and writes the files that
-//! changed (Autofix in `docs/architecture.md`).
+//! `kubelint check --fix` and `--diff`: applies the fixes of each file, then writes the
+//! files that changed or keeps their original text for a diff (Autofix in
+//! `docs/architecture.md`).
 
 use kubelint_diagnostics::{Applicability, Diagnostic};
-use kubelint_linter::Linter;
+use kubelint_linter::{Fixed, Linter};
 use kubelint_source::{FileId, SourceFile};
 
 use crate::discover::Input;
@@ -16,23 +17,35 @@ pub(crate) struct Outcome {
     pub fixed: usize,
     /// Whether a file's fixes failed or a fixed file could not be written.
     pub failed: bool,
+    /// The index and original of every file whose text changed, with [`Mode::Preview`]
+    /// only.
+    pub originals: Vec<(usize, SourceFile)>,
+}
+
+/// What [`fix`] does with a fixed file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mode {
+    /// Write it back to disk (`--fix`).
+    Write,
+    /// Keep the original in [`Outcome::originals`] and write nothing (`--diff`).
+    Preview,
 }
 
 /// Fixes every file with a finding whose fix `applicability` allows, replacing the
-/// file's text in `files` and writing it back to disk. Standard input is only replaced
-/// in `files`. A file whose fixes fail keeps its text and findings, and the error goes
-/// to stderr.
+/// file's text in `files`. Standard input is only replaced in `files`. A file whose
+/// fixes fail keeps its text and findings, and the error goes to stderr.
 pub(crate) fn fix(
     linter: &Linter,
     inputs: &[Input],
     files: &mut [SourceFile],
     diagnostics: Vec<Diagnostic>,
     applicability: Applicability,
+    mode: Mode,
 ) -> Outcome {
     let mut diagnostics = diagnostics.into_iter().peekable();
     let mut outcome = Outcome::default();
-    for (n, (input, file)) in (0u32..).zip(inputs.iter().zip(files.iter_mut())) {
-        let id = FileId(n);
+    for (i, (input, file)) in inputs.iter().zip(files.iter_mut()).enumerate() {
+        let id = FileId(u32::try_from(i).unwrap_or(u32::MAX));
         let mut group = Vec::new();
         while let Some(d) = diagnostics.next_if(|d| d.primary.file == id) {
             group.push(d);
@@ -43,12 +56,24 @@ pub(crate) fn fix(
                 .is_some_and(|fix| applicability.allows(fix.applicability))
         });
         if wanted {
-            fix_file(linter, input, file, &mut group, applicability, &mut outcome);
-            for label in group
-                .iter_mut()
-                .flat_map(|d| std::iter::once(&mut d.primary).chain(&mut d.secondary))
-            {
-                label.file = id;
+            match fixed_file(linter, input, file, applicability, mode) {
+                Ok(Some(fixed)) => {
+                    outcome.fixed += fixed.fixed.len();
+                    let new = SourceFile::new(file.path(), fixed.text);
+                    let original = std::mem::replace(file, new);
+                    if mode == Mode::Preview {
+                        outcome.originals.push((i, original));
+                    }
+                    group = fixed.remaining;
+                    for label in group
+                        .iter_mut()
+                        .flat_map(|d| std::iter::once(&mut d.primary).chain(&mut d.secondary))
+                    {
+                        label.file = id;
+                    }
+                }
+                Ok(None) => {}
+                Err(()) => outcome.failed = true,
             }
         }
         outcome.diagnostics.append(&mut group);
@@ -56,35 +81,36 @@ pub(crate) fn fix(
     outcome
 }
 
-/// Replaces `file` and `group` with the fixed text and its findings, unless fixing or
-/// writing fails.
-fn fix_file(
+/// The fixes of `file`, written to disk with [`Mode::Write`], or `None` when they change
+/// nothing. A failure is printed to stderr.
+fn fixed_file(
     linter: &Linter,
     input: &Input,
-    file: &mut SourceFile,
-    group: &mut Vec<Diagnostic>,
+    file: &SourceFile,
     applicability: Applicability,
-    outcome: &mut Outcome,
-) {
-    let fixed = match linter.fix(file, applicability) {
-        Ok(fixed) => fixed,
-        Err(err) => {
-            eprintln!("error: {}: {err}", file.path().display());
-            outcome.failed = true;
-            return;
-        }
-    };
+    mode: Mode,
+) -> Result<Option<Fixed>, ()> {
+    let fixed = linter.fix(file, applicability).map_err(|err| {
+        eprintln!("error: {}: {err}", file.path().display());
+    })?;
     if fixed.text == file.text() {
-        return;
+        return Ok(None);
     }
-    if let Input::File(path) = input
-        && let Err(err) = std::fs::write(path, &fixed.text)
+    if mode == Mode::Write
+        && let Input::File(path) = input
     {
-        eprintln!("error: cannot write {}: {err}", path.display());
-        outcome.failed = true;
-        return;
+        std::fs::write(path, &fixed.text).map_err(|err| {
+            eprintln!("error: cannot write {}: {err}", path.display());
+        })?;
     }
-    outcome.fixed += fixed.fixed.len();
-    *file = SourceFile::new(file.path(), fixed.text);
-    *group = fixed.remaining;
+    Ok(Some(fixed))
+}
+
+/// A unified diff from `old` to `new`, with three lines of context, under the headers
+/// `--- {path}` and `+++ {path}`.
+pub(crate) fn unified_diff(path: &str, old: &str, new: &str) -> String {
+    similar::TextDiff::from_lines(old, new)
+        .unified_diff()
+        .header(path, path)
+        .to_string()
 }

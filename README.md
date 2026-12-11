@@ -138,7 +138,8 @@ A few more things worth knowing:
   in GitHub Actions; see
   [output formats](docs/user/output-formats.md).
 - **Autofix:** `kubelint check --fix` applies the safe fixes some rules offer (quoting an
-  env value YAML reads as a number, for example) and reports what is left. See
+  env value YAML reads as a number, for example) and reports what is left. `--diff`
+  shows the fixes without changing anything. See
   [autofix](docs/user/autofix.md).
 - **Rules:** `kubelint rules` lists every rule (`--format json` for scripts) and
   `kubelint rule KL1001` (or `kubelint rule missing-api-version`) explains one.

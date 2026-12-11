@@ -1,0 +1,26 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--diff\", \".\"], None)"
+---
+exit: 1
+--- stdout
+--- fixable.yaml
++++ fixable.yaml
+@@ -8,7 +8,7 @@
+       image: nginx:1.27
+       env:
+         - name: PORT
+-          value: 8080
++          value: "8080"
+         - name: DEBUG
+           value: true # kubelint-disable-line KL1009
+ ---
+@@ -17,5 +17,5 @@
+ metadata:
+   name: cfg
+ data:
+-  port: 8080
++  port: "8080"
+   host: web
+--- stderr
+Would fix 2 findings in 1 file.
