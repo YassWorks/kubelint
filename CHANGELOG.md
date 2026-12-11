@@ -4,6 +4,15 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.28.0] - 2026-12-11
+
+### Features
+
+- rename a KL1101 key to its suggestion as an unsafe fix (#192)
+- mark findings that --fix can fix in human output (#191)
+- add check --diff (#190)
+- add check --fix and --unsafe-fixes (#189)
+
 ## [0.27.0] - 2026-12-10
 
 ### Features
