@@ -1,0 +1,42 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--fix\", \"--format\", \"json\", \"-\"], Some(FIXABLE))"
+---
+exit: 0
+--- stdout
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+    - name: app
+      image: nginx:1.27
+      env:
+        - name: PORT
+          value: "8080"
+        - name: DEBUG
+          value: true # kubelint-disable-line KL1009
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cfg
+data:
+  port: "8080"
+  host: web
+--- stderr
+{
+  "version": 1,
+  "diagnostics": [],
+  "summary": {
+    "by_severity": {
+      "error": 0,
+      "warning": 0,
+      "info": 0
+    },
+    "files_checked": 1,
+    "objects_checked": 2,
+    "files_skipped": 0
+  }
+}

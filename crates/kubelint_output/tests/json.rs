@@ -32,6 +32,7 @@ fn renders_every_field() {
         files_checked: 2,
         objects_checked: 2,
         files_skipped: 1,
+        findings_fixed: 0,
         elapsed: Some(std::time::Duration::from_millis(5)),
     };
     let out = JsonRenderer.render(

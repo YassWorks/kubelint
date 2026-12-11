@@ -1,0 +1,3 @@
+[lint.severity]
+KL1009 = "info"
+KL1102 = "info"

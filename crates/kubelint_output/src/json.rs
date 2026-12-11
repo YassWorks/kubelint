@@ -33,7 +33,7 @@ impl JsonRenderer {
     ///     "`Pod` object has no `apiVersion`",
     ///     Label::new(FileId(0), range),
     /// )];
-    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, elapsed: None };
+    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, findings_fixed: 0, elapsed: None };
     /// let out = JsonRenderer.render(&files, &diagnostics, |_| Some("missing-api-version"), &summary);
     /// let value: serde_json::Value = serde_json::from_str(&out).unwrap();
     /// assert_eq!(value["version"], 1);

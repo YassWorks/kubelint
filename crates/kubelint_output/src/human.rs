@@ -14,6 +14,8 @@ pub struct Summary {
     pub objects_checked: usize,
     /// Files found but not linted (Helm chart templates).
     pub files_skipped: usize,
+    /// Findings whose fix `--fix` applied. Only human and GitHub output show it.
+    pub findings_fixed: usize,
     /// `None` leaves the timing out, so the output is the same on every run.
     pub elapsed: Option<Duration>,
 }
@@ -49,7 +51,7 @@ impl HumanRenderer {
     ///     "`Pod` object has no `apiVersion`",
     ///     Label::new(FileId(0), range),
     /// )];
-    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, elapsed: None };
+    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, findings_fixed: 0, elapsed: None };
     /// let out = HumanRenderer::new(false).render(&files, &diagnostics, |_| None, &summary);
     /// assert!(out.starts_with("error[KL1001]: `Pod` object has no `apiVersion`\n"));
     /// assert!(out.ends_with("Found 1 error. Checked 1 file and 1 object.\n"));
@@ -234,10 +236,14 @@ pub(crate) fn summary_line(diagnostics: &[Diagnostic], summary: &Summary) -> Str
         (n > 0).then(|| plural(n, noun))
     })
     .collect();
+    let after = match summary.findings_fixed {
+        0 => String::new(),
+        n => format!(" after fixing {}", plural(n, "finding")),
+    };
     let found = match parts.as_slice() {
-        [] => "All checks passed.".to_owned(),
-        [one] => format!("Found {one}."),
-        [init @ .., last] => format!("Found {} and {last}.", init.join(", ")),
+        [] => format!("All checks passed{after}."),
+        [one] => format!("Found {one}{after}."),
+        [init @ .., last] => format!("Found {} and {last}{after}.", init.join(", ")),
     };
     let skipped = match summary.files_skipped {
         0 => String::new(),

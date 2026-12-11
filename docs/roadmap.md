@@ -70,9 +70,15 @@ first).
   apart: quoting `data: {password: 1234}` in a Secret makes the server store other bytes
 - [x] Second safe fix, with an end to end case whose fixed text the server accepts:
   quote a KL1102 scalar where a string belongs, but not a `byte` or `date-time` string
-- [ ] `kubelint check --fix`, `--diff` (print a unified diff, change nothing) and
-  `--unsafe-fixes`, with the findings left after fixing in every output format. Human
-  output marks a finding that `--fix` can fix, and the summary counts them
+- [x] `kubelint check --fix` and `--unsafe-fixes`, with the findings left after fixing
+  in every output format, standard input as a filter, the count of fixed findings in
+  the human summary, and `docs/user/autofix.md`
+- [ ] `kubelint check --diff`: print a unified diff of the fixes `--fix` would apply,
+  change nothing, exit 1 when some file would change. `--unsafe-fixes` then works with
+  `--fix` or `--diff`
+- [ ] Human output marks a finding that the run's fixes would fix (safe ones, plus
+  unsafe ones with `--unsafe-fixes`), and the summary counts them with a hint to run
+  `--fix`
 - [ ] First unsafe fix, with an end to end case whose fixed text the server accepts:
   rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
   that key (no fix when the help names a later Kubernetes version)
@@ -97,8 +103,9 @@ first).
   marketplace needs an account (see Backlog)
 - [ ] Attach the `.vsix` to each GitHub Release, through a custom publish job set up in
   `dist-workspace.toml` like the ghcr.io image
-- [ ] User docs: autofix, and editor setup for VS Code (installing the `.vsix` from a
-  release) and for any editor with an LSP client
+- [ ] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
+  for any editor with an LSP client, and the editor's quick fixes in
+  `docs/user/autofix.md`
 
 ## Known gaps
 
@@ -138,6 +145,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   the rest) keeps its written `metadata.namespace`: KL1008 reports an invalid one and
   KL1004 tells two such objects apart, although the API server ignores it. Adding the
   kinds fixes it.
+
+- The CLI tests repeat their helpers: `without_timing` and a temporary project type are
+  written again in `crates/kubelint/tests/cli.rs`, `gitignore.rs` and `fix.rs`. A shared
+  `tests/common/mod.rs` would hold them. Nothing tests `--fix` on a file that cannot be
+  written (the tests may run as root, which writes read-only files), nor a fix that
+  fails, which needs a rule with a broken fix.
 
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.

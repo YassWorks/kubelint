@@ -137,6 +137,9 @@ A few more things worth knowing:
   `--format sarif` feeds GitHub code scanning, `--format github` annotates pull requests
   in GitHub Actions; see
   [output formats](docs/user/output-formats.md).
+- **Autofix:** `kubelint check --fix` applies the safe fixes some rules offer (quoting an
+  env value YAML reads as a number, for example) and reports what is left. See
+  [autofix](docs/user/autofix.md).
 - **Rules:** `kubelint rules` lists every rule (`--format json` for scripts) and
   `kubelint rule KL1001` (or `kubelint rule missing-api-version`) explains one.
 
@@ -176,6 +179,8 @@ See the full [rule catalog](docs/rules/README.md).
   exclusions.
 - [Suppressions](docs/user/suppressions.md): silencing findings with comments and
   annotations.
+- [Autofix](docs/user/autofix.md): `--fix`, safe and unsafe fixes, fixing standard
+  input.
 - [CI integration](docs/user/ci-integration.md): GitHub Actions, GitLab CI, pre-commit.
 - [Output formats](docs/user/output-formats.md): human, JSON, SARIF and GitHub output.
 - [Schema validation](docs/user/schema-validation.md): choosing the Kubernetes version,

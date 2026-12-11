@@ -132,7 +132,7 @@ pub(crate) fn apply(
     let mut applied = Vec::new();
     for (index, diagnostic) in diagnostics.iter().enumerate() {
         let Some(fix) = &diagnostic.fix else { continue };
-        if fix.applicability == Applicability::Unsafe && applicability == Applicability::Safe {
+        if !applicability.allows(fix.applicability) {
             continue;
         }
         let before = taken.len();

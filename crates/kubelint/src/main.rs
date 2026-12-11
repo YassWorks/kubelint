@@ -3,18 +3,19 @@
 
 mod discover;
 mod exclude;
+mod fixing;
 mod rules_cmd;
 mod self_cmd;
 mod settings;
 
-use std::io::{IsTerminal as _, Read as _, Write as _};
+use std::io::{IsTerminal as _, Read as _};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Instant;
 
 use anyhow::Context as _;
 use clap::{Parser, Subcommand, ValueEnum};
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_linter::{Linter, rules};
 use kubelint_output::{
     GithubRenderer, HumanRenderer, JsonRenderer, SarifRenderer, SarifRule, Summary,
@@ -99,6 +100,16 @@ struct CheckArgs {
     /// latest supported version.
     #[arg(long, value_name = "VERSION")]
     kubernetes_version: Option<String>,
+
+    /// Apply the safe fixes of the findings and write the files that change, then report
+    /// the findings left. With `-`, the fixed text goes to stdout and the findings to
+    /// stderr.
+    #[arg(long)]
+    fix: bool,
+
+    /// With `--fix`, also apply unsafe fixes, which may change what the manifest means.
+    #[arg(long, requires = "fix")]
+    unsafe_fixes: bool,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]
@@ -184,12 +195,16 @@ fn main() -> ExitCode {
 
 fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
     let start = Instant::now();
+    let filter = args.fix && args.paths.iter().any(|path| path.as_os_str() == "-");
+    let report_on_terminal = if filter {
+        std::io::stderr().is_terminal()
+    } else {
+        std::io::stdout().is_terminal()
+    };
     let color = match args.color {
         ColorChoice::Always => true,
         ColorChoice::Never => false,
-        ColorChoice::Auto => {
-            std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none()
-        }
+        ColorChoice::Auto => report_on_terminal && std::env::var_os("NO_COLOR").is_none(),
     };
     let cwd = std::env::current_dir().context("cannot read the current directory")?;
     let source = if args.isolated {
@@ -217,17 +232,36 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
     if let Some(note) = helm_note(&discovery) {
         eprintln!("{note}");
     }
-    let files = read_inputs(&discovery.inputs)?;
-    let result = Linter::new(settings.rules)
-        .with_kubernetes_version(settings.kubernetes_version)
-        .lint(&files);
+    let mut files = read_inputs(&discovery.inputs)?;
+    let linter = Linter::new(settings.rules).with_kubernetes_version(settings.kubernetes_version);
+    let result = linter.lint(&files);
+    let outcome = if args.fix {
+        let applicability = if args.unsafe_fixes {
+            Applicability::Unsafe
+        } else {
+            Applicability::Safe
+        };
+        fixing::fix(
+            &linter,
+            &discovery.inputs,
+            &mut files,
+            result.diagnostics,
+            applicability,
+        )
+    } else {
+        fixing::Outcome {
+            diagnostics: result.diagnostics,
+            ..fixing::Outcome::default()
+        }
+    };
     let summary = Summary {
         files_checked: files.len(),
         objects_checked: result.objects_checked,
         files_skipped: discovery.files_skipped(),
+        findings_fixed: outcome.fixed,
         elapsed: Some(start.elapsed()),
     };
-    let diagnostics = &result.diagnostics;
+    let diagnostics = &outcome.diagnostics;
     let output = match args.format {
         OutputFormat::Human => {
             HumanRenderer::new(color).render(&files, diagnostics, rule_name, &summary)
@@ -237,16 +271,33 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
         OutputFormat::Sarif => SarifRenderer::new(env!("CARGO_PKG_VERSION"), &sarif_rules())
             .render(&files, diagnostics),
     };
-    let failed = kubelint_linter::fails(diagnostics, settings.fail_on);
-    let code = ExitCode::from(if failed { EXIT_FINDINGS } else { 0 });
-    print(&output, code)
+    let code = ExitCode::from(if outcome.failed {
+        EXIT_FAILURE
+    } else if kubelint_linter::fails(diagnostics, settings.fail_on) {
+        EXIT_FINDINGS
+    } else {
+        0
+    });
+    let stdin = discovery
+        .inputs
+        .iter()
+        .position(|input| matches!(input, Input::Stdin));
+    match stdin {
+        Some(i) if filter => {
+            print(files[i].text(), code)?;
+            write_to(std::io::stderr().lock(), &output, code)
+        }
+        _ => print(&output, code),
+    }
 }
 
 fn print(text: &str, code: ExitCode) -> anyhow::Result<ExitCode> {
-    let mut stdout = std::io::stdout().lock();
-    stdout
-        .write_all(text.as_bytes())
-        .and_then(|()| stdout.flush())
+    write_to(std::io::stdout().lock(), text, code)
+}
+
+fn write_to(mut out: impl std::io::Write, text: &str, code: ExitCode) -> anyhow::Result<ExitCode> {
+    out.write_all(text.as_bytes())
+        .and_then(|()| out.flush())
         .context("cannot write the output")?;
     Ok(code)
 }
