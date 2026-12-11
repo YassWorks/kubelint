@@ -27,7 +27,7 @@ impl GithubRenderer {
     ///     "`Pod` object has no `apiVersion`",
     ///     Label::new(FileId(0), range),
     /// )];
-    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, elapsed: None };
+    /// let summary = Summary { files_checked: 1, objects_checked: 1, files_skipped: 0, findings_fixed: 0, elapsed: None };
     /// let out = GithubRenderer.render(&files, &diagnostics, |_| Some("missing-api-version"), &summary);
     /// assert!(out.starts_with(
     ///     "::error file=pod.yaml,line=1,col=1,endLine=1,endColumn=10,\

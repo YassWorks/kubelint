@@ -1,0 +1,17 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--fix\", \".\"], None)"
+---
+exit: 1
+--- stdout
+error[KL1102]: `data[nested]` of ConfigMap `plain` must be a string, not a mapping
+ --> unfixable.yaml:7:11
+  |
+7 |   nested: {a: b}
+  |           ^^^^^^
+  |
+  = help: write a value of that type
+  = note: rule `invalid-field-type`
+
+Found 1 error after fixing 2 findings. Checked 2 files and 3 objects in [TIME].
+--- stderr

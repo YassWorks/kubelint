@@ -84,6 +84,19 @@ impl Applicability {
             Applicability::Unsafe => "unsafe",
         }
     }
+
+    /// Whether a run that applies `self` fixes applies a fix of `fix`: `Unsafe` allows
+    /// both.
+    ///
+    /// ```
+    /// use kubelint_diagnostics::Applicability;
+    ///
+    /// assert!(Applicability::Unsafe.allows(Applicability::Safe));
+    /// assert!(!Applicability::Safe.allows(Applicability::Unsafe));
+    /// ```
+    pub fn allows(self, fix: Applicability) -> bool {
+        self == Applicability::Unsafe || fix == Applicability::Safe
+    }
 }
 
 /// A set of edits that resolves a diagnostic. All edits apply to the file of the

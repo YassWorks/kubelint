@@ -11,7 +11,9 @@
 
 Whatever the format, the exit code is the same: `0` when nothing at or above the
 `fail-on` severity was found, `1` when something was, `2` when kubelint could not run
-(for example an invalid configuration file). Notes and errors that stop the run are
+(for example an invalid configuration file) or a file's fixes failed (see
+[autofix](autofix.md)). With `--fix` and `-`, the output goes to standard error, because
+standard output holds the fixed text. Notes and errors that stop the run are
 printed on standard error in the human format.
 
 ## `human`
@@ -247,7 +249,8 @@ the code and name, the summary, a line with the category, severity and default s
 (followed by ``Fix: `safe`.`` or ``Fix: `unsafe`.`` when the rule offers fixes), then
 the explanation. An unknown code or name is an error, exit code 2.
 
-**Why `fix` names the applicability:** the planned `--fix` applies safe fixes only, so
+**Why `fix` names the applicability:** `--fix` applies safe fixes only (see
+[autofix](autofix.md)), so
 a user choosing rules needs to know which fixes it applies, not only that a rule has
 some.
 

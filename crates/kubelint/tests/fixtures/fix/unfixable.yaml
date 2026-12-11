@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: plain
+data:
+  port: "8080"
+  nested: {a: b}

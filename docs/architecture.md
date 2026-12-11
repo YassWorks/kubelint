@@ -439,6 +439,21 @@ below `--fail-on` are fixed like the others, because the threshold decides the e
 not what is worth fixing. A file is written only when its text changed, in place, through
 `std::fs::write`, which keeps its permissions.
 
+The CLI lints every file once, as `check` does, and calls `Linter::fix` only for the
+files with a finding whose fix the run allows. A file whose fixes succeed but that
+cannot be written is treated like a `FixError`: its findings come from its original
+text, the error goes to stderr and the run exits with code 2. The human and GitHub
+summary line ends its count with `after fixing N findings` (`Found 1 error after fixing
+2 findings.`), so the line still starts with `Found` or `All checks passed`.
+
+**Why:** most files of a repository have nothing to fix, and `Linter::fix` lints its
+file again; calling it for those files would double the run's work for nothing.
+Keeping the start of the summary line keeps it easy to grep in CI logs.
+
+**Rejected:** calling `Linter::fix` on every file (twice the lint time on a repository
+with few fixes); a separate `Fixed N findings.` sentence before the count (two
+sentences that both describe the findings).
+
 **Output and exit code.** After fixing, kubelint reports the findings left in the fixed
 text, in the chosen format, with positions in the fixed text, and the exit code follows
 those findings and `--fail-on` as for `check` (2 if any file had a `FixError`). The human

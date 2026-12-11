@@ -33,6 +33,7 @@ fn renders_levels_positions_and_summary() {
         files_checked: 2,
         objects_checked: 2,
         files_skipped: 0,
+        findings_fixed: 0,
         elapsed: Some(std::time::Duration::from_millis(3)),
     };
     let out = GithubRenderer.render(
