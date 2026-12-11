@@ -6,6 +6,7 @@ use assert_cmd::Command;
 
 const FIXABLE: &str = include_str!("fixtures/fix/fixable.yaml");
 const UNFIXABLE: &str = include_str!("fixtures/fix/unfixable.yaml");
+const ALIASED: &str = include_str!("fixtures/fix/aliased.yaml");
 const NO_NEWLINE: &str = include_str!("fixtures/fix/no-newline.yaml");
 const SEVERITY_INFO: &str = include_str!("fixtures/fix/kubelint.toml");
 
@@ -176,4 +177,11 @@ fn diff_cannot_be_combined_with_fix_format_or_fail_on() {
         assert!(out.contains("cannot be used with"), "{out}");
     }
     assert_eq!(project.read("fixable.yaml"), FIXABLE);
+}
+
+#[test]
+fn check_marks_findings_with_a_fix_but_not_on_an_alias() {
+    let project = Project::new("mark");
+    project.write("aliased.yaml", ALIASED);
+    insta::assert_snapshot!(project.run(&["fixable.yaml", "aliased.yaml"], None));
 }

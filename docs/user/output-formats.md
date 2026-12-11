@@ -20,7 +20,8 @@ printed on standard error in the human format.
 ## `human`
 
 Code snippets pointing at the exact line and column, with help and the rule name, then a
-summary line. `--color auto|always|never` controls colors. Columns count characters
+summary line. A finding with a fix has a `fixable with` note naming the flags that
+apply it, and the summary counts those findings ([autofix](autofix.md)). `--color auto|always|never` controls colors. Columns count characters
 (Unicode code points). The layout is for people and may change between versions; do not
 parse it.
 
