@@ -8,6 +8,7 @@ error[KL1101]: Deployment `replica` has no field `spec.replica` in Kubernetes 1.
 7 |   replica: 2
   |   ^^^^^^^
   = help: did you mean `replicas`?
+  = unsafe fix at 7:3: replace "replica" with "replicas"
 
 error[KL1101]: Deployment `pull-policy` has no field `spec.template.spec.containers[0].imagePullpolicy` in Kubernetes 1.37
   --> correctness/KL1101.yaml:33:11
@@ -15,6 +16,7 @@ error[KL1101]: Deployment `pull-policy` has no field `spec.template.spec.contain
 33 |           imagePullpolicy: Always
    |           ^^^^^^^^^^^^^^^
   = help: did you mean `imagePullPolicy`?
+  = unsafe fix at 33:11: replace "imagePullpolicy" with "imagePullPolicy"
 
 error[KL1101]: CronJob `report` has no field `spec.jobTemplate.spec.template.spec.containers[0].ports[0].protocl` in Kubernetes 1.37
   --> correctness/KL1101.yaml:52:19
@@ -22,6 +24,7 @@ error[KL1101]: CronJob `report` has no field `spec.jobTemplate.spec.template.spe
 52 |                   protocl: TCP
    |                   ^^^^^^^
   = help: did you mean `protocol`?
+  = unsafe fix at 52:19: replace "protocl" with "protocol"
 
 error[KL1101]: Pod `misplaced` has no field `spec.image` in Kubernetes 1.37
   --> correctness/KL1101.yaml:60:3
@@ -43,6 +46,7 @@ error[KL1101]: Service `label` has no field `metadata.label` in Kubernetes 1.37
 76 |   label: {app: web}
    |   ^^^^^
   = help: did you mean `labels`?
+  = unsafe fix at 76:3: replace "label" with "labels"
 
 error[KL1101]: Service `status` has no field `status.loadBalancr` in Kubernetes 1.37
   --> correctness/KL1101.yaml:88:3
@@ -50,6 +54,7 @@ error[KL1101]: Service `status` has no field `status.loadBalancr` in Kubernetes 
 88 |   loadBalancr: {}
    |   ^^^^^^^^^^^
   = help: did you mean `loadBalancer`?
+  = unsafe fix at 88:3: replace "loadBalancr" with "loadBalancer"
 
 error[KL1101]: ConfigMap `config` has no field `date` in Kubernetes 1.37
   --> correctness/KL1101.yaml:97:5
@@ -57,6 +62,7 @@ error[KL1101]: ConfigMap `config` has no field `date` in Kubernetes 1.37
 97 |     date: {key: value}
    |     ^^^^
   = help: did you mean `data`?
+  = unsafe fix at 97:5: replace "date" with "data"
 
 error[KL1101]: Secret `secret` has no field `tpye` in Kubernetes 1.37
    --> correctness/KL1101.yaml:104:1
@@ -65,4 +71,62 @@ error[KL1101]: Secret `secret` has no field `tpye` in Kubernetes 1.37
     | ^^^^
   = help: remove it, or check its spelling and indentation
 
-9 finding(s) in 16 object(s)
+error[KL1101]: Pod `both` has no field `spec.containers[0].imagee` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:125:7
+    |
+125 |       imagee: nginx:1.28
+    |       ^^^^^^
+  = help: did you mean `image`?
+
+error[KL1101]: Pod `merged` has no field `spec.containers[1].imagee` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:138:7
+    |
+138 |       imagee: nginx:1.28
+    |       ^^^^^^
+  = help: did you mean `image`?
+
+error[KL1101]: Pod `flow` has no field `spec.containers[0].imagee` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:146:28
+    |
+146 |   containers: [{name: web, imagee: "nginx:1.27"}]
+    |                            ^^^^^^
+  = help: did you mean `image`?
+  = unsafe fix at 146:28: replace "imagee" with "image"
+
+error[KL1101]: Pod `flow` has no field `spec.restartPolicé` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:147:3
+    |
+147 |   restartPolicé: Always
+    |   ^^^^^^^^^^^^^
+  = help: did you mean `restartPolicy`?
+  = unsafe fix at 147:3: replace "restartPolicé" with "restartPolicy"
+
+error[KL1101]: Deployment `twice` has no field `spec.replica` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:155:3
+    |
+155 |   replica: 2
+    |   ^^^^^^^
+  = help: did you mean `replicas`?
+
+error[KL1101]: Deployment `twice` has no field `spec.replics` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:156:3
+    |
+156 |   replics: 3
+    |   ^^^^^^^
+  = help: did you mean `replicas`?
+
+error[KL1101]: Service `quoted` has no field `spec.selectr` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:171:3
+    |
+171 |   "selectr": {app: web}
+    |   ^^^^^^^^^
+  = help: did you mean `selector`?
+
+error[KL1101]: Service `quoted` has no field `spec.ports[0].protocl` in Kubernetes 1.37
+   --> correctness/KL1101.yaml:172:28
+    |
+172 |   ports: [{port: 80, !!str protocl: TCP}]
+    |                            ^^^^^^^
+  = help: did you mean `protocol`?
+
+17 finding(s) in 21 object(s)

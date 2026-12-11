@@ -33,7 +33,8 @@ Found 2 errors and 2 warnings, 2 fixable with `--fix`. Checked 1 file and 2 obje
   the one the file already spells out. Quoting `value: 8080` as `value: "8080"` (KL1009)
   is safe, because a Kubernetes env value is a string and the characters stay the same.
 - An **unsafe** fix may change what the manifest means: it picks one reading among
-  several, adds a field or changes what a container may do.
+  several, adds a field or changes what a container may do. Renaming `replica` to
+  `replicas` (KL1101) is unsafe, because the suggestion is a guess.
 
 `--fix` applies safe fixes only. `--fix --unsafe-fixes` applies both, so read the
 changes before you commit them, or look at them first with

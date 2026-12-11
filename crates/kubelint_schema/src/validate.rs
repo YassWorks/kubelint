@@ -18,9 +18,11 @@ pub struct Problem<'a> {
 #[derive(Debug, Clone)]
 pub enum ProblemKind<'a> {
     /// A key that a closed object does not define. `known` holds the keys it does.
+    /// `mapping`'s entries include those a merge key (`<<`) brings in.
     UnknownField {
         key: &'a Node,
         known: &'a crate::Object,
+        mapping: &'a Node,
     },
     /// A value the field's shape does not accept. `expected` is never [`Shape::Ref`].
     WrongType {
@@ -189,6 +191,7 @@ impl Schema {
                                 kind: ProblemKind::UnknownField {
                                     key: &entry.key,
                                     known: fields,
+                                    mapping: node,
                                 },
                                 path: FieldPath(with(&path, Segment::Field(key))),
                             }),
