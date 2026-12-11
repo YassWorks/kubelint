@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use kubelint_diagnostics::{Diagnostic, Label, Severity};
+use kubelint_diagnostics::{Applicability, Diagnostic, Edit, Fix, Label, Severity};
 use kubelint_output::{HumanRenderer, Summary};
 use kubelint_source::{FileId, SourceFile, TextRange, TextSize};
 
@@ -244,4 +244,62 @@ fn a_label_at_the_end_of_a_file_is_on_its_last_line() {
     let out = render(&files, &diagnostics, Summary::default());
     assert!(out.contains(" --> eof.yaml:2:"), "{out}");
     assert!(out.contains("2 | b: [2"), "{out}");
+}
+
+#[test]
+fn findings_with_a_fix_say_which_flags_fix_them() {
+    let files = files();
+    let range = find(&files, 0, "nginx:1.27", 0);
+    let with_fix = |applicability| {
+        Diagnostic::new(
+            "KL3001",
+            Severity::Warning,
+            "message",
+            Label::new(FileId(0), range),
+        )
+        .with_help("help")
+        .with_fix(Fix {
+            applicability,
+            edits: vec![Edit {
+                range,
+                replacement: "\"nginx:1.27\"".to_owned(),
+            }],
+        })
+    };
+    let diagnostics = [
+        with_fix(Applicability::Safe),
+        with_fix(Applicability::Safe),
+        with_fix(Applicability::Unsafe),
+        Diagnostic::new(
+            "KL1001",
+            Severity::Error,
+            "message",
+            Label::new(FileId(0), range),
+        ),
+    ];
+    let summary = Summary {
+        files_checked: 1,
+        objects_checked: 1,
+        ..Summary::default()
+    };
+    insta::assert_snapshot!(render(&files, &diagnostics, summary));
+    let last_line = |diagnostics: &[Diagnostic], findings_fixed| {
+        let summary = Summary {
+            findings_fixed,
+            ..summary
+        };
+        render(&files, diagnostics, summary)
+            .lines()
+            .last()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    assert_eq!(
+        last_line(&diagnostics[2..], 2),
+        "Found 1 error and 1 warning after fixing 2 findings, 1 fixable with `--fix --unsafe-fixes`. Checked 1 file and 1 object."
+    );
+    assert_eq!(
+        last_line(&diagnostics[3..], 0),
+        "Found 1 error. Checked 1 file and 1 object."
+    );
 }

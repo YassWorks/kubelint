@@ -2,7 +2,7 @@ use std::ops::Range;
 use std::time::Duration;
 
 use annotate_snippets::{Annotation, AnnotationKind, Group, Level, Renderer, Snippet};
-use kubelint_diagnostics::{Diagnostic, Label, Severity};
+use kubelint_diagnostics::{Applicability, Diagnostic, Label, Severity};
 use kubelint_source::{FileId, SourceFile, TextRange, TextSize};
 
 use crate::{file, path_string};
@@ -70,7 +70,7 @@ impl HumanRenderer {
             out.push_str(&renderer.render(&report));
             out.push_str("\n\n");
         }
-        out.push_str(&summary_line(diagnostics, summary));
+        out.push_str(&summary_line(diagnostics, summary, Fixable::Count));
         out.push('\n');
         out
     }
@@ -172,10 +172,22 @@ fn group<'a>(
     if let Some(help) = &diagnostic.help {
         group = group.element(Level::HELP.message(help.as_str()));
     }
+    if let Some(fix) = &diagnostic.fix {
+        group = group.element(
+            Level::NOTE.message(format!("fixable with `{}`", fix_command(fix.applicability))),
+        );
+    }
     if let Some(name) = rule_name {
         group = group.element(Level::NOTE.message(format!("rule `{name}`")));
     }
     group
+}
+
+fn fix_command(applicability: Applicability) -> &'static str {
+    match applicability {
+        Applicability::Safe => "--fix",
+        Applicability::Unsafe => "--fix --unsafe-fixes",
+    }
 }
 
 fn annotation(label: &Label, kind: AnnotationKind, span: Range<usize>) -> Annotation<'_> {
@@ -221,7 +233,13 @@ fn span(file: &SourceFile, range: TextRange) -> Range<usize> {
 /// `Found 2 errors and 1 warning. Checked 3 files and 12 objects in 42ms.`, or `All
 /// checks passed.` first when there is nothing to report. Skipped files, if any, come
 /// before the timing: `Checked 3 files and 12 objects, skipped 2 files in 42ms.`
-pub(crate) fn summary_line(diagnostics: &[Diagnostic], summary: &Summary) -> String {
+/// Human output counts the findings with a fix after the others:
+/// ``Found 2 errors, 1 fixable with `--fix`.``
+pub(crate) fn summary_line(
+    diagnostics: &[Diagnostic],
+    summary: &Summary,
+    fixable: Fixable,
+) -> String {
     let parts: Vec<String> = [
         (Severity::Error, "error"),
         (Severity::Warning, "warning"),
@@ -240,10 +258,14 @@ pub(crate) fn summary_line(diagnostics: &[Diagnostic], summary: &Summary) -> Str
         0 => String::new(),
         n => format!(" after fixing {}", plural(n, "finding")),
     };
+    let fixes = match fixable {
+        Fixable::Count => fixable_count(diagnostics),
+        Fixable::Omit => String::new(),
+    };
     let found = match parts.as_slice() {
         [] => format!("All checks passed{after}."),
-        [one] => format!("Found {one}{after}."),
-        [init @ .., last] => format!("Found {} and {last}{after}.", init.join(", ")),
+        [one] => format!("Found {one}{after}{fixes}."),
+        [init @ .., last] => format!("Found {} and {last}{after}{fixes}.", init.join(", ")),
     };
     let skipped = match summary.files_skipped {
         0 => String::new(),
@@ -258,6 +280,37 @@ pub(crate) fn summary_line(diagnostics: &[Diagnostic], summary: &Summary) -> Str
         plural(summary.files_checked, "file"),
         plural(summary.objects_checked, "object"),
     )
+}
+
+/// Whether the summary line counts the findings that `--fix` can fix.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Fixable {
+    Count,
+    Omit,
+}
+
+fn fixable_count(diagnostics: &[Diagnostic]) -> String {
+    let count = |applicability| {
+        diagnostics
+            .iter()
+            .filter(|d| {
+                d.fix
+                    .as_ref()
+                    .is_some_and(|f| f.applicability == applicability)
+            })
+            .count()
+    };
+    let (safe, unsafe_) = (count(Applicability::Safe), count(Applicability::Unsafe));
+    let (fix, both) = (
+        fix_command(Applicability::Safe),
+        fix_command(Applicability::Unsafe),
+    );
+    match (safe, unsafe_) {
+        (0, 0) => String::new(),
+        (n, 0) => format!(", {n} fixable with `{fix}`"),
+        (0, n) => format!(", {n} fixable with `{both}`"),
+        (s, u) => format!(", {s} fixable with `{fix}` and {u} with `{both}`"),
+    }
 }
 
 fn plural(n: usize, noun: &str) -> String {

@@ -475,8 +475,7 @@ flags would be ignored without a word); `a/` and `b/` prefixes as in `git diff` 
 text, in the chosen format, with positions in the fixed text, and the exit code follows
 those findings and `--fail-on` as for `check` (2 if any file had a `FixError`). The human
 summary adds how many findings were fixed. The machine formats list only the remaining
-findings, so their schemas do not change. A finding that the run's fixes would fix (safe
-ones, plus unsafe ones with `--unsafe-fixes`) is marked in human output.
+findings, so their schemas do not change.
 
 - `--diff` computes the fixes `--fix` would apply (with `--unsafe-fixes`, the unsafe ones
   too) without `--fix` being given, writes nothing, and prints a unified diff of every
@@ -497,6 +496,27 @@ input behavior matches Ruff, so an editor or a pipe can use it.
 something only a human reads); refusing `--fix` on standard input (it rules out the filter
 use); a `fix` key in `kubelint.toml` (writing files is a decision for each run, and a
 config file that makes `kubelint check` write would surprise a CI job).
+
+**Marking what `--fix` can fix.** Human output marks every finding with a fix by a
+`fixable with` note naming the flags that apply it (`--fix`, or `--fix --unsafe-fixes`
+for an unsafe fix). The summary line counts them in a clause after the finding counts:
+
+``Found 3 errors, 2 fixable with `--fix` and 1 with `--fix --unsafe-fixes`.``
+
+GitHub output has no marker and no count. A finding whose fix the engine removed (an
+aliased anchor) has no fix, so it gets no marker.
+
+**Why:** the marker tells the reader the exact command. `--unsafe-fixes` needs `--fix`
+or `--diff`, so a plain `check` cannot say which fixes the user would accept, and
+showing both kinds with their own flags leaves that choice to the reader. After `--fix`,
+only the findings whose fixes it did not apply keep a marker, which is what is left for
+`--unsafe-fixes`.
+
+**Rejected:** marking unsafe fixes only when `--unsafe-fixes` is given (it cannot be
+given without fixing); Ruff's `[*]` before the message (a symbol to learn, where a note
+says it in words); a count in GitHub annotations (an annotation cannot run a command);
+the count in parentheses after the finding counts (`2 warnings (4 fixable)` reads as if
+it counted the warnings).
 
 **Checking a fix end to end.** A fix is right only if the server agrees. The fixture
 check (`cargo xtask e2e`) gains a second step for every case that the rule reports with a

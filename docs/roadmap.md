@@ -76,9 +76,8 @@ first).
 - [x] `kubelint check --diff`: print a unified diff of the fixes `--fix` would apply,
   change nothing, exit 1 when some file would change. `--unsafe-fixes` then works with
   `--fix` or `--diff`
-- [ ] Human output marks a finding that the run's fixes would fix (safe ones, plus
-  unsafe ones with `--unsafe-fixes`), and the summary counts them with a hint to run
-  `--fix`
+- [x] Human output marks a finding with a fix by a note naming the flags that apply it
+  (`--fix`, or `--fix --unsafe-fixes`), and the summary counts them
 - [ ] First unsafe fix, with an end to end case whose fixed text the server accepts:
   rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
   that key (no fix when the help names a later Kubernetes version)

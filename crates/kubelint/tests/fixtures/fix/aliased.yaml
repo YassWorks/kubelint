@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shared
+data:
+  port: &p 8080
+  other: *p

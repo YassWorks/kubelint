@@ -1,0 +1,43 @@
+---
+source: crates/kubelint_output/tests/human.rs
+expression: "render(&files, &diagnostics, summary)"
+---
+warning[KL3001]: message
+  --> deploy/web.yaml:11:16
+   |
+11 |         image: nginx:1.27
+   |                ^^^^^^^^^^
+   |
+   = help: help
+   = note: fixable with `--fix`
+   = note: rule `missing-memory-limit`
+
+warning[KL3001]: message
+  --> deploy/web.yaml:11:16
+   |
+11 |         image: nginx:1.27
+   |                ^^^^^^^^^^
+   |
+   = help: help
+   = note: fixable with `--fix`
+   = note: rule `missing-memory-limit`
+
+warning[KL3001]: message
+  --> deploy/web.yaml:11:16
+   |
+11 |         image: nginx:1.27
+   |                ^^^^^^^^^^
+   |
+   = help: help
+   = note: fixable with `--fix --unsafe-fixes`
+   = note: rule `missing-memory-limit`
+
+error[KL1001]: message
+  --> deploy/web.yaml:11:16
+   |
+11 |         image: nginx:1.27
+   |                ^^^^^^^^^^
+   |
+   = note: rule `missing-api-version`
+
+Found 1 error and 3 warnings, 2 fixable with `--fix` and 1 with `--fix --unsafe-fixes`. Checked 1 file and 1 object.

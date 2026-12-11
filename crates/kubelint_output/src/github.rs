@@ -3,7 +3,7 @@
 use kubelint_diagnostics::{Diagnostic, Severity};
 use kubelint_source::SourceFile;
 
-use crate::human::summary_line;
+use crate::human::{Fixable, summary_line};
 use crate::{Summary, file, message_with_help, path_string};
 
 /// Renders diagnostics as GitHub Actions workflow commands, one line each, then the
@@ -49,7 +49,7 @@ impl GithubRenderer {
             elapsed: None,
             ..*summary
         };
-        out.push_str(&summary_line(diagnostics, &summary));
+        out.push_str(&summary_line(diagnostics, &summary, Fixable::Omit));
         out.push('\n');
         out
     }

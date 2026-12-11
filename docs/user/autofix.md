@@ -11,6 +11,19 @@ error[KL1102]: `data[nested]` of ConfigMap `plain` must be a string, not a mappi
 Found 1 error after fixing 2 findings. Checked 2 files and 3 objects in 9ms.
 ```
 
+In human output, a finding with a fix has a note naming the flags that apply it, and the
+summary line counts them:
+
+```console
+$ kubelint check k8s/
+...
+   = help: quote the value: `value: "8080"`
+   = note: fixable with `--fix`
+   = note: rule `non-string-env-value`
+...
+Found 2 errors and 2 warnings, 2 fixable with `--fix`. Checked 1 file and 2 objects in 15ms.
+```
+
 `kubelint rules` shows which rules offer fixes, in its `FIX` column, and
 `kubelint rule <CODE>` says it on the rule's page.
 
