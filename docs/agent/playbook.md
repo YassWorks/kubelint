@@ -504,6 +504,20 @@ Traps earlier runs fell into. Add new ones as you find them.
   kinds of fields its rule reports and run the fixed text for one of each against the
   server.
 
+- The session's Stop hook refuses to end a turn while the working tree has changes or
+  the branch has commits that are not pushed, and every wait for a background task ends
+  a turn. Before waiting, commit the next item's work in progress and push it (the
+  `wip-*` branch to `claude/<topic>`, or the session branch). The purge workflow
+  deletes the extra branch later.
+- A self-review subagent that runs the change finds false claims that reading misses:
+  `kubectl apply` accepts a duplicate key and keeps the last value without a word (only
+  KL0002 reports it), and a `patch -p0` claim held only for paths below the current
+  directory. Run every claim about kubectl or another tool before writing it, and give
+  the subagent the commands you ran.
+- clap's `conflicts_with` on an argument with a default value (`--format`) triggers only
+  when the user writes it, so a flag can conflict with `--format` without breaking a run
+  that leaves it out.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
