@@ -4,6 +4,16 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.29.0] - 2026-12-12
+
+### Features
+
+- set KL2002 allowPrivilegeEscalation to false as an unsafe fix (#194)
+
+### Other changes
+
+- move settings resolution into the kubelint_settings crate (#196)
+
 ## [0.28.0] - 2026-12-11
 
 ### Features
