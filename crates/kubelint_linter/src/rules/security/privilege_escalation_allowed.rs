@@ -1,9 +1,10 @@
 //! KL2002 `privilege-escalation-allowed`.
 
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Fix, Severity};
 use kubelint_yaml::Node;
 
 use super::{container_range, container_subject};
+use crate::rules::edit::set_field;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a container that does not set `securityContext.allowPrivilegeEscalation` to
@@ -22,7 +23,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: false,
-    fix: None,
+    fix: Some(Applicability::Unsafe),
     summary: "A container does not set `allowPrivilegeEscalation: false`.",
     explanation: include_str!("privilege_escalation_allowed.md"),
 };
@@ -60,10 +61,22 @@ impl Rule for PrivilegeEscalationAllowed {
                     "does not set `allowPrivilegeEscalation: false`",
                 ),
             };
-            cx.report(
-                cx.diagnostic(range, format!("{} {problem}", container_subject(container)))
-                    .with_help("set `securityContext.allowPrivilegeEscalation: false`"),
-            );
+            let mut diagnostic = cx
+                .diagnostic(range, format!("{} {problem}", container_subject(container)))
+                .with_help("set `securityContext.allowPrivilegeEscalation: false`");
+            if let Some(edit) = set_field(
+                cx.file().text(),
+                container.node(),
+                &["securityContext", "allowPrivilegeEscalation"],
+                "false",
+                cx.line_ending(),
+            ) {
+                diagnostic = diagnostic.with_fix(Fix {
+                    applicability: Applicability::Unsafe,
+                    edits: vec![edit],
+                });
+            }
+            cx.report(diagnostic);
         }
     }
 }

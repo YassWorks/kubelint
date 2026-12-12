@@ -10,6 +10,14 @@ containers (KL2001 `privileged-container` reports those), containers that add
 `CAP_SYS_ADMIN` (written with the prefix: Kubernetes accepts `false` next to
 `SYS_ADMIN`), and containers of Windows pods (`spec.os.name: windows`).
 
+`kubelint check --fix --unsafe-fixes` sets the field to `false`, adding
+`securityContext` when the container has none. The fix is unsafe because it changes
+what the container may do: a process that gains root through a setuid binary such as
+`sudo` no longer can. It is not offered when the field or `securityContext` is written
+twice or comes from a merge key (`<<`), when the field has a tag such as `!!bool`, when
+an anchor or an alias is involved (the edit would change every user of the anchor),
+or when the container ends in a block scalar (`|` or `>`).
+
 This rule is off by default: most manifests do not set this field, so it would warn on
 nearly every container. Enable it with `--select KL2002` or in `kubelint.toml`.
 
