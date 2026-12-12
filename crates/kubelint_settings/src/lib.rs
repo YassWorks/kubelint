@@ -1,17 +1,18 @@
 //! Loading the configuration file and turning it, with the command-line flags, into the
 //! rules and fail threshold of a run (`docs/user/configuration.md`).
 
+mod exclude;
+
+use std::fmt;
 use std::path::{Path, PathBuf};
 
-use anyhow::Context as _;
 use kubelint_config::{Config, Level, Spanned};
 use kubelint_diagnostics::Severity;
 use kubelint_linter::{EnabledRule, RuleSelection, SelectionError, SelectorList};
-use kubelint_output::HumanRenderer;
 use kubelint_schema::{KubernetesVersion, VERSIONS};
 use kubelint_source::{SourceFile, TextRange};
 
-use crate::exclude::Exclude;
+pub use exclude::Exclude;
 
 #[derive(Debug, Clone)]
 pub enum ConfigSource {
@@ -43,20 +44,45 @@ pub struct Settings {
 
 #[derive(Debug)]
 pub enum SettingsError {
-    Io(anyhow::Error),
-    /// The configuration or a selector is invalid; the text is ready to print.
-    Invalid(String),
+    /// The configuration file cannot be read.
+    Io {
+        path: PathBuf,
+        error: std::io::Error,
+    },
+    /// The configuration or a selector is invalid. `file` is the configuration file
+    /// when the problem is in it, with the problem's `range` when it is known, and
+    /// `None` when the value came from a flag.
+    Invalid {
+        message: String,
+        file: Option<Box<SourceFile>>,
+        range: Option<TextRange>,
+    },
 }
 
-/// Loads the configuration and resolves the rules to run. Paths in error messages are
-/// shown relative to `cwd`; `color` applies to them.
+impl fmt::Display for SettingsError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            SettingsError::Io { path, error } => {
+                write!(
+                    f,
+                    "cannot read the configuration {}: {error}",
+                    path.display()
+                )
+            }
+            SettingsError::Invalid { message, .. } => f.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for SettingsError {}
+
+/// Loads the configuration and resolves the rules to run. The configuration file's path
+/// is relative to `cwd` when it is below it.
 pub fn load(
     source: ConfigSource,
     overrides: &Overrides,
     cwd: &Path,
-    color: bool,
 ) -> Result<Settings, SettingsError> {
-    let human = HumanRenderer::new(color);
     let path = match source {
         ConfigSource::Discover => kubelint_config::find(cwd),
         ConfigSource::File(path) => Some(path),
@@ -65,32 +91,49 @@ pub fn load(
     let (file, config, dir) = match path {
         None => (None, Config::default(), None),
         Some(path) => {
-            let text = std::fs::read_to_string(&path)
-                .with_context(|| format!("cannot read the configuration {}", path.display()))
-                .map_err(SettingsError::Io)?;
+            let text = match std::fs::read_to_string(&path) {
+                Ok(text) => text,
+                Err(error) => return Err(SettingsError::Io { path, error }),
+            };
             let file = SourceFile::new(path.strip_prefix(cwd).unwrap_or(&path), text);
-            let config = kubelint_config::parse(file.text()).map_err(|err| {
-                SettingsError::Invalid(human.render_error(&file, &err.message, err.range))
-            })?;
+            let config = match kubelint_config::parse(file.text()) {
+                Ok(config) => config,
+                Err(err) => {
+                    return Err(SettingsError::Invalid {
+                        message: err.message,
+                        file: Some(Box::new(file)),
+                        range: err.range,
+                    });
+                }
+            };
             let dir = path.parent().map(Path::to_path_buf);
             (Some(file), config, dir)
         }
     };
-    let invalid = |message: &str, range: Option<TextRange>| {
-        SettingsError::Invalid(match (&file, range) {
-            (Some(file), Some(range)) => human.render_error(file, message, Some(range)),
-            // The value was given on the command line.
-            _ => format!("error: {message}\n"),
-        })
-    };
-    let version =
-        kubernetes_version(&config, overrides).map_err(|(err, range)| invalid(&err, range))?;
-    let mut settings = resolve(&config, overrides, version)
-        .map_err(|(err, range)| invalid(&err.to_string(), range))?;
+    settings(&config, overrides, dir.as_deref(), cwd).map_err(|(message, range)| {
+        SettingsError::Invalid {
+            message,
+            file: range.and(file).map(Box::new),
+            range,
+        }
+    })
+}
+
+/// The settings of a parsed configuration and the flags. An error's range is in the
+/// configuration file, `None` when the value came from a flag.
+fn settings(
+    config: &Config,
+    overrides: &Overrides,
+    dir: Option<&Path>,
+    cwd: &Path,
+) -> Result<Settings, (String, Option<TextRange>)> {
+    let version = kubernetes_version(config, overrides)?;
+    let mut settings =
+        resolve(config, overrides, version).map_err(|(err, range)| (err.to_string(), range))?;
     let patterns = &config.files.exclude;
     if let (Some(dir), false) = (dir, patterns.is_empty()) {
-        let exclude = Exclude::new(&dir, cwd, patterns)
-            .map_err(|err| invalid(&err.message, patterns.get(err.index).map(|p| p.range)))?;
+        let exclude = Exclude::new(dir, cwd, patterns)
+            .map_err(|err| (err.message, patterns.get(err.index).map(|p| p.range)))?;
         settings.exclude = Some(exclude);
     }
     Ok(settings)

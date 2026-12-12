@@ -4,8 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 use anyhow::{Context as _, bail};
-
-use crate::exclude::Exclude;
+use kubelint_settings::Exclude;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Input {
