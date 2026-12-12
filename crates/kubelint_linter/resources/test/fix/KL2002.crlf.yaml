@@ -1,0 +1,14 @@
+# Each container gets the fix in its own style, with the file's line endings.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+  - name: app
+    image: app:1.0 # pinned
+  - name: sidecar
+    image: proxy:2
+    securityContext:
+      runAsNonRoot: true
+  - {name: flow, image: tool:3}

@@ -207,3 +207,29 @@ fn kl1009_quotes_values_and_keeps_line_endings_and_comments() {
     assert_eq!(fixed.fixed.len(), 3);
     assert!(fixed.remaining.is_empty(), "{:?}", fixed.remaining);
 }
+
+#[test]
+fn kl2002_inserts_lines_with_the_file_line_ending() {
+    let rule = *kubelint_linter::rules::ALL
+        .iter()
+        .find(|rule| rule.meta().code == "KL2002")
+        .expect("KL2002 is built in");
+    let file = SourceFile::new(
+        "pod.crlf.yaml",
+        include_str!("../resources/test/fix/KL2002.crlf.yaml"),
+    );
+    let linter = Linter::new(vec![EnabledRule::new(rule)]);
+    let safe = linter
+        .fix(&file, Applicability::Safe)
+        .expect("nothing to fix");
+    assert_eq!(safe.text, file.text());
+    let fixed = linter
+        .fix(&file, Applicability::Unsafe)
+        .expect("the fixes converge");
+    assert_eq!(
+        fixed.text,
+        include_str!("../resources/test/fix/KL2002.fixed.crlf.yaml")
+    );
+    assert_eq!(fixed.fixed.len(), 3);
+    assert!(fixed.remaining.is_empty(), "{:?}", fixed.remaining);
+}

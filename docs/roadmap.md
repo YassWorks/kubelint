@@ -81,7 +81,7 @@ first).
 - [x] First unsafe fix, with an end to end case whose fixed text the server accepts:
   rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
   that key (no fix when the help names a later Kubernetes version)
-- [ ] Second unsafe fix, with an end to end case whose fixed text the server accepts:
+- [x] Second unsafe fix, with an end to end case whose fixed text the server accepts:
   set `allowPrivilegeEscalation: false` for KL2002, after which `restricted` no longer
   reports the container (unsafe, as the container may need the privilege). When the
   field is missing, the fix inserts a line, so the rule context's line ending comes with

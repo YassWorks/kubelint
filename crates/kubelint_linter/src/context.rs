@@ -102,6 +102,16 @@ impl<'a> ObjectContext<'a> {
         self.file
     }
 
+    /// The line ending a fix writes with a line break: the one that ends the file's
+    /// first line, or `\n` in a file of one line.
+    pub fn line_ending(&self) -> &'static str {
+        let text = self.file.text();
+        match text.find('\n') {
+            Some(end) if text[..end].ends_with('\r') => "\r\n",
+            _ => "\n",
+        }
+    }
+
     /// The Kubernetes version the run checks against (`--kubernetes-version`).
     pub fn kubernetes_version(&self) -> KubernetesVersion {
         self.kubernetes_version

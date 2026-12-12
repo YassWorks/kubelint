@@ -4,6 +4,7 @@
 //! fixture, one line in [`ALL`]. See `docs/CONTRIBUTING.md`.
 
 pub mod correctness;
+mod edit;
 pub mod reliability;
 pub mod security;
 pub mod syntax;

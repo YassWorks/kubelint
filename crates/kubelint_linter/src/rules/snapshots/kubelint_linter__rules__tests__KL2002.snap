@@ -8,6 +8,7 @@ warning[KL2002]: container `web` does not set `allowPrivilegeEscalation: false`
 14 |       - name: web
    |               ^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 15:26: replace "" with "\n        securityContext:\n          allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `empty` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:16:15
@@ -15,6 +16,7 @@ warning[KL2002]: container `empty` does not set `allowPrivilegeEscalation: false
 16 |       - name: empty
    |               ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 18:27: replace "" with "allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `other` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:19:15
@@ -22,6 +24,7 @@ warning[KL2002]: container `other` does not set `allowPrivilegeEscalation: false
 19 |       - name: other
    |               ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 22:29: replace "" with "\n          allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `unset` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:23:15
@@ -29,6 +32,7 @@ warning[KL2002]: container `unset` does not set `allowPrivilegeEscalation: false
 23 |       - name: unset
    |               ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 26:36: replace "" with " false"
 
 warning[KL2002]: container `tilde` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:27:15
@@ -36,6 +40,7 @@ warning[KL2002]: container `tilde` does not set `allowPrivilegeEscalation: false
 27 |       - name: tilde
    |               ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 30:37: replace "~" with "false"
 
 warning[KL2002]: container `keyword` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:31:15
@@ -43,6 +48,7 @@ warning[KL2002]: container `keyword` does not set `allowPrivilegeEscalation: fal
 31 |       - name: keyword
    |               ^^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 34:37: replace "null" with "false"
 
 warning[KL2002]: container `setup` allows privilege escalation
   --> security/KL2002.yaml:47:23
@@ -50,6 +56,7 @@ warning[KL2002]: container `setup` allows privilege escalation
 47 |     securityContext: {allowPrivilegeEscalation: true}
    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 47:49: replace "true" with "false"
 
 warning[KL2002]: container allows privilege escalation
   --> security/KL2002.yaml:51:7
@@ -57,6 +64,7 @@ warning[KL2002]: container allows privilege escalation
 51 |       allowPrivilegeEscalation: yes
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 51:33: replace "yes" with "false"
 
 warning[KL2002]: container does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:52:5
@@ -64,6 +72,7 @@ warning[KL2002]: container does not set `allowPrivilegeEscalation: false`
 52 |   - image: app:1.0
    |     ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 52:19: replace "" with "\n    securityContext:\n      allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `débogage` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:54:11
@@ -71,6 +80,7 @@ warning[KL2002]: container `débogage` does not set `allowPrivilegeEscalation: f
 54 |   - name: débogage
    |           ^^^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 55:24: replace "" with "\n    securityContext:\n      allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `report` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:70:19
@@ -78,6 +88,7 @@ warning[KL2002]: container `report` does not set `allowPrivilegeEscalation: fals
 70 |           - name: report
    |                   ^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 71:28: replace "" with "\n            securityContext:\n              allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `agent` does not set `allowPrivilegeEscalation: false`
   --> security/KL2002.yaml:86:16
@@ -85,6 +96,7 @@ warning[KL2002]: container `agent` does not set `allowPrivilegeEscalation: false
 86 |       - {name: agent, image: agent:3, securityContext: {privileged: false}}
    |                ^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 86:74: replace "" with ", allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `db` does not set `allowPrivilegeEscalation: false`
    --> security/KL2002.yaml:102:15
@@ -92,6 +104,7 @@ warning[KL2002]: container `db` does not set `allowPrivilegeEscalation: false`
 102 |       - name: db
     |               ^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 106:38: replace "" with "\n          allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `migrate` does not set `allowPrivilegeEscalation: false`
    --> security/KL2002.yaml:118:16
@@ -99,19 +112,64 @@ warning[KL2002]: container `migrate` does not set `allowPrivilegeEscalation: fal
 118 |       - {name: migrate, image: app:1.0}
     |                ^^^^^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 118:39: replace "" with ", securityContext: {allowPrivilegeEscalation: false}"
 
-warning[KL2002]: container `app` does not set `allowPrivilegeEscalation: false`
+warning[KL2002]: container `tagged` allows privilege escalation
+   --> security/KL2002.yaml:132:7
+    |
+132 |       allowPrivilegeEscalation: !!bool true
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `script` does not set `allowPrivilegeEscalation: false`
    --> security/KL2002.yaml:133:11
     |
-133 |   - name: app
+133 |   - name: script
+    |           ^^^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `base` does not set `allowPrivilegeEscalation: false`
+   --> security/KL2002.yaml:139:11
+    |
+139 |     name: base
+    |           ^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `merged` does not set `allowPrivilegeEscalation: false`
+   --> security/KL2002.yaml:144:11
+    |
+144 |     name: merged
+    |           ^^^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `tagged-null` does not set `allowPrivilegeEscalation: false`
+   --> security/KL2002.yaml:145:11
+    |
+145 |   - name: tagged-null
+    |           ^^^^^^^^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `anchored-null` does not set `allowPrivilegeEscalation: false`
+   --> security/KL2002.yaml:149:11
+    |
+149 |   - name: anchored-null
+    |           ^^^^^^^^^^^^^
+  = help: set `securityContext.allowPrivilegeEscalation: false`
+
+warning[KL2002]: container `app` does not set `allowPrivilegeEscalation: false`
+   --> security/KL2002.yaml:166:11
+    |
+166 |   - name: app
     |           ^^^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 167:19: replace "" with "\n    securityContext:\n      allowPrivilegeEscalation: false"
 
 warning[KL2002]: container `a` does not set `allowPrivilegeEscalation: false`
-   --> security/KL2002.yaml:184:11
+   --> security/KL2002.yaml:217:11
     |
-184 |   - name: a
+217 |   - name: a
     |           ^
   = help: set `securityContext.allowPrivilegeEscalation: false`
+  = unsafe fix at 221:27: replace "" with "\n      allowPrivilegeEscalation: false"
 
-16 finding(s) in 15 object(s)
+22 finding(s) in 16 object(s)

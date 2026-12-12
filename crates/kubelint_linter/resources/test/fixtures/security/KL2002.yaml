@@ -117,6 +117,39 @@ spec:
       containers:
       - {name: migrate, image: app:1.0}
 ---
+# Reported without a fix: a tagged value, a container whose last value is a block
+# scalar, an anchored container and a securityContext from a merge key. Also a tagged
+# empty value and an anchored empty securityContext.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-fix
+spec:
+  containers:
+  - name: tagged
+    image: app:1.0
+    securityContext:
+      allowPrivilegeEscalation: !!bool true
+  - name: script
+    image: app:1.0
+    args:
+    - |
+      run
+  - &base
+    name: base
+    image: app:1.0
+    securityContext:
+      runAsNonRoot: true
+  - <<: *base
+    name: merged
+  - name: tagged-null
+    image: app:1.0
+    securityContext:
+      allowPrivilegeEscalation: !!null
+  - name: anchored-null
+    image: app:1.0
+    securityContext: &empty
+---
 # Reported: a pod-level securityContext does not set it for the containers, and a
 # Linux pod is checked.
 # e2e-skip: an unknown field, which the server rejects while decoding
