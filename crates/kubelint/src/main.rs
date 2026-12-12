@@ -2,11 +2,9 @@
 //! linter, renders output and picks the exit code. Logic belongs in the library crates.
 
 mod discover;
-mod exclude;
 mod fixing;
 mod rules_cmd;
 mod self_cmd;
-mod settings;
 
 use std::io::{IsTerminal as _, Read as _};
 use std::path::PathBuf;
@@ -20,10 +18,10 @@ use kubelint_linter::{Linter, rules};
 use kubelint_output::{
     GithubRenderer, HumanRenderer, JsonRenderer, SarifRenderer, SarifRule, Summary,
 };
+use kubelint_settings::{ConfigSource, Overrides, SettingsError};
 use kubelint_source::SourceFile;
 
 use crate::discover::{Discovery, Input, SkippedChart};
-use crate::settings::{ConfigSource, Overrides, SettingsError};
 
 /// A fast, friendly linter for Kubernetes manifests.
 #[derive(Debug, Parser)]
@@ -215,6 +213,27 @@ fn main() -> ExitCode {
     }
 }
 
+/// Prints an invalid configuration or selector and returns exit code 2. An unreadable
+/// file is returned as an error.
+fn settings_error(err: SettingsError, color: bool) -> anyhow::Result<ExitCode> {
+    let SettingsError::Invalid {
+        message,
+        file,
+        range,
+    } = err
+    else {
+        return Err(err.into());
+    };
+    match file {
+        Some(file) => eprint!(
+            "{}",
+            HumanRenderer::new(color).render_error(&file, &message, range)
+        ),
+        None => eprintln!("error: {message}"),
+    }
+    Ok(ExitCode::from(EXIT_FAILURE))
+}
+
 fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
     let start = Instant::now();
     let filter = args.fixing.fix && args.paths.iter().any(|path| path.as_os_str() == "-");
@@ -242,13 +261,9 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
         fail_on: args.fail_on.map(Severity::from),
         kubernetes_version: args.kubernetes_version,
     };
-    let settings = match settings::load(source, &overrides, &cwd, color) {
+    let settings = match kubelint_settings::load(source, &overrides, &cwd) {
         Ok(settings) => settings,
-        Err(SettingsError::Io(err)) => return Err(err),
-        Err(SettingsError::Invalid(message)) => {
-            eprint!("{message}");
-            return Ok(ExitCode::from(EXIT_FAILURE));
-        }
+        Err(err) => return settings_error(err, color),
     };
     let discovery = discover::inputs(&args.paths, settings.exclude.as_ref())?;
     if let Some(note) = helm_note(&discovery) {

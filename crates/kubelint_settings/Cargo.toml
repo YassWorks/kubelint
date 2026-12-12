@@ -1,0 +1,21 @@
+[package]
+name = "kubelint_settings"
+description = "The settings of a kubelint run: the configuration file merged with the flags."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+globset = { workspace = true }
+kubelint_config = { workspace = true }
+kubelint_diagnostics = { workspace = true }
+kubelint_linter = { workspace = true }
+kubelint_schema = { workspace = true }
+kubelint_source = { workspace = true }
+
+[lints]
+workspace = true

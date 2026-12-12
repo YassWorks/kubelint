@@ -45,9 +45,7 @@ fn flags_replace_the_file_lists() {
 
 #[test]
 fn severity_and_fail_on_come_from_the_file() {
-    let config = config(include_str!(
-        "../../tests/fixtures/settings/fail-on-and-severity.toml"
-    ));
+    let config = config(include_str!("../tests/fixtures/fail-on-and-severity.toml"));
     let settings =
         resolve(&config, &Overrides::default(), KubernetesVersion::LATEST).expect("valid");
     assert_eq!(settings.fail_on, Severity::Error);

@@ -54,11 +54,23 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 | `kubelint_diagnostics` | `Diagnostic`, `Severity`, `Label`, `Fix`, `Edit`, `Applicability`. Data only, no rendering. | source |
 | `kubelint_k8s` | `Object` view over a YAML document, `GroupVersionKind`, workload helpers (`pod_spec()`, `containers()`), Kubernetes value parsers (quantities, image references, DNS-1123 names, label syntax). | source, yaml |
 | `kubelint_schema` | The Kubernetes API schema of one version (`Schema`, `Shape`), read from the compact JSON form, a lookup by group, version and kind, and the validator that checks an object against it ([schema validation](#schema-validation)). | source, yaml, k8s |
-| `kubelint_config` | Config file discovery and parsing (`kubelint.toml`, `.kubelint.toml`), CLI overrides, resolved `Settings`. Knows rule *selectors* as strings, not the rule registry. | source |
+| `kubelint_config` | Config file discovery and parsing (`kubelint.toml`, `.kubelint.toml`). Knows rule *selectors* as strings, not the rule registry. | source |
 | `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), applying fixes (`Linter::fix`), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
+| `kubelint_settings` | The settings of a run: finds and reads the configuration file, merges it with the flags into the enabled rules, `fail-on`, the Kubernetes version and the `[files] exclude` patterns (`Exclude`). Shared by the CLI and the language server. | source, diagnostics, config, linter, schema |
 | `kubelint_output` | Renderers: `human` (`annotate-snippets`), `json`, `sarif`, `github`. | source, diagnostics |
 | `kubelint` | CLI: `clap` argument parsing, file discovery (`ignore` crate, Helm chart detection), stdin, orchestration, exit codes, and [`kubelint self update`](#self-update), the only code that uses the network. Thin. | all of the above |
 | `xtask` | Developer automation run with `cargo xtask <task>`: `gen-rule-docs` writes `docs/rules/<CODE>.md`, `gen-corpus` writes the [benchmark corpus](#measuring-it), `import-schemas` writes `crates/kubelint_schema/schemas/` ([importing a version](#importing-a-version)), `e2e` checks rule fixtures against a real API server ([the fixture check](#the-fixture-check)). Not part of the release binary. | source, yaml, diagnostics, linter, schema |
+
+**Why `kubelint_settings` is its own crate:** the language server must resolve settings
+exactly like `kubelint check`, and the merge needs the rule registry, so it cannot live
+in `kubelint_config`, which sits below `kubelint_linter`. Its errors are data, not
+rendered text, because the CLI and the editor show them differently.
+
+**Rejected:** a `settings` module in `kubelint_linter` (the lint engine would read files
+and own `globset` for path matching, which is not linting); keeping it in the CLI and
+having the language server call the binary (a second process per workspace, and
+errors only as text); moving the registry down into `kubelint_config` (the config crate
+would depend on every rule).
 
 **Layering rule:** dependencies point downward in the table only. Lower crates never know
 about higher ones. If a lower crate seems to need something from a higher one, the type
@@ -598,13 +610,15 @@ lives:
 - `kubelint_linter::RuleSelection::resolve` is the only place selectors are resolved,
   because that needs the rule registry. Configuration, flags and suppression comments
   all go through it. Its errors carry the list and index of the bad selector.
-- `crates/kubelint/src/settings.rs` merges the file with the flags and remembers which
-  list came from the file, so an error points back at the file only when the selector
-  was written there.
+- `kubelint_settings::load` merges the file with the flags and remembers which list
+  came from the file, so an error points back at the file only when the selector was
+  written there. Its `SettingsError` carries the message, the configuration file and
+  the range, and the caller renders it: the CLI prints a snippet, the language server
+  will publish a diagnostic on `kubelint.toml`.
 - `kubelint_linter`'s `suppression` module reads the suppression comments and the
   `kubelint/ignore` annotations of each file. The engine drops the findings they cover,
   per-object and cross-object alike, before sorting.
-- `crates/kubelint/src/exclude.rs` normalizes paths lexically (no symlink resolution)
+- `kubelint_settings::Exclude` normalizes paths lexically (no symlink resolution)
   before matching. Excluded directories are still walked and their files filtered
   afterwards.
 

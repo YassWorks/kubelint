@@ -337,14 +337,12 @@ dependencies = [
  "anyhow",
  "assert_cmd",
  "clap",
- "globset",
  "ignore",
  "insta",
- "kubelint_config",
  "kubelint_diagnostics",
  "kubelint_linter",
  "kubelint_output",
- "kubelint_schema",
+ "kubelint_settings",
  "kubelint_source",
  "serde_json",
  "similar",
@@ -410,6 +408,18 @@ dependencies = [
  "kubelint_yaml",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "kubelint_settings"
+version = "0.28.0"
+dependencies = [
+ "globset",
+ "kubelint_config",
+ "kubelint_diagnostics",
+ "kubelint_linter",
+ "kubelint_schema",
+ "kubelint_source",
 ]
 
 [[package]]
