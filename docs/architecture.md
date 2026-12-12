@@ -539,6 +539,52 @@ the server takes it); a separate set of fix examples (it drifts from the fixture
 requiring the rule to report nothing in the fixed case (a case can hold several findings,
 and some of them have no fix).
 
+### Language server
+
+`kubelint server` speaks the Language Server Protocol over stdin and stdout, from the
+`kubelint_lsp` crate. The protocol layer is `lsp-server` (the crate rust-analyzer
+publishes from its repository), and the message types are `gen-lsp-types` with its
+`url` feature, imported under the name `lsp-types`. Ruff's server uses the same pair.
+The `kubelint_lsp` item adds both to the dependency table.
+
+**Threading.** `lsp-server` runs its own threads that read stdin and write stdout, and
+hands each message to the server through a `crossbeam-channel` channel. One main thread
+owns the state: the open documents (their full text and version), the settings of each
+workspace folder, and one `Linter` per settings. It handles messages in the order they
+arrive, and lints a document on that thread when it is opened, changed or saved, then
+publishes its diagnostics. Nothing else writes to stdout, which carries the protocol:
+logs go to stderr.
+
+**Text and positions.** Documents are synced whole (`TextDocumentSyncKind::Full`), so a
+change carries the new text. Positions are 0-based. The server picks UTF-8 positions
+(`positionEncoding`) when the client offers them, since `LineIndex` already counts UTF-8
+columns, and uses UTF-16 otherwise, the protocol's default. The range of a code action
+request comes in that encoding too, so `LineIndex` gains a conversion from a UTF-16
+column to a byte offset with the code actions item.
+
+**Why:** a release build lints a 4 object file in 4 ms and a file of 960 objects
+(20,460 lines) in about 40 ms with every rule enabled, as the CLI's summary line
+reports, so a lint on the main thread finishes before a handoff to another thread
+would make a difference, and a single owner of the state needs no locks. `lsp-server`
+is synchronous like the rest of kubelint. A scratch server with `lsp-server` 0.10.0
+and `gen-lsp-types` 0.11.0 answered `initialize` and `shutdown` and received
+`didOpen`. Counted with `cargo tree -e normal`, that pair pulls in 45 crates with the
+`url` feature, against 51 for `tower-lsp-server` 0.23.0 with Tokio, its default
+runtime. `lsp-server` and `tower-lsp-server` are MIT or Apache-2.0, and `gen-lsp-types`
+is MIT. Full sync keeps one way of building a document's text, and a manifest is small
+enough to send whole. UTF-8 positions, where the client supports them, avoid a
+conversion for every diagnostic.
+
+**Rejected:** `tower-lsp` (no release since 0.20.0 in August 2023) and its community
+fork `tower-lsp-server` (an async runtime, Tokio by default, for work that never waits
+on I/O); `async-lsp` (async too, and it still requires the old `lsp-types` 0.95);
+`lsp-types` 0.97 (no release since June 2024, while rust-analyzer and Ruff moved to
+`gen-lsp-types`); a pool of lint threads with cancellation, as Ruff schedules its work,
+or a delay before linting a change (worth it only once a measurement shows that linting
+one file blocks typing); incremental sync (every edit range must be turned into bytes
+and applied, while a manifest is small enough to resend whole); always UTF-16 (a
+conversion for every position, even for a client that accepts UTF-8).
+
 ### Configuration and suppressions
 
 The file format, selector rules, flags, `exclude` patterns and suppressions are a public

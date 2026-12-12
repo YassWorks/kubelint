@@ -86,7 +86,7 @@ first).
   reports the container (unsafe, as the container may need the privilege). When the
   field is missing, the fix inserts a line, so the rule context's line ending comes with
   it
-- [ ] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
+- [x] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
   threading model, recorded in `architecture.md` with **Why** and **Rejected**
 - [ ] Move the settings code (`crates/kubelint/src/settings.rs`: reading `kubelint.toml`
   and merging it with the flags) into a library crate, so the language server resolves
