@@ -16,7 +16,7 @@ expression: client.finish()
     "rootUri": null,
     "workspaceFolders": [
       {
-        "name": "unknown",
+        "name": "",
         "uri": "file:///[ROOT]"
       }
     ]
@@ -56,7 +56,7 @@ expression: client.finish()
   "id": 2,
   "error": {
     "code": -32601,
-    "message": "kubelint does not handle `textDocument/hover`"
+    "message": "kubelint does not handle this request: `textDocument/hover`"
   }
 }
 --- client

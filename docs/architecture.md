@@ -597,17 +597,17 @@ conversion for every position, even for a client that accepts UTF-8).
 in the innermost workspace folder that holds it: the `kubelint.toml` or
 `.kubelint.toml` found from that folder upwards, with no flags. A document outside every
 folder uses its own directory, and one that is not a file (an unsaved buffer) the first
-folder. Settings are loaded the first time a document needs them and kept until a
+folder, or the server's working directory when there is no folder. Settings are loaded the first time a document needs them and kept until a
 configuration file is saved in the editor, which drops them all and lints every open
 document again. A document that `[files] exclude` lists gets an empty list of
-diagnostics. A configuration that cannot be used is shown once as an error message
-(`window/showMessage`, with the file, line and column) and its documents get no
-diagnostics, as `kubelint check` lints nothing then. Only documents whose language is
+diagnostics. A configuration that cannot be used is shown as an error message
+(`window/showMessage`, with the file, line and column), once until the next reload, and
+its documents get no diagnostics, as `kubelint check` lints nothing then. Only documents whose language is
 `yaml` are linted, and a closed document's diagnostics are cleared.
 
 **Why:** the workspace folder is where a user runs `kubelint check`, so the editor and
 CI agree on the rules. Reading the configuration again on save needs no file watcher,
-which a client must register and not every client supports.
+which the server must register with the client and not every client supports.
 
 **Rejected:** looking for the configuration from each document's own directory (two
 documents of one repository could get different rules than `kubelint check .` gives
@@ -615,6 +615,13 @@ them); linting with the default rules when the configuration is invalid (the edi
 would show findings that CI does not); watching configuration files through
 `workspace/didChangeWatchedFiles` (a registration round trip, for a file that changes
 rarely and is usually edited in the same editor).
+
+**Robustness.** Notification params that do not parse are logged to stderr and dropped,
+since a notification gets no reply, and a change that is not the whole document is
+logged and ignored. After `shutdown`, requests get `InvalidRequest` and notifications
+are dropped until `exit`. `kubelint server` exits with code 0 when `shutdown` came
+before `exit` (or before the client closed the connection), 1 otherwise, as the
+protocol asks, and 2 when the connection breaks.
 
 ### Configuration and suppressions
 

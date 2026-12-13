@@ -1,7 +1,7 @@
 //! The settings of each workspace folder, loaded from its `kubelint.toml` like
 //! `kubelint check` run in that folder.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use kubelint_linter::Linter;
@@ -12,6 +12,8 @@ pub(crate) struct Workspace {
     /// The settings of each directory a document was linted from, or the message of
     /// the error that stopped them from loading.
     loaded: HashMap<PathBuf, Result<Loaded, String>>,
+    /// The configuration errors shown to the user since the last reload.
+    reported: HashSet<String>,
 }
 
 struct Loaded {
@@ -35,17 +37,17 @@ impl Workspace {
         Self {
             folders,
             loaded: HashMap::new(),
+            reported: HashSet::new(),
         }
     }
 
     /// Forgets every loaded configuration, so the next lint reads them again.
     pub(crate) fn reload(&mut self) {
         self.loaded.clear();
+        self.reported.clear();
     }
 
-    /// The linter for a document at `path`, `None` when it is not a file. The settings
-    /// come from the innermost workspace folder that holds the document, else from the
-    /// document's directory, else from the first folder or the server's directory.
+    /// The settings lookup for the document at `path` (`None` for a non-file URI).
     pub(crate) fn linter(&mut self, path: Option<&Path>) -> Lookup<'_> {
         let dir = match path {
             Some(path) => self
@@ -59,7 +61,6 @@ impl Workspace {
         }
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_default();
-        let new = !self.loaded.contains_key(&dir);
         let loaded = self.loaded.entry(dir).or_insert_with_key(|dir| load(dir));
         match loaded {
             Ok(loaded) => {
@@ -73,8 +74,8 @@ impl Workspace {
                 }
             }
             Err(message) => Lookup::Invalid {
+                new: self.reported.insert(message.clone()),
                 message: message.clone(),
-                new,
             },
         }
     }

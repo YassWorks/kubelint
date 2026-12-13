@@ -337,11 +337,8 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
 }
 
 fn server() -> anyhow::Result<ExitCode> {
-    let (connection, io_threads) = lsp_server::Connection::stdio();
-    kubelint_lsp::run(&connection)?;
-    drop(connection);
-    io_threads.join()?;
-    Ok(ExitCode::SUCCESS)
+    let shut_down = kubelint_lsp::serve_stdio()?;
+    Ok(ExitCode::from(u8::from(!shut_down)))
 }
 
 /// `--diff`: the diff of every changed file on stdout, a count on stderr, exit code 1

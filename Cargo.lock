@@ -489,7 +489,6 @@ dependencies = [
  "kubelint_output",
  "kubelint_settings",
  "kubelint_source",
- "lsp-server",
  "serde_json",
  "similar",
 ]

@@ -14,12 +14,12 @@ const POD: &str = include_str!("fixtures/pod.yaml");
 const CONFIG: &str = include_str!("fixtures/kubelint.toml");
 const INVALID: &str = include_str!("fixtures/invalid.toml");
 
-/// A client connected to a server whose only workspace folder is a temporary directory,
+/// A client connected to a server whose workspace folders are in a temporary directory,
 /// which is removed on drop.
 struct Client {
     root: PathBuf,
     connection: Connection,
-    server: Option<JoinHandle<Result<(), ServerError>>>,
+    server: Option<JoinHandle<Result<bool, ServerError>>>,
     transcript: String,
     requests: i32,
 }
@@ -28,6 +28,17 @@ impl Client {
     /// Writes `files` into a new workspace folder and initializes a server, offering
     /// `encodings` as position encodings.
     fn start(name: &str, files: &[(&str, &str)], encodings: &[&str]) -> Self {
+        Self::with_folders(name, files, encodings, &[""])
+    }
+
+    /// Like [`Self::start`], with `folders` below the temporary directory as the
+    /// workspace folders.
+    fn with_folders(
+        name: &str,
+        files: &[(&str, &str)],
+        encodings: &[&str],
+        folders: &[&str],
+    ) -> Self {
         let root = std::env::temp_dir().join(format!("kubelint-lsp-{name}"));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("mkdir");
@@ -42,13 +53,16 @@ impl Client {
         for (file, text) in files {
             client.write(file, text);
         }
+        let folders: Vec<Value> = (folders.iter())
+            .map(|folder| json!({"uri": client.uri(folder), "name": folder}))
+            .collect();
         client.request(
             "initialize",
             json!({
                 "processId": null,
                 "rootUri": null,
                 "capabilities": {"general": {"positionEncodings": encodings}},
-                "workspaceFolders": [{"uri": client.uri(""), "name": name}],
+                "workspaceFolders": folders,
             }),
         );
         client.receive();
@@ -67,10 +81,15 @@ impl Client {
     }
 
     fn open(&mut self, file: &str, language: &str, text: &str) {
+        let uri = self.uri(file).to_string();
+        self.open_uri(&uri, language, text);
+    }
+
+    fn open_uri(&mut self, uri: &str, language: &str, text: &str) {
         self.notify(
             "textDocument/didOpen",
             json!({"textDocument": {
-                "uri": self.uri(file), "languageId": language, "version": 1, "text": text,
+                "uri": uri, "languageId": language, "version": 1, "text": text,
             }}),
         );
     }
@@ -115,10 +134,18 @@ impl Client {
     fn finish(mut self) -> String {
         self.request("shutdown", Value::Null);
         self.receive();
+        assert!(self.exit(), "the server saw the shutdown");
+        std::mem::take(&mut self.transcript)
+    }
+
+    /// Sends `exit` and returns whether the server saw a shutdown first.
+    fn exit(&mut self) -> bool {
         self.notify("exit", Value::Null);
         let server = self.server.take().expect("started");
-        server.join().expect("no panic").expect("clean exit");
-        std::mem::take(&mut self.transcript)
+        server
+            .join()
+            .expect("no panic")
+            .expect("no connection error")
     }
 }
 
@@ -209,4 +236,91 @@ fn answers_an_unknown_request_with_an_error() {
     client.request("textDocument/hover", json!({}));
     client.receive();
     insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn keeps_crlf_positions_on_their_lines() {
+    let mut client = Client::start("crlf", &[("kubelint.toml", "")], &["utf-16"]);
+    client.open("pod.yaml", "yaml", &POD.replace('\n', "\r\n"));
+    client.receive();
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn uses_the_settings_of_the_innermost_folder_or_the_document_directory() {
+    let files = [
+        ("a/kubelint.toml", ""),
+        ("a/inner/kubelint.toml", CONFIG),
+        ("a/inner/sub/kubelint.toml", ""),
+        ("outside/kubelint.toml", CONFIG),
+    ];
+    let mut client = Client::with_folders("folders", &files, &[], &["a", "a/inner"]);
+    client.open("a/inner/sub/pod.yaml", "yaml", POD);
+    client.receive();
+    client.open("outside/pod.yaml", "yaml", POD);
+    client.receive();
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn lints_a_document_that_is_not_a_file_with_the_first_folder_settings() {
+    let mut client = Client::start("untitled", &[("kubelint.toml", CONFIG)], &[]);
+    client.open_uri("untitled:Untitled-1", "yaml", POD);
+    client.receive();
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn reports_a_configuration_shared_by_two_folders_once() {
+    let files = [("kubelint.toml", INVALID)];
+    let mut client = Client::with_folders("shared", &files, &[], &["a", "b"]);
+    client.open("a/pod.yaml", "yaml", POD);
+    client.receive();
+    client.receive();
+    client.open("b/pod.yaml", "yaml", POD);
+    client.receive();
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn drops_notifications_it_cannot_read_and_partial_changes() {
+    let mut client = Client::start("params", &[("kubelint.toml", CONFIG)], &[]);
+    let uri = client.uri("pod.yaml");
+    client.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "version": 1, "text": POD}}),
+    );
+    client.notify(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": "not a uri"}}),
+    );
+    client.open("pod.yaml", "yaml", POD);
+    client.receive();
+    let range = json!({"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}});
+    client.notify(
+        "textDocument/didChange",
+        json!({
+            "textDocument": {"uri": uri, "version": 2},
+            "contentChanges": [{"range": range, "text": "x"}],
+        }),
+    );
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn rejects_requests_after_shutdown_and_ignores_notifications() {
+    let mut client = Client::start("shutdown", &[("kubelint.toml", "")], &[]);
+    client.request("shutdown", Value::Null);
+    client.receive();
+    client.open("pod.yaml", "yaml", POD);
+    client.request("textDocument/hover", json!({}));
+    client.receive();
+    assert!(client.exit());
+    insta::assert_snapshot!(std::mem::take(&mut client.transcript));
+}
+
+#[test]
+fn reports_an_exit_without_shutdown() {
+    let mut client = Client::start("exit", &[("kubelint.toml", "")], &[]);
+    assert!(!client.exit());
 }

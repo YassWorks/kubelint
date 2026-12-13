@@ -19,7 +19,7 @@ expression: client.finish()
     "rootUri": null,
     "workspaceFolders": [
       {
-        "name": "utf8",
+        "name": "",
         "uri": "file:///[ROOT]"
       }
     ]

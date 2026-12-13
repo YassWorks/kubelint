@@ -16,7 +16,7 @@ expression: client.finish()
     "rootUri": null,
     "workspaceFolders": [
       {
-        "name": "reload",
+        "name": "",
         "uri": "file:///[ROOT]"
       }
     ]
