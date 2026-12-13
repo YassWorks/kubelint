@@ -1,8 +1,11 @@
 //! Edits that fixes share: reading a scalar a fix may rewrite, and setting a field.
 
-use kubelint_diagnostics::Edit;
+use kubelint_diagnostics::{Applicability, Edit, Fix};
+use kubelint_k8s::Container;
 use kubelint_source::{TextRange, TextSize};
 use kubelint_yaml::{Node, NodeKind, Scalar, ScalarStyle};
+
+use crate::ObjectContext;
 
 /// `node` as a plain scalar whose text is its value, with no tag: one a fix can rewrite
 /// without changing an escape, an anchor or a tag.
@@ -199,3 +202,25 @@ fn last_leaf(node: &Node) -> &Node {
 
 #[cfg(test)]
 mod tests;
+
+/// An unsafe fix that sets `securityContext.<field>` of `container` to `value` through
+/// [`set_field`]. Unsafe, as it changes what the container may do.
+pub(super) fn set_security_context(
+    cx: &ObjectContext<'_>,
+    container: Container<'_>,
+    field: &str,
+    value: &str,
+) -> Option<Fix> {
+    let path = ["securityContext", field];
+    let edit = set_field(
+        cx.file().text(),
+        container.node(),
+        &path,
+        value,
+        cx.line_ending(),
+    )?;
+    Some(Fix {
+        applicability: Applicability::Unsafe,
+        edits: vec![edit],
+    })
+}

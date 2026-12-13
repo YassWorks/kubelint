@@ -1,8 +1,9 @@
 //! KL2009 `writable-root-filesystem`.
 
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Severity};
 
 use super::{container_range, container_subject};
+use crate::rules::edit::set_security_context;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a container that does not set `securityContext.readOnlyRootFilesystem` to
@@ -19,7 +20,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Security,
     default_severity: Severity::Warning,
     default_enabled: false,
-    fix: None,
+    fix: Some(Applicability::Unsafe),
     summary: "A container does not set `readOnlyRootFilesystem: true`.",
     explanation: include_str!("writable_root_filesystem.md"),
 };
@@ -48,13 +49,17 @@ impl Rule for WritableRootFilesystem {
                     "does not set `readOnlyRootFilesystem: true`",
                 ),
             };
-            cx.report(
-                cx.diagnostic(range, format!("{} {problem}", container_subject(container)))
-                    .with_help(
-                        "set `securityContext.readOnlyRootFilesystem: true`, and mount an \
-                         `emptyDir` volume on each path the container writes to",
-                    ),
-            );
+            let mut diagnostic = cx
+                .diagnostic(range, format!("{} {problem}", container_subject(container)))
+                .with_help(
+                    "set `securityContext.readOnlyRootFilesystem: true`, and mount an \
+                     `emptyDir` volume on each path the container writes to",
+                );
+            if let Some(fix) = set_security_context(cx, container, "readOnlyRootFilesystem", "true")
+            {
+                diagnostic = diagnostic.with_fix(fix);
+            }
+            cx.report(diagnostic);
         }
     }
 }

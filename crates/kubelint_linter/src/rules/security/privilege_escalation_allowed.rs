@@ -1,10 +1,10 @@
 //! KL2002 `privilege-escalation-allowed`.
 
-use kubelint_diagnostics::{Applicability, Fix, Severity};
+use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_yaml::Node;
 
 use super::{container_range, container_subject};
-use crate::rules::edit::set_field;
+use crate::rules::edit::set_security_context;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a container that does not set `securityContext.allowPrivilegeEscalation` to
@@ -64,17 +64,10 @@ impl Rule for PrivilegeEscalationAllowed {
             let mut diagnostic = cx
                 .diagnostic(range, format!("{} {problem}", container_subject(container)))
                 .with_help("set `securityContext.allowPrivilegeEscalation: false`");
-            if let Some(edit) = set_field(
-                cx.file().text(),
-                container.node(),
-                &["securityContext", "allowPrivilegeEscalation"],
-                "false",
-                cx.line_ending(),
-            ) {
-                diagnostic = diagnostic.with_fix(Fix {
-                    applicability: Applicability::Unsafe,
-                    edits: vec![edit],
-                });
+            if let Some(fix) =
+                set_security_context(cx, container, "allowPrivilegeEscalation", "false")
+            {
+                diagnostic = diagnostic.with_fix(fix);
             }
             cx.report(diagnostic);
         }

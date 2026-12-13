@@ -8,6 +8,7 @@ warning[KL2009]: container `web` does not set `readOnlyRootFilesystem: true`
 14 |       - name: web
    |               ^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 15:26: replace "" with "\n        securityContext:\n          readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `empty` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:16:15
@@ -15,6 +16,7 @@ warning[KL2009]: container `empty` does not set `readOnlyRootFilesystem: true`
 16 |       - name: empty
    |               ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 18:27: replace "" with "readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `other` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:19:15
@@ -22,6 +24,7 @@ warning[KL2009]: container `other` does not set `readOnlyRootFilesystem: true`
 19 |       - name: other
    |               ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 22:29: replace "" with "\n          readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `unset` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:23:15
@@ -29,6 +32,7 @@ warning[KL2009]: container `unset` does not set `readOnlyRootFilesystem: true`
 23 |       - name: unset
    |               ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 26:34: replace "" with " true"
 
 warning[KL2009]: container `tilde` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:27:15
@@ -36,6 +40,7 @@ warning[KL2009]: container `tilde` does not set `readOnlyRootFilesystem: true`
 27 |       - name: tilde
    |               ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 30:35: replace "~" with "true"
 
 warning[KL2009]: container `setup` has a writable root filesystem
   --> security/KL2009.yaml:43:23
@@ -43,6 +48,7 @@ warning[KL2009]: container `setup` has a writable root filesystem
 43 |     securityContext: {readOnlyRootFilesystem: false}
    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 43:47: replace "false" with "true"
 
 warning[KL2009]: container has a writable root filesystem
   --> security/KL2009.yaml:47:7
@@ -50,6 +56,7 @@ warning[KL2009]: container has a writable root filesystem
 47 |       readOnlyRootFilesystem: no
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 47:31: replace "no" with "true"
 
 warning[KL2009]: container does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:48:5
@@ -57,6 +64,7 @@ warning[KL2009]: container does not set `readOnlyRootFilesystem: true`
 48 |   - image: app:1.0
    |     ^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 48:19: replace "" with "\n    securityContext:\n      readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `débogage` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:50:11
@@ -64,6 +72,7 @@ warning[KL2009]: container `débogage` does not set `readOnlyRootFilesystem: tru
 50 |   - name: débogage
    |           ^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 51:24: replace "" with "\n    securityContext:\n      readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `report` does not set `readOnlyRootFilesystem: true`
   --> security/KL2009.yaml:66:19
@@ -71,19 +80,80 @@ warning[KL2009]: container `report` does not set `readOnlyRootFilesystem: true`
 66 |           - name: report
    |                   ^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 67:28: replace "" with "\n            securityContext:\n              readOnlyRootFilesystem: true"
 
-warning[KL2009]: container `app` does not set `readOnlyRootFilesystem: true`
+warning[KL2009]: container `init` has a writable root filesystem
   --> security/KL2009.yaml:82:11
    |
-82 |   - name: app
-   |           ^^^
+82 |           readOnlyRootFilesystem: false
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 82:35: replace "false" with "true"
+
+warning[KL2009]: container `migrate` has a writable root filesystem
+  --> security/KL2009.yaml:84:59
+   |
+84 |       - {name: migrate, image: app:1.0, securityContext: {readOnlyRootFilesystem: false}}
+   |                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 84:83: replace "false" with "true"
+
+warning[KL2009]: container `tagged` has a writable root filesystem
+  --> security/KL2009.yaml:98:7
+   |
+98 |       readOnlyRootFilesystem: !!bool false
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `script` does not set `readOnlyRootFilesystem: true`
+  --> security/KL2009.yaml:99:11
+   |
+99 |   - name: script
+   |           ^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `base` does not set `readOnlyRootFilesystem: true`
+   --> security/KL2009.yaml:105:11
+    |
+105 |     name: base
+    |           ^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `merged` does not set `readOnlyRootFilesystem: true`
+   --> security/KL2009.yaml:110:11
+    |
+110 |     name: merged
+    |           ^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `tagged-null` does not set `readOnlyRootFilesystem: true`
+   --> security/KL2009.yaml:111:11
+    |
+111 |   - name: tagged-null
+    |           ^^^^^^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `anchored-null` does not set `readOnlyRootFilesystem: true`
+   --> security/KL2009.yaml:115:11
+    |
+115 |   - name: anchored-null
+    |           ^^^^^^^^^^^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+
+warning[KL2009]: container `app` does not set `readOnlyRootFilesystem: true`
+   --> security/KL2009.yaml:132:11
+    |
+132 |   - name: app
+    |           ^^^
+  = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 133:19: replace "" with "\n    securityContext:\n      readOnlyRootFilesystem: true"
 
 warning[KL2009]: container `privileged` does not set `readOnlyRootFilesystem: true`
-  --> security/KL2009.yaml:84:11
-   |
-84 |   - name: privileged
-   |           ^^^^^^^^^^
+   --> security/KL2009.yaml:134:11
+    |
+134 |   - name: privileged
+    |           ^^^^^^^^^^
   = help: set `securityContext.readOnlyRootFilesystem: true`, and mount an `emptyDir` volume on each path the container writes to
+  = unsafe fix at 136:39: replace "" with ", readOnlyRootFilesystem: true"
 
-12 finding(s) in 9 object(s)
+20 finding(s) in 11 object(s)
