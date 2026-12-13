@@ -36,7 +36,9 @@ Found 2 errors and 2 warnings, 2 fixable with `--fix`. Checked 1 file and 2 obje
   several, adds a field or changes what a container may do. Renaming `replica` to
   `replicas` (KL1101) is unsafe, because the suggestion is a guess. Setting
   `allowPrivilegeEscalation: false` (KL2002) is unsafe, because a process that gains
-  root through a setuid binary such as `sudo` no longer can.
+  root through a setuid binary such as `sudo` no longer can, and setting
+  `readOnlyRootFilesystem: true` (KL2009) is unsafe, because a container that writes
+  outside its volumes fails.
 
 `--fix` applies safe fixes only. `--fix --unsafe-fixes` applies both, so read the
 changes before you commit them, or look at them first with

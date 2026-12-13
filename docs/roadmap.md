@@ -97,6 +97,10 @@ first).
 - [x] Code actions: each fix as a quick fix, and one that adds a
   `# kubelint-disable-next-line <CODE>` comment (not for KL0001, which cannot be
   silenced)
+- [x] Third unsafe fix, with an end to end case whose fixed text the server accepts:
+  set `readOnlyRootFilesystem: true` for KL2009 through `set_field`
+  (`crates/kubelint_linter/src/rules/edit.rs`), which KL2002's fix already uses. Unsafe,
+  as an application that writes outside its volumes fails
 - [ ] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
   or through a setting), built into a `.vsix` and tested in CI. Publishing it to the
   marketplace needs an account (see Backlog)
@@ -105,10 +109,6 @@ first).
 - [ ] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
   for any editor with an LSP client, and the editor's quick fixes in
   `docs/user/autofix.md`
-- [ ] Third unsafe fix, with an end to end case whose fixed text the server accepts:
-  set `readOnlyRootFilesystem: true` for KL2009 through `set_field`
-  (`crates/kubelint_linter/src/rules/edit.rs`), which KL2002's fix already uses. Unsafe,
-  as an application that writes outside its volumes fails
 
 ## Known gaps
 
@@ -134,7 +134,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   would share it.
 - A fix that inserts a line writes the line ending of the file's first line, as
   `architecture.md` specifies, so a file whose first line ends in LF and the others in
-  CRLF gets LF lines among CRLF ones (KL2002's fix, found by its self-review).
+  CRLF gets LF lines among CRLF ones (KL2002's and KL2009's fixes, found by KL2002's
+  self-review).
 
 - KL0003 points every bad rule in a `kubelint/ignore` annotation at the whole value,
   not at the rule's own text, and says nothing about a list or mapping value or an

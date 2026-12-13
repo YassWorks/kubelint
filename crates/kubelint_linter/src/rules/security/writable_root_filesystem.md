@@ -6,6 +6,14 @@ because it is not set. Kubernetes has no pod-level default for this field, so ev
 container must set it. Containers of Windows pods (`spec.os.name: windows`) are skipped,
 because Kubernetes rejects the field there.
 
+`kubelint check --fix --unsafe-fixes` sets the field to `true`, adding
+`securityContext` when the container has none. The fix is unsafe because a container
+that writes outside its volumes then fails: `nginx` stops at start when it cannot create
+its temporary directories under `/var/cache/nginx`. It is not offered when the field or
+`securityContext` is written twice or comes from a merge key (`<<`), when the field has a
+tag such as `!!bool`, when an anchor or an alias is involved (the edit would change
+every user of the anchor), or when the container ends in a block scalar (`|` or `>`).
+
 This rule is off by default: many images write to their own filesystem (caches, PID
 files, temporary files) and need extra volumes before they can run read only. Enable it
 with `--select KL2009` or in `kubelint.toml`.
