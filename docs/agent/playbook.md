@@ -524,6 +524,25 @@ Traps earlier runs fell into. Add new ones as you find them.
   flow entry (`,` or `}`): `key: !!null` and `key: &a` are also `Null`, and writing
   `false` there gave `false !!null`, a string, and broke the YAML for
   `securityContext: !!null`. `set_field` (`rules/edit.rs`) does that check.
+- Docker Hub can answer `429 Too Many Requests` for an image pull (to check that an
+  example runs in a container, playbook 4.5 step 3). Pull the same official image from
+  Google's mirror instead (`mirror.gcr.io/library/nginx:1.27`), and name the mirror in
+  the PR.
+- To run `kubelint server` end to end, write JSON-RPC messages framed with
+  `Content-Length: <bytes>\r\n\r\n` to its stdin (`initialize`, `initialized`,
+  `textDocument/didOpen`, then `shutdown` and `exit`) from a script in the scratchpad,
+  and read the framed answers from stdout. It exits 0 only when `shutdown` came first.
+  Code actions need `codeActionLiteralSupport` in the client capabilities.
+- A test helper module shared by several test files (`tests/common/mod.rs`) is compiled
+  into each test crate, and a crate that leaves a helper unused fails clippy with
+  `dead_code`, which `#[expect]` cannot silence for only some crates. Put the tests of
+  one area in one test crate with modules instead (`crates/kubelint_lsp/tests/lsp/`).
+- A text edit that the editor applies on a click (a fix, a suppression comment) can
+  break the YAML or silence nothing in shapes that reading misses. A comment above a
+  finding's line failed for a line inside a quoted or plain scalar spanning lines, a
+  value whose anchor or tag is on the line above, a comment-only line and the first line
+  after a byte order mark. Check such an edit by linting the edited text, as the
+  language server does.
 - `/usr/bin/time` is not installed. To time a lint, read the summary line of the human
   output (`Checked 1 file and 960 objects in 43ms.`) or use the shell's `time`.
 
