@@ -94,7 +94,7 @@ first).
 - [x] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
   save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
   workspace
-- [ ] Code actions: each fix as a quick fix, and one that adds a
+- [x] Code actions: each fix as a quick fix, and one that adds a
   `# kubelint-disable-next-line <CODE>` comment (not for KL0001, which cannot be
   silenced)
 - [ ] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
@@ -162,7 +162,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   which `kubelint check` skips, so it shows KL0001 there. It ignores the deprecated
   `rootUri` of a client that sends no `workspaceFolders`, and workspace folders added or
   removed after start (`workspace/didChangeWorkspaceFolders`), so such documents use
-  the settings found from their own directory.
+  the settings found from their own directory. Its comment quick fix adds a second
+  comment line when a `kubelint-disable-next-line` comment already sits above the line,
+  instead of adding the rule to it, and there is no "fix all" (`source.fixAll`) action.
+  Where a comment would not work (a line inside a scalar of several lines, a value whose
+  anchor or tag is on the line above) no comment is offered, and nothing else silences
+  that one line.
+- A `kubelint-disable-next-line` comment on the first line of a file that starts with a
+  UTF-8 byte order mark silences nothing, so the language server offers no comment for a
+  finding on the first line of such a file. kubectl accepts the commented file.
 
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.

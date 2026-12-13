@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -10,14 +10,29 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
     "rootUri": null,
     "workspaceFolders": [
       {
-        "name": "",
-        "uri": "file:///[ROOT]"
+        "name": "a",
+        "uri": "file:///[ROOT]/a"
+      },
+      {
+        "name": "a/inner",
+        "uri": "file:///[ROOT]/a/inner"
       }
     ]
   }
@@ -27,6 +42,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -50,29 +66,9 @@ expression: client.finish()
   "method": "textDocument/didOpen",
   "params": {
     "textDocument": {
-      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
-      "uri": "file:///[ROOT]/pod.yaml",
-      "version": 1
-    }
-  }
-}
---- client
-{
-  "method": "textDocument/didOpen",
-  "params": {
-    "textDocument": {
-      "uri": "not a uri"
-    }
-  }
-}
---- client
-{
-  "method": "textDocument/didOpen",
-  "params": {
-    "textDocument": {
       "languageId": "yaml",
       "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
-      "uri": "file:///[ROOT]/pod.yaml",
+      "uri": "file:///[ROOT]/a/inner/sub/pod.yaml",
       "version": 1
     }
   }
@@ -102,33 +98,49 @@ expression: client.finish()
         "source": "kubelint"
       }
     ],
-    "uri": "file:///[ROOT]/pod.yaml",
+    "uri": "file:///[ROOT]/a/inner/sub/pod.yaml",
     "version": 1
   }
 }
 --- client
 {
-  "method": "textDocument/didChange",
+  "method": "textDocument/didOpen",
   "params": {
-    "contentChanges": [
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/outside/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- server
+{
+  "method": "textDocument/publishDiagnostics",
+  "params": {
+    "diagnostics": [
       {
+        "code": "KL3003",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3003.md"
+        },
+        "message": "image `nginx:latest` uses the `latest` tag\nhelp: pin a version tag, such as `nginx:1.2.3`, or a digest, such as `nginx@sha256:<digest>`",
         "range": {
           "end": {
-            "character": 0,
-            "line": 0
+            "character": 25,
+            "line": 8
           },
           "start": {
-            "character": 0,
-            "line": 0
+            "character": 13,
+            "line": 8
           }
         },
-        "text": "x"
+        "severity": 2,
+        "source": "kubelint"
       }
     ],
-    "textDocument": {
-      "uri": "file:///[ROOT]/pod.yaml",
-      "version": 2
-    }
+    "uri": "file:///[ROOT]/outside/pod.yaml",
+    "version": 1
   }
 }
 --- client

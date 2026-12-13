@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -10,6 +10,17 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
@@ -27,6 +38,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -76,10 +88,13 @@ expression: client.finish()
 }
 --- client
 {
-  "method": "textDocument/didSave",
+  "method": "textDocument/didOpen",
   "params": {
     "textDocument": {
-      "uri": "file:///[ROOT]/kubelint.toml"
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/other.yaml",
+      "version": 1
     }
   }
 }
@@ -87,28 +102,8 @@ expression: client.finish()
 {
   "method": "textDocument/publishDiagnostics",
   "params": {
-    "diagnostics": [
-      {
-        "code": "KL3003",
-        "codeDescription": {
-          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3003.md"
-        },
-        "message": "image `nginx:latest` uses the `latest` tag\nhelp: pin a version tag, such as `nginx:1.2.3`, or a digest, such as `nginx@sha256:<digest>`",
-        "range": {
-          "end": {
-            "character": 25,
-            "line": 8
-          },
-          "start": {
-            "character": 13,
-            "line": 8
-          }
-        },
-        "severity": 2,
-        "source": "kubelint"
-      }
-    ],
-    "uri": "file:///[ROOT]/pod.yaml",
+    "diagnostics": [],
+    "uri": "file:///[ROOT]/other.yaml",
     "version": 1
   }
 }

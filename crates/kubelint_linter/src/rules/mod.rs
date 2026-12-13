@@ -15,7 +15,7 @@ use kubelint_k8s::{Container, Object};
 use kubelint_source::TextRange;
 use kubelint_yaml::Node;
 
-use crate::Rule;
+use crate::{Rule, RuleMeta};
 
 /// Every built-in rule, in code order. Tests snapshot each rule's fixture and check that
 /// codes and names are unique and well-formed.
@@ -55,6 +55,13 @@ pub static ALL: &[&dyn Rule] = &[
     &reliability::MissingReadinessProbe,
     &reliability::SingleReplica,
 ];
+
+/// The metadata of the built-in rule with this code.
+pub fn meta(code: &str) -> Option<&'static RuleMeta> {
+    ALL.iter()
+        .map(|rule| rule.meta())
+        .find(|meta| meta.code == code)
+}
 
 /// "Deployment `web`", or "the Deployment" when it has no usable name.
 fn object_subject(object: Object<'_>) -> String {

@@ -566,9 +566,7 @@ logs go to stderr.
 **Text and positions.** Documents are synced whole (`TextDocumentSyncKind::Full`), so a
 change carries the new text. Positions are 0-based. The server picks UTF-8 positions
 (`positionEncoding`) when the client offers them, since `LineIndex` already counts UTF-8
-columns, and uses UTF-16 otherwise, the protocol's default. The range of a code action
-request comes in that encoding too, so `LineIndex` gains a conversion from a UTF-16
-column to a byte offset with the code actions item.
+columns, and uses UTF-16 otherwise, the protocol's default.
 
 **Why:** a release build lints a 4 object file in 4 ms and a file of 960 objects
 (20,460 lines) in about 40 ms with every rule enabled, as the CLI's summary line
@@ -615,6 +613,42 @@ them); linting with the default rules when the configuration is invalid (the edi
 would show findings that CI does not); watching configuration files through
 `workspace/didChangeWatchedFiles` (a registration round trip, for a file that changes
 rarely and is usually edited in the same editor).
+
+**Code actions.** Each document keeps the findings of its last lint with their
+published form. A `textDocument/codeAction` request gets, for every finding whose
+range touches the requested one, in the findings' order: the finding's fix, if it has
+one, and a comment `# kubelint-disable-next-line <CODE>` inserted above the finding's
+first line (after a byte order mark on the first line) with that line's indentation and
+the file's line ending (`SourceFile::line_ending`, which the rule context uses too).
+One comment is offered per rule and line. Before offering it, the server lints the text
+with the comment added: the comment is offered only when that silences the rule's
+findings on that line and leaves every other finding as it was. A comment is therefore
+not offered for KL0001, which cannot be silenced, for a line that continues a quoted or
+plain scalar of several lines (the comment would become part of the text, or break the
+YAML), for a line that holds only a comment (`next-line` skips it), or for a value whose
+anchor or tag is on the line above (the value's range would then start at the comment).
+All are `quickfix` actions, and a safe fix is the preferred one. An unsafe fix says so
+in its title (`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor
+applies it on a click. A request whose `only` leaves out `quickfix` gets none. The
+server offers code actions only to a client that declares `codeActionLiteralSupport`,
+since it answers with code action literals.
+
+**Why:** the requested range is compared with each finding's range in the protocol's
+positions, which the diagnostics already carry, so no position is turned back into a
+byte offset. A comment on its own line silences the finding without touching the line
+the user wrote. Checking the commented text with the linter catches every shape where
+YAML or the suppression rules make the comment useless, without a rule for each shape,
+and costs one lint per finding in the requested range, usually one. Keeping the
+findings avoids a lint per request for the fixes, and an editor may ask for code actions
+whenever the cursor moves.
+
+**Rejected:** a `# kubelint-disable-line` comment at the end of the line (it would land
+inside a quoted or flow scalar that continues on the next line); listing the unsafe
+shapes by hand (the review of this feature found five, each a different YAML or
+suppression detail); rebuilding the fixes from the `context.diagnostics` the client
+sends back (the fix would have to travel in each diagnostic's `data`, while the stored
+findings already hold it); offering unsafe fixes only behind a setting (the title
+already warns, and `--fix --unsafe-fixes` is one flag away in the CLI).
 
 **Robustness.** Notification params that do not parse are logged to stderr and dropped,
 since a notification gets no reply, and a change that is not the whole document is

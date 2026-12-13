@@ -52,4 +52,20 @@ impl SourceFile {
     pub fn line_index(&self) -> &LineIndex {
         &self.line_index
     }
+
+    /// The line ending an edit writes with a line break: the one that ends the first
+    /// line, or `\n` in a file of one line.
+    ///
+    /// ```
+    /// use kubelint_source::SourceFile;
+    ///
+    /// assert_eq!(SourceFile::new("a.yaml", "a: 1\r\nb: 2\n").line_ending(), "\r\n");
+    /// assert_eq!(SourceFile::new("a.yaml", "a: 1").line_ending(), "\n");
+    /// ```
+    pub fn line_ending(&self) -> &'static str {
+        match self.text.find('\n') {
+            Some(end) if self.text[..end].ends_with('\r') => "\r\n",
+            _ => "\n",
+        }
+    }
 }

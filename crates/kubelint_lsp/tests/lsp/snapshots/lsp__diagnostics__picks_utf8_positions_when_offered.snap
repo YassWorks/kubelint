@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -10,8 +10,20 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": [
+          "utf-8",
           "utf-16"
         ]
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
@@ -29,7 +41,8 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
-      "positionEncoding": "utf-16",
+      "codeActionProvider": true,
+      "positionEncoding": "utf-8",
       "textDocumentSync": {
         "change": 1,
         "openClose": true,
@@ -53,7 +66,7 @@ expression: client.finish()
   "params": {
     "textDocument": {
       "languageId": "yaml",
-      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\r\napiVersion: v1\r\nkind: Pod\r\nmetadata:\r\n  name: \"é-pod\"\r\nspec:\r\n  containers:\r\n    - name: app\r\n      image: nginx:latest\r\n      securityContext: {privileged: true}\r\n",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
       "uri": "file:///[ROOT]/pod.yaml",
       "version": 1
     }
@@ -72,7 +85,7 @@ expression: client.finish()
         "message": "`é-pod` is not a valid `Pod` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit\nhelp: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit",
         "range": {
           "end": {
-            "character": 15,
+            "character": 16,
             "line": 4
           },
           "start": {

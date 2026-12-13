@@ -1,0 +1,14 @@
+# Findings that a comment above their line would not silence.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+    - name: app
+      image: &image
+        nginx:latest
+      securityContext: {allowPrivilegeEscalation: false}
+      env: [{name: A, value: "multi
+        line"}, {name: B, value: 1}]
+# kubelint-disable-next-line KL9998

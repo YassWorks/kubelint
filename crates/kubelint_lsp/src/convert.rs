@@ -77,14 +77,14 @@ pub(crate) fn diagnostic(
     }
 }
 
-fn range(file: &SourceFile, range: TextRange, encoding: Encoding) -> Range {
+pub(crate) fn range(file: &SourceFile, range: TextRange, encoding: Encoding) -> Range {
     Range {
         start: position(file, range.start(), encoding),
         end: position(file, range.end(), encoding),
     }
 }
 
-fn position(file: &SourceFile, offset: TextSize, encoding: Encoding) -> Position {
+pub(crate) fn position(file: &SourceFile, offset: TextSize, encoding: Encoding) -> Position {
     let at = file.line_index().line_col(file.text(), offset);
     Position {
         line: at.line - 1,

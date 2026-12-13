@@ -1,0 +1,126 @@
+---
+source: crates/kubelint_lsp/tests/lsp/actions.rs
+expression: client.finish()
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "codeActionProvider": true,
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "id": 2,
+  "method": "textDocument/codeAction",
+  "params": {
+    "context": {
+      "diagnostics": []
+    },
+    "range": {
+      "end": {
+        "character": 0,
+        "line": 99
+      },
+      "start": {
+        "character": 0,
+        "line": 0
+      }
+    },
+    "textDocument": {
+      "uri": "file:///[ROOT]/pod.yaml"
+    }
+  }
+}
+--- server
+{
+  "id": 2,
+  "result": []
+}
+--- client
+{
+  "id": 3,
+  "method": "textDocument/codeAction",
+  "params": {
+    "range": {
+      "end": {
+        "character": 0,
+        "line": 99
+      },
+      "start": {
+        "character": 0,
+        "line": 0
+      }
+    }
+  }
+}
+--- server
+{
+  "id": 3,
+  "error": {
+    "code": -32602,
+    "message": "invalid `textDocument/codeAction` params: missing field `textDocument`"
+  }
+}
+--- client
+{
+  "id": 4,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 4,
+  "result": null
+}
+--- client
+{
+  "method": "exit"
+}

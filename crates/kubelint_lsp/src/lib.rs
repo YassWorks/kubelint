@@ -1,6 +1,7 @@
 //! The language server behind `kubelint server`: it lints the YAML documents an editor
 //! opens and publishes their diagnostics (`docs/architecture.md#language-server`).
 
+mod actions;
 mod convert;
 mod workspace;
 
@@ -8,15 +9,16 @@ use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
 
+use kubelint_diagnostics::Diagnostic;
 use kubelint_source::SourceFile;
-use lsp_server::{Connection, ErrorCode, Message, Notification, Request, Response};
+use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
-    DidChangeTextDocumentNotification, DidChangeTextDocumentParams,
-    DidCloseTextDocumentNotification, DidCloseTextDocumentParams, DidOpenTextDocumentNotification,
-    DidOpenTextDocumentParams, DidSaveTextDocumentNotification, DidSaveTextDocumentParams,
-    ExitNotification, InitializeParams, InitializeResult, LanguageKind, MessageType,
-    Notification as _, PublishDiagnosticsNotification, PublishDiagnosticsParams, Request as _,
-    Save, ServerCapabilities, ServerInfo, ShowMessageNotification, ShowMessageParams,
+    ClientCapabilities, CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
+    DidChangeTextDocumentParams, DidCloseTextDocumentNotification, DidCloseTextDocumentParams,
+    DidOpenTextDocumentNotification, DidOpenTextDocumentParams, DidSaveTextDocumentNotification,
+    DidSaveTextDocumentParams, ExitNotification, InitializeParams, InitializeResult, LanguageKind,
+    MessageType, Notification as _, PublishDiagnosticsNotification, PublishDiagnosticsParams,
+    Request as _, Save, ServerCapabilities, ServerInfo, ShowMessageNotification, ShowMessageParams,
     ShutdownRequest, TextDocumentContentChangeEvent, TextDocumentSyncKind, TextDocumentSyncOptions,
     Uri, WorkspaceFolders,
 };
@@ -68,6 +70,7 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
                 }
                 .into(),
             ),
+            code_action_provider: Some(literal_code_actions(&params.capabilities).into()),
             ..ServerCapabilities::default()
         },
         server_info: Some(ServerInfo {
@@ -94,18 +97,24 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
     for message in &connection.receiver {
         match message {
             Message::Request(request) if shut_down => server.client.reject(
-                request,
+                request.id,
                 ErrorCode::InvalidRequest,
-                "the server is shutting down",
+                format!("the server is shutting down: `{}`", request.method),
             )?,
             Message::Request(request) if request.method == ShutdownRequest::METHOD.as_str() => {
                 shut_down = true;
                 server.client.send(Response::new_ok(request.id, ()))?;
             }
+            Message::Request(request) if request.method == CodeActionRequest::METHOD.as_str() => {
+                server.code_action(request)?;
+            }
             Message::Request(request) => server.client.reject(
-                request,
+                request.id,
                 ErrorCode::MethodNotFound,
-                "kubelint does not handle this request",
+                format!(
+                    "kubelint does not handle this request: `{}`",
+                    request.method
+                ),
             )?,
             Message::Notification(notification)
                 if notification.method == ExitNotification::METHOD.as_str() =>
@@ -124,6 +133,9 @@ struct Document {
     file: SourceFile,
     version: i32,
     is_yaml: bool,
+    /// The findings of the last lint, each with its published form, which code actions
+    /// offer to fix.
+    found: Vec<(Diagnostic, lsp_types::Diagnostic)>,
 }
 
 struct Server<'a> {
@@ -134,6 +146,32 @@ struct Server<'a> {
 }
 
 impl Server<'_> {
+    fn code_action(&mut self, Request { id, method, params }: Request) -> Result<(), ServerError> {
+        let params: CodeActionParams = match serde_json::from_value(params) {
+            Ok(params) => params,
+            Err(err) => {
+                let message = format!("invalid `{method}` params: {err}");
+                return self.client.reject(id, ErrorCode::InvalidParams, message);
+            }
+        };
+        let uri = &params.text_document.uri;
+        let path = uri.to_file_path().ok();
+        let actions = match (
+            self.documents.get(uri),
+            self.workspace.linter(path.as_deref()),
+        ) {
+            (Some(document), Lookup::Lint(linter)) => actions::code_actions(
+                &params,
+                &document.file,
+                &document.found,
+                linter,
+                self.encoding,
+            ),
+            _ => Vec::new(),
+        };
+        self.client.send(Response::new_ok(id, actions))
+    }
+
     /// Handles a notification. Params that do not parse are logged and dropped, since a
     /// notification gets no reply.
     fn notification(&mut self, notification: Notification) -> Result<(), ServerError> {
@@ -156,15 +194,18 @@ impl Server<'_> {
                 file: source_file(&document.uri, document.text),
                 version: document.version,
                 is_yaml: document.language_id == LanguageKind::YAML,
+                found: Vec::new(),
             };
             let opened = self.documents.entry(document.uri).insert_entry(opened);
-            lint(
+            let found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 opened.key(),
                 opened.get(),
-            )
+            )?;
+            opened.into_mut().found = found;
+            Ok(())
         } else if method == DidChangeTextDocumentNotification::METHOD.as_str() {
             let params: DidChangeTextDocumentParams = extract(notification)?;
             let identifier = params.text_document;
@@ -188,13 +229,14 @@ impl Server<'_> {
             };
             document.file = source_file(&uri, text);
             document.version = identifier.version;
-            lint(
+            document.found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 &uri,
                 document,
-            )
+            )?;
+            Ok(())
         } else if method == DidSaveTextDocumentNotification::METHOD.as_str() {
             let params: DidSaveTextDocumentParams = extract(notification)?;
             let uri = params.text_document.uri;
@@ -203,26 +245,27 @@ impl Server<'_> {
                 .is_ok_and(|path| workspace::is_config(&path))
             {
                 self.workspace.reload();
-                return self.documents.iter().try_for_each(|(uri, document)| {
-                    lint(
+                return self.documents.iter_mut().try_for_each(|(uri, document)| {
+                    document.found = lint(
                         &self.client,
                         &mut self.workspace,
                         self.encoding,
                         uri,
                         document,
-                    )
+                    )?;
+                    Ok(())
                 });
             }
-            match self.documents.get(&uri) {
-                Some(document) => lint(
+            if let Some(document) = self.documents.get_mut(&uri) {
+                document.found = lint(
                     &self.client,
                     &mut self.workspace,
                     self.encoding,
                     &uri,
                     document,
-                ),
-                None => Ok(()),
+                )?;
             }
+            Ok(())
         } else if method == DidCloseTextDocumentNotification::METHOD.as_str() {
             let params: DidCloseTextDocumentParams = extract(notification)?;
             let uri = params.text_document.uri;
@@ -234,24 +277,25 @@ impl Server<'_> {
     }
 }
 
-/// Lints an open document and publishes its diagnostics.
+/// Lints an open document, publishes its diagnostics and returns them with their
+/// published form.
 fn lint(
     client: &Client,
     workspace: &mut Workspace,
     encoding: Encoding,
     uri: &Uri,
     document: &Document,
-) -> Result<(), Handled> {
+) -> Result<Vec<(Diagnostic, lsp_types::Diagnostic)>, Handled> {
     if !document.is_yaml {
-        return Ok(());
+        return Ok(Vec::new());
     }
     let path = uri.to_file_path().ok();
-    let diagnostics = match workspace.linter(path.as_deref()) {
-        Lookup::Lint(linter) => (linter.lint(std::slice::from_ref(&document.file)))
-            .diagnostics
-            .iter()
-            .map(|diagnostic| convert::diagnostic(&document.file, uri, diagnostic, encoding))
-            .collect(),
+    let found = match workspace.linter(path.as_deref()) {
+        Lookup::Lint(linter) => {
+            linter
+                .lint(std::slice::from_ref(&document.file))
+                .diagnostics
+        }
         Lookup::Excluded => Vec::new(),
         Lookup::Invalid { message, new } => {
             if new {
@@ -263,7 +307,22 @@ fn lint(
             Vec::new()
         }
     };
-    Ok(client.publish(uri.clone(), Some(document.version), diagnostics)?)
+    let found: Vec<_> = (found.into_iter())
+        .map(|diagnostic| {
+            let shown = convert::diagnostic(&document.file, uri, &diagnostic, encoding);
+            (diagnostic, shown)
+        })
+        .collect();
+    let shown = found.iter().map(|(_, shown)| shown.clone()).collect();
+    client.publish(uri.clone(), Some(document.version), shown)?;
+    Ok(found)
+}
+
+/// Whether the client takes code action literals, the only kind the server answers.
+fn literal_code_actions(capabilities: &ClientCapabilities) -> bool {
+    (capabilities.text_document.as_ref())
+        .and_then(|text| text.code_action.as_ref())
+        .is_some_and(|actions| actions.code_action_literal_support.is_some())
 }
 
 /// Why a notification was not handled.
@@ -302,12 +361,8 @@ impl Client<'_> {
         self.send(Notification::new(N::METHOD.as_str().to_owned(), params))
     }
 
-    fn reject(&self, request: Request, code: ErrorCode, message: &str) -> Result<(), ServerError> {
-        self.send(Response::new_err(
-            request.id,
-            code as i32,
-            format!("{message}: `{}`", request.method),
-        ))
+    fn reject(&self, id: RequestId, code: ErrorCode, message: String) -> Result<(), ServerError> {
+        self.send(Response::new_err(id, code as i32, message))
     }
 
     fn send(&self, message: impl Into<Message>) -> Result<(), ServerError> {
