@@ -57,6 +57,7 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 | `kubelint_config` | Config file discovery and parsing (`kubelint.toml`, `.kubelint.toml`). Knows rule *selectors* as strings, not the rule registry. | source |
 | `kubelint_linter` | `Rule` trait, `RuleMeta`, `Category`, the static rule registry, selector resolution, suppression comments and annotations, the lint engine (with the Kubernetes version it checks against), applying fixes (`Linter::fix`), all built-in rules, and the rule test harness. | source, yaml, k8s, diagnostics, schema, config |
 | `kubelint_settings` | The settings of a run: finds and reads the configuration file, merges it with the flags into the enabled rules, `fail-on`, the Kubernetes version and the `[files] exclude` patterns (`Exclude`). Shared by the CLI and the language server. | source, diagnostics, config, linter, schema |
+| `kubelint_lsp` | The language server (`kubelint server`): open documents, the settings of each workspace folder, diagnostics in the protocol's positions ([language server](#language-server)). | source, diagnostics, linter, settings |
 | `kubelint_output` | Renderers: `human` (`annotate-snippets`), `json`, `sarif`, `github`. | source, diagnostics |
 | `kubelint` | CLI: `clap` argument parsing, file discovery (`ignore` crate, Helm chart detection), stdin, orchestration, exit codes, and [`kubelint self update`](#self-update), the only code that uses the network. Thin. | all of the above |
 | `xtask` | Developer automation run with `cargo xtask <task>`: `gen-rule-docs` writes `docs/rules/<CODE>.md`, `gen-corpus` writes the [benchmark corpus](#measuring-it), `import-schemas` writes `crates/kubelint_schema/schemas/` ([importing a version](#importing-a-version)), `e2e` checks rule fixtures against a real API server ([the fixture check](#the-fixture-check)). Not part of the release binary. | source, yaml, diagnostics, linter, schema |
@@ -75,10 +76,6 @@ would depend on every rule).
 **Layering rule:** dependencies point downward in the table only. Lower crates never know
 about higher ones. If a lower crate seems to need something from a higher one, the type
 belongs lower, or the layering changes here first.
-
-Planned crates (create them when their milestone starts, not before):
-
-- `kubelint_lsp` (M5): language server.
 
 Publishing the CLI to crates.io means publishing every internal crate too. They are
 internal, with no stability guarantee.
@@ -557,7 +554,6 @@ and some of them have no fix).
 `kubelint_lsp` crate. The protocol layer is `lsp-server` (the crate rust-analyzer
 publishes from its repository), and the message types are `gen-lsp-types` with its
 `url` feature, imported under the name `lsp-types`. Ruff's server uses the same pair.
-The `kubelint_lsp` item adds both to the dependency table.
 
 **Threading.** `lsp-server` runs its own threads that read stdin and write stdout, and
 hands each message to the server through a `crossbeam-channel` channel. One main thread
@@ -596,6 +592,36 @@ or a delay before linting a change (worth it only once a measurement shows that 
 one file blocks typing); incremental sync (every edit range must be turned into bytes
 and applied, while a manifest is small enough to resend whole); always UTF-16 (a
 conversion for every position, even for a client that accepts UTF-8).
+
+**Settings.** A document is linted with the settings `kubelint check` would use when run
+in the innermost workspace folder that holds it: the `kubelint.toml` or
+`.kubelint.toml` found from that folder upwards, with no flags. A document outside every
+folder uses its own directory, and one that is not a file (an unsaved buffer) the first
+folder, or the server's working directory when there is no folder. Settings are loaded the first time a document needs them and kept until a
+configuration file is saved in the editor, which drops them all and lints every open
+document again. A document that `[files] exclude` lists gets an empty list of
+diagnostics. A configuration that cannot be used is shown as an error message
+(`window/showMessage`, with the file, line and column), once until the next reload, and
+its documents get no diagnostics, as `kubelint check` lints nothing then. Only documents whose language is
+`yaml` are linted, and a closed document's diagnostics are cleared.
+
+**Why:** the workspace folder is where a user runs `kubelint check`, so the editor and
+CI agree on the rules. Reading the configuration again on save needs no file watcher,
+which the server must register with the client and not every client supports.
+
+**Rejected:** looking for the configuration from each document's own directory (two
+documents of one repository could get different rules than `kubelint check .` gives
+them); linting with the default rules when the configuration is invalid (the editor
+would show findings that CI does not); watching configuration files through
+`workspace/didChangeWatchedFiles` (a registration round trip, for a file that changes
+rarely and is usually edited in the same editor).
+
+**Robustness.** Notification params that do not parse are logged to stderr and dropped,
+since a notification gets no reply, and a change that is not the whole document is
+logged and ignored. After `shutdown`, requests get `InvalidRequest` and notifications
+are dropped until `exit`. `kubelint server` exits with code 0 when `shutdown` came
+before `exit` (or before the client closed the connection), 1 otherwise, as the
+protocol asks, and 2 when the connection breaks.
 
 ### Configuration and suppressions
 
@@ -1307,5 +1333,7 @@ Pre-approved crates are declared in the root `Cargo.toml` under
 | `serde`, `serde_json`, `toml` | config parsing, JSON/SARIF output and schema files |
 | `anyhow` | error handling in the CLI binary only |
 | `similar` | the unified diff of `kubelint check --diff` |
+| `lsp-server` | the language server's protocol layer: message framing, stdio threads, the `initialize` handshake |
+| `lsp-types` (`gen-lsp-types`) | the language server's message types |
 | `insta` | snapshot tests (dev-dependency) |
 | `assert_cmd` | CLI integration tests (dev-dependency) |

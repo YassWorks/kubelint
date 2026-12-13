@@ -141,6 +141,9 @@ A few more things worth knowing:
   env value YAML reads as a number, for example) and reports what is left. `--diff`
   shows the fixes without changing anything. See
   [autofix](docs/user/autofix.md).
+- **Editors:** `kubelint server` is a language server for any editor with an LSP
+  client. It shows the findings of `kubelint check` in each open YAML document, with
+  the settings of its workspace folder's `kubelint.toml`.
 - **Rules:** `kubelint rules` lists every rule (`--format json` for scripts) and
   `kubelint rule KL1001` (or `kubelint rule missing-api-version`) explains one.
 

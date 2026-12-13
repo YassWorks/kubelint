@@ -1,0 +1,180 @@
+---
+source: crates/kubelint_lsp/tests/server.rs
+expression: client.finish()
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": [
+          "utf-16"
+        ]
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- server
+{
+  "method": "textDocument/publishDiagnostics",
+  "params": {
+    "diagnostics": [
+      {
+        "code": "KL1008",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1008.md"
+        },
+        "message": "`é-pod` is not a valid `Pod` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit\nhelp: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit",
+        "range": {
+          "end": {
+            "character": 15,
+            "line": 4
+          },
+          "start": {
+            "character": 8,
+            "line": 4
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL3001",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3001.md"
+        },
+        "message": "container `app` has no memory limit\nhelp: set `resources.limits.memory`, for example `memory: 512Mi`",
+        "range": {
+          "end": {
+            "character": 15,
+            "line": 7
+          },
+          "start": {
+            "character": 12,
+            "line": 7
+          }
+        },
+        "severity": 2,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL3002",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3002.md"
+        },
+        "message": "container `app` has no CPU or memory requests\nhelp: set `resources.requests.cpu` and `resources.requests.memory`, for example `cpu: 100m` and `memory: 256Mi`",
+        "range": {
+          "end": {
+            "character": 15,
+            "line": 7
+          },
+          "start": {
+            "character": 12,
+            "line": 7
+          }
+        },
+        "severity": 2,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL3003",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3003.md"
+        },
+        "message": "image `nginx:latest` uses the `latest` tag\nhelp: pin a version tag, such as `nginx:1.2.3`, or a digest, such as `nginx@sha256:<digest>`",
+        "range": {
+          "end": {
+            "character": 25,
+            "line": 8
+          },
+          "start": {
+            "character": 13,
+            "line": 8
+          }
+        },
+        "severity": 2,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL2001",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL2001.md"
+        },
+        "message": "container `app` runs in privileged mode\nhelp: remove `privileged` and add only the capabilities the container needs to `securityContext.capabilities.add`",
+        "range": {
+          "end": {
+            "character": 40,
+            "line": 9
+          },
+          "start": {
+            "character": 24,
+            "line": 9
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
+      }
+    ],
+    "uri": "file:///[ROOT]/pod.yaml",
+    "version": 1
+  }
+}
+--- client
+{
+  "id": 2,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 2,
+  "result": null
+}
+--- client
+{
+  "method": "exit"
+}

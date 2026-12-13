@@ -1,0 +1,10 @@
+# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "é-pod"
+spec:
+  containers:
+    - name: app
+      image: nginx:latest
+      securityContext: {privileged: true}

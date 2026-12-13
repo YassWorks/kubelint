@@ -1,0 +1,5 @@
+[lint]
+select = ["KL3003"]
+
+[files]
+exclude = ["generated/**"]
