@@ -12,6 +12,17 @@ expression: client.finish()
         "positionEncodings": [
           "utf-16"
         ]
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,

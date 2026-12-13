@@ -13,6 +13,17 @@ expression: client.finish()
           "utf-8",
           "utf-16"
         ]
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,

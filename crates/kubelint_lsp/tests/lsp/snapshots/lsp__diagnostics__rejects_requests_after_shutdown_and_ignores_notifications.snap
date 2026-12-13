@@ -10,6 +10,17 @@ expression: "std::mem::take(&mut client.transcript)"
     "capabilities": {
       "general": {
         "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
@@ -79,7 +90,7 @@ expression: "std::mem::take(&mut client.transcript)"
   "id": 3,
   "error": {
     "code": -32600,
-    "message": "`textDocument/hover` after shutdown"
+    "message": "the server is shutting down: `textDocument/hover`"
   }
 }
 --- client

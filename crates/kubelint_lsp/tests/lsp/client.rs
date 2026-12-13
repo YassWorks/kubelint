@@ -57,7 +57,12 @@ impl Client {
             json!({
                 "processId": null,
                 "rootUri": null,
-                "capabilities": {"general": {"positionEncodings": encodings}},
+                "capabilities": {
+                    "general": {"positionEncodings": encodings},
+                    "textDocument": {"codeAction": {"codeActionLiteralSupport": {
+                        "codeActionKind": {"valueSet": ["quickfix"]},
+                    }}},
+                },
                 "workspaceFolders": folders,
             }),
         );

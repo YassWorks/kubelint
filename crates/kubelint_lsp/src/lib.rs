@@ -13,7 +13,7 @@ use kubelint_diagnostics::Diagnostic;
 use kubelint_source::SourceFile;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
-    CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
+    ClientCapabilities, CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
     DidChangeTextDocumentParams, DidCloseTextDocumentNotification, DidCloseTextDocumentParams,
     DidOpenTextDocumentNotification, DidOpenTextDocumentParams, DidSaveTextDocumentNotification,
     DidSaveTextDocumentParams, ExitNotification, InitializeParams, InitializeResult, LanguageKind,
@@ -70,7 +70,7 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
                 }
                 .into(),
             ),
-            code_action_provider: Some(true.into()),
+            code_action_provider: Some(literal_code_actions(&params.capabilities).into()),
             ..ServerCapabilities::default()
         },
         server_info: Some(ServerInfo {
@@ -99,7 +99,7 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
             Message::Request(request) if shut_down => server.client.reject(
                 request.id,
                 ErrorCode::InvalidRequest,
-                format!("`{}` after shutdown", request.method),
+                format!("the server is shutting down: `{}`", request.method),
             )?,
             Message::Request(request) if request.method == ShutdownRequest::METHOD.as_str() => {
                 shut_down = true;
@@ -111,7 +111,10 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
             Message::Request(request) => server.client.reject(
                 request.id,
                 ErrorCode::MethodNotFound,
-                format!("kubelint does not handle `{}`", request.method),
+                format!(
+                    "kubelint does not handle this request: `{}`",
+                    request.method
+                ),
             )?,
             Message::Notification(notification)
                 if notification.method == ExitNotification::METHOD.as_str() =>
@@ -130,8 +133,9 @@ struct Document {
     file: SourceFile,
     version: i32,
     is_yaml: bool,
-    /// The findings of the last lint, which code actions offer to fix.
-    diagnostics: Vec<Diagnostic>,
+    /// The findings of the last lint, each with its published form, which code actions
+    /// offer to fix.
+    found: Vec<(Diagnostic, lsp_types::Diagnostic)>,
 }
 
 struct Server<'a> {
@@ -142,7 +146,7 @@ struct Server<'a> {
 }
 
 impl Server<'_> {
-    fn code_action(&self, Request { id, method, params }: Request) -> Result<(), ServerError> {
+    fn code_action(&mut self, Request { id, method, params }: Request) -> Result<(), ServerError> {
         let params: CodeActionParams = match serde_json::from_value(params) {
             Ok(params) => params,
             Err(err) => {
@@ -150,14 +154,20 @@ impl Server<'_> {
                 return self.client.reject(id, ErrorCode::InvalidParams, message);
             }
         };
-        let actions = match self.documents.get(&params.text_document.uri) {
-            Some(document) => actions::code_actions(
+        let uri = &params.text_document.uri;
+        let path = uri.to_file_path().ok();
+        let actions = match (
+            self.documents.get(uri),
+            self.workspace.linter(path.as_deref()),
+        ) {
+            (Some(document), Lookup::Lint(linter)) => actions::code_actions(
                 &params,
                 &document.file,
-                &document.diagnostics,
+                &document.found,
+                linter,
                 self.encoding,
             ),
-            None => Vec::new(),
+            _ => Vec::new(),
         };
         self.client.send(Response::new_ok(id, actions))
     }
@@ -184,7 +194,7 @@ impl Server<'_> {
                 file: source_file(&document.uri, document.text),
                 version: document.version,
                 is_yaml: document.language_id == LanguageKind::YAML,
-                diagnostics: Vec::new(),
+                found: Vec::new(),
             };
             let opened = self.documents.entry(document.uri).insert_entry(opened);
             let found = lint(
@@ -194,7 +204,7 @@ impl Server<'_> {
                 opened.key(),
                 opened.get(),
             )?;
-            opened.into_mut().diagnostics = found;
+            opened.into_mut().found = found;
             Ok(())
         } else if method == DidChangeTextDocumentNotification::METHOD.as_str() {
             let params: DidChangeTextDocumentParams = extract(notification)?;
@@ -219,7 +229,7 @@ impl Server<'_> {
             };
             document.file = source_file(&uri, text);
             document.version = identifier.version;
-            document.diagnostics = lint(
+            document.found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
@@ -236,7 +246,7 @@ impl Server<'_> {
             {
                 self.workspace.reload();
                 return self.documents.iter_mut().try_for_each(|(uri, document)| {
-                    document.diagnostics = lint(
+                    document.found = lint(
                         &self.client,
                         &mut self.workspace,
                         self.encoding,
@@ -247,7 +257,7 @@ impl Server<'_> {
                 });
             }
             if let Some(document) = self.documents.get_mut(&uri) {
-                document.diagnostics = lint(
+                document.found = lint(
                     &self.client,
                     &mut self.workspace,
                     self.encoding,
@@ -267,14 +277,15 @@ impl Server<'_> {
     }
 }
 
-/// Lints an open document, publishes its diagnostics and returns them.
+/// Lints an open document, publishes its diagnostics and returns them with their
+/// published form.
 fn lint(
     client: &Client,
     workspace: &mut Workspace,
     encoding: Encoding,
     uri: &Uri,
     document: &Document,
-) -> Result<Vec<Diagnostic>, Handled> {
+) -> Result<Vec<(Diagnostic, lsp_types::Diagnostic)>, Handled> {
     if !document.is_yaml {
         return Ok(Vec::new());
     }
@@ -296,11 +307,22 @@ fn lint(
             Vec::new()
         }
     };
-    let shown = (found.iter())
-        .map(|diagnostic| convert::diagnostic(&document.file, uri, diagnostic, encoding))
+    let found: Vec<_> = (found.into_iter())
+        .map(|diagnostic| {
+            let shown = convert::diagnostic(&document.file, uri, &diagnostic, encoding);
+            (diagnostic, shown)
+        })
         .collect();
+    let shown = found.iter().map(|(_, shown)| shown.clone()).collect();
     client.publish(uri.clone(), Some(document.version), shown)?;
     Ok(found)
+}
+
+/// Whether the client takes code action literals, the only kind the server answers.
+fn literal_code_actions(capabilities: &ClientCapabilities) -> bool {
+    (capabilities.text_document.as_ref())
+        .and_then(|text| text.code_action.as_ref())
+        .is_some_and(|actions| actions.code_action_literal_support.is_some())
 }
 
 /// Why a notification was not handled.

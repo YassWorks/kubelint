@@ -10,6 +10,17 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
@@ -52,7 +63,7 @@ expression: client.finish()
   "params": {
     "textDocument": {
       "languageId": "yaml",
-      "text": "# KL1009 (safe fix), KL2002 (unsafe fix) and KL3003 (no fix) in a list item.\napiVersion: v1\nkind: Pod\nmetadata:\n  name: app\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      env:\n        - name: PORT\n          value: 8080\n",
+      "text": "# KL1009 (safe fix), KL2002 (unsafe fix) and KL3003 (no fix) in a list item.\napiVersion: v1\nkind: Pod\nmetadata:\n  name: app\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      env:\n        - name: PORT\n          value: 8080\n        - {name: \"é1\", value: 1}\n---\n# Flow style, with two KL1009 findings on one line.\n{apiVersion: v1, kind: Pod, metadata: {name: b}, spec: {containers: [{name: b, image: \"nginx:1.29\", securityContext: {allowPrivilegeEscalation: false}, env: [{name: P, value: 1}, {name: Q, value: 2}]}]}}\n",
       "uri": "file:///[ROOT]/pod.yaml",
       "version": 1
     }
@@ -119,6 +130,63 @@ expression: client.finish()
         },
         "severity": 1,
         "source": "kubelint"
+      },
+      {
+        "code": "KL1009",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+        },
+        "message": "container `app` sets env var `é1` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+        "range": {
+          "end": {
+            "character": 31,
+            "line": 12
+          },
+          "start": {
+            "character": 30,
+            "line": 12
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL1009",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+        },
+        "message": "container `b` sets env var `P` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+        "range": {
+          "end": {
+            "character": 176,
+            "line": 15
+          },
+          "start": {
+            "character": 175,
+            "line": 15
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL1009",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+        },
+        "message": "container `b` sets env var `Q` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"2\"`",
+        "range": {
+          "end": {
+            "character": 197,
+            "line": 15
+          },
+          "start": {
+            "character": 196,
+            "line": 15
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
       }
     ],
     "uri": "file:///[ROOT]/pod.yaml",
@@ -136,7 +204,7 @@ expression: client.finish()
     "range": {
       "end": {
         "character": 0,
-        "line": 12
+        "line": 99
       },
       "start": {
         "character": 0,
@@ -181,12 +249,12 @@ expression: client.finish()
               "newText": "\n      securityContext:\n        allowPrivilegeEscalation: false",
               "range": {
                 "end": {
-                  "character": 21,
-                  "line": 11
+                  "character": 32,
+                  "line": 12
                 },
                 "start": {
-                  "character": 21,
-                  "line": 11
+                  "character": 32,
+                  "line": 12
                 }
               }
             }
@@ -372,6 +440,229 @@ expression: client.finish()
       },
       "kind": "quickfix",
       "title": "Disable non-string-env-value (KL1009) for this line"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `app` sets env var `é1` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+          "range": {
+            "end": {
+              "character": 31,
+              "line": 12
+            },
+            "start": {
+              "character": 30,
+              "line": 12
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\"1\"",
+              "range": {
+                "end": {
+                  "character": 31,
+                  "line": 12
+                },
+                "start": {
+                  "character": 30,
+                  "line": 12
+                }
+              }
+            }
+          ]
+        }
+      },
+      "isPreferred": true,
+      "kind": "quickfix",
+      "title": "Fix non-string-env-value (KL1009)"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `app` sets env var `é1` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+          "range": {
+            "end": {
+              "character": 31,
+              "line": 12
+            },
+            "start": {
+              "character": 30,
+              "line": 12
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "        # kubelint-disable-next-line KL1009\n",
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 12
+                },
+                "start": {
+                  "character": 0,
+                  "line": 12
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Disable non-string-env-value (KL1009) for this line"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `b` sets env var `P` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+          "range": {
+            "end": {
+              "character": 176,
+              "line": 15
+            },
+            "start": {
+              "character": 175,
+              "line": 15
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\"1\"",
+              "range": {
+                "end": {
+                  "character": 176,
+                  "line": 15
+                },
+                "start": {
+                  "character": 175,
+                  "line": 15
+                }
+              }
+            }
+          ]
+        }
+      },
+      "isPreferred": true,
+      "kind": "quickfix",
+      "title": "Fix non-string-env-value (KL1009)"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `b` sets env var `P` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"1\"`",
+          "range": {
+            "end": {
+              "character": 176,
+              "line": 15
+            },
+            "start": {
+              "character": 175,
+              "line": 15
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "# kubelint-disable-next-line KL1009\n",
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 15
+                },
+                "start": {
+                  "character": 0,
+                  "line": 15
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Disable non-string-env-value (KL1009) for this line"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `b` sets env var `Q` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"2\"`",
+          "range": {
+            "end": {
+              "character": 197,
+              "line": 15
+            },
+            "start": {
+              "character": 196,
+              "line": 15
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\"2\"",
+              "range": {
+                "end": {
+                  "character": 197,
+                  "line": 15
+                },
+                "start": {
+                  "character": 196,
+                  "line": 15
+                }
+              }
+            }
+          ]
+        }
+      },
+      "isPreferred": true,
+      "kind": "quickfix",
+      "title": "Fix non-string-env-value (KL1009)"
     }
   ]
 }

@@ -5,11 +5,12 @@ use serde_json::{Value, json};
 use crate::client::Client;
 
 const ACTIONS: &str = include_str!("../fixtures/actions.yaml");
+const COMMENTS: &str = include_str!("../fixtures/comments.yaml");
 const SELECT: &str = include_str!("../fixtures/actions.toml");
 
-/// The whole fixture, which ends on line 12.
+/// Every line of the fixtures.
 fn everything() -> Value {
-    json!({"start": {"line": 0, "character": 0}, "end": {"line": 12, "character": 0}})
+    json!({"start": {"line": 0, "character": 0}, "end": {"line": 99, "character": 0}})
 }
 
 fn opened(name: &str, text: &str) -> Client {
@@ -40,13 +41,21 @@ fn titles(response: &Value) -> Vec<&str> {
     .collect()
 }
 
-/// `text` with `edits` applied. Positions count bytes, which equals UTF-16 for ASCII.
+/// `text` with `edits` applied, their positions in UTF-16 code units.
 fn apply(text: &str, edits: &[Value]) -> String {
     let offset = |position: &Value| {
         let line = usize::try_from(position["line"].as_u64().expect("a line")).expect("small");
-        let column = position["character"].as_u64().expect("a character");
+        let mut units = position["character"].as_u64().expect("a character");
         let start: usize = text.split_inclusive('\n').take(line).map(str::len).sum();
-        start + usize::try_from(column).expect("small")
+        let column: usize = (text[start..].chars())
+            .take_while(|c| {
+                let fits = units > 0;
+                units = units.saturating_sub(c.len_utf16() as u64);
+                fits
+            })
+            .map(char::len_utf8)
+            .sum();
+        start + column
     };
     let mut edits: Vec<_> = (edits.iter())
         .map(|edit| {
@@ -83,8 +92,9 @@ fn offers_only_the_actions_of_findings_in_the_range() {
             "Disable non-string-env-value (KL1009) for this line",
         ]
     );
-    let blank = json!({"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 3}});
-    assert!(titles(&actions(&mut client, &blank, None)).is_empty());
+    let no_findings =
+        json!({"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 3}});
+    assert!(titles(&actions(&mut client, &no_findings, None)).is_empty());
     client.finish();
 }
 
@@ -94,7 +104,7 @@ fn offers_nothing_when_quick_fixes_are_not_wanted() {
     let refactor = actions(&mut client, &everything(), Some(&["refactor"]));
     assert!(titles(&refactor).is_empty());
     let quick_fixes = actions(&mut client, &everything(), Some(&["quickfix"]));
-    assert_eq!(titles(&quick_fixes).len(), 5);
+    assert_eq!(titles(&quick_fixes).len(), 10);
     client.finish();
 }
 
@@ -164,4 +174,56 @@ fn answers_unknown_documents_and_invalid_params() {
     client.request("textDocument/codeAction", json!({"range": everything()}));
     client.receive();
     insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn offers_one_comment_per_rule_and_line() {
+    let mut client = opened("per-line", ACTIONS);
+    let line =
+        json!({"start": {"line": 15, "character": 0}, "end": {"line": 15, "character": 300}});
+    assert_eq!(
+        titles(&actions(&mut client, &line, None)),
+        [
+            "Fix non-string-env-value (KL1009)",
+            "Disable non-string-env-value (KL1009) for this line",
+            "Fix non-string-env-value (KL1009)",
+        ]
+    );
+    client.finish();
+}
+
+#[test]
+fn offers_no_comment_where_it_would_not_silence_the_finding() {
+    let mut client = opened("comments", COMMENTS);
+    assert_eq!(
+        titles(&actions(&mut client, &everything(), None)),
+        ["Fix non-string-env-value (KL1009)"]
+    );
+    client.finish();
+}
+
+#[test]
+fn offers_no_comment_on_a_first_line_after_a_byte_order_mark() {
+    let pod = "\u{feff}{apiVersion: v1, kind: Pod, metadata: {name: a}, \
+               spec: {containers: [{name: a, image: \"nginx:latest\"}]}}\n";
+    let mut client = opened("bom", pod);
+    assert_eq!(
+        titles(&actions(&mut client, &everything(), None)),
+        ["Fix privilege-escalation-allowed (KL2002, unsafe)"]
+    );
+    client.finish();
+}
+
+#[test]
+fn offers_nothing_for_other_languages_and_excluded_files() {
+    let files = [("kubelint.toml", "[files]\nexclude = [\"pod.yaml\"]\n")];
+    let mut client = Client::start("excluded", &files, &[]);
+    client.open("pod.yaml", "yaml", ACTIONS);
+    client.receive();
+    assert!(titles(&actions(&mut client, &everything(), None)).is_empty());
+    client.finish();
+    let mut client = Client::start("markdown", &[("kubelint.toml", SELECT)], &[]);
+    client.open("pod.yaml", "markdown", ACTIONS);
+    assert!(titles(&actions(&mut client, &everything(), None)).is_empty());
+    client.finish();
 }

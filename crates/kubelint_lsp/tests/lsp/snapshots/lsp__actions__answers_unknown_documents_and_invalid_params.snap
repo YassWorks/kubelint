@@ -10,6 +10,17 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": []
+      },
+      "textDocument": {
+        "codeAction": {
+          "codeActionLiteralSupport": {
+            "codeActionKind": {
+              "valueSet": [
+                "quickfix"
+              ]
+            }
+          }
+        }
       }
     },
     "processId": null,
@@ -57,7 +68,7 @@ expression: client.finish()
     "range": {
       "end": {
         "character": 0,
-        "line": 12
+        "line": 99
       },
       "start": {
         "character": 0,
@@ -82,7 +93,7 @@ expression: client.finish()
     "range": {
       "end": {
         "character": 0,
-        "line": 12
+        "line": 99
       },
       "start": {
         "character": 0,

@@ -450,9 +450,5 @@ fn helm_note(discovery: &Discovery) -> Option<String> {
 }
 
 fn rule_name(code: &str) -> Option<&'static str> {
-    rules::ALL
-        .iter()
-        .map(|rule| rule.meta())
-        .find(|meta| meta.code == code)
-        .map(|meta| meta.name)
+    rules::meta(code).map(|meta| meta.name)
 }
