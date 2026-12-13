@@ -91,7 +91,7 @@ first).
 - [x] Move the settings code (`crates/kubelint/src/settings.rs`: reading `kubelint.toml`
   and merging it with the flags) into a library crate, so the language server resolves
   settings like `kubelint check`
-- [ ] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
+- [x] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
   save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
   workspace
 - [ ] Code actions: each fix as a quick fix, and one that adds a
@@ -157,6 +157,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `tests/common/mod.rs` would hold them. Nothing tests `--fix` on a file that cannot be
   written (the tests may run as root, which writes read-only files), nor a fix that
   fails, which needs a rule with a broken fix.
+
+- The language server lints a Helm chart template opened with the `yaml` language,
+  which `kubelint check` skips, so it shows KL0001 there. It ignores the deprecated
+  `rootUri` of a client that sends no `workspaceFolders`, and workspace folders added or
+  removed after start (`workspace/didChangeWorkspaceFolders`), so such documents use
+  the settings found from their own directory.
 
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.

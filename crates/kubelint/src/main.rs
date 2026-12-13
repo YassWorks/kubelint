@@ -46,6 +46,9 @@ enum Command {
         /// The rule's code (`KL1001`) or name (`missing-api-version`).
         rule: String,
     },
+    /// Run the language server, which speaks the Language Server Protocol over standard
+    /// input and output, for editors.
+    Server,
     /// Manage this kubelint installation.
     #[command(name = "self", subcommand)]
     SelfCmd(self_cmd::SelfCommand),
@@ -202,6 +205,7 @@ fn main() -> ExitCode {
                 ),
             }),
         },
+        Command::Server => server(),
         Command::SelfCmd(command) => self_cmd::run(&command),
     };
     match result {
@@ -330,6 +334,14 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
         }
         _ => print(&output, code),
     }
+}
+
+fn server() -> anyhow::Result<ExitCode> {
+    let (connection, io_threads) = lsp_server::Connection::stdio();
+    kubelint_lsp::run(&connection)?;
+    drop(connection);
+    io_threads.join()?;
+    Ok(ExitCode::SUCCESS)
 }
 
 /// `--diff`: the diff of every changed file on stdout, a count on stderr, exit code 1

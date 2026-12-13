@@ -22,6 +22,7 @@ kubelint_linter = { path = "crates/kubelint_linter" }
 kubelint_output = { path = "crates/kubelint_output" }
 kubelint_settings = { path = "crates/kubelint_settings" }
 kubelint_schema = { path = "crates/kubelint_schema" }
+kubelint_lsp = { path = "crates/kubelint_lsp" }
 
 # Pre-approved external crates (see docs/conventions.md#dependencies).
 # Declared here so every crate uses the same version. Add `foo = { workspace = true }`
@@ -33,6 +34,8 @@ clap = { version = "4.6.7", features = ["derive"] }
 globset = "0.4.21"
 ignore = "0.4.34"
 insta = "1.49.0"
+lsp-server = "0.10.0"
+lsp-types = { package = "gen-lsp-types", version = "0.11.0", features = ["url"] }
 rayon = "1.12.0"
 saphyr-parser = "0.3.3"
 serde = { version = "1.0.229", features = ["derive"] }

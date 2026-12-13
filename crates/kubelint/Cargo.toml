@@ -18,9 +18,11 @@ clap = { workspace = true }
 ignore = { workspace = true }
 kubelint_diagnostics = { workspace = true }
 kubelint_linter = { workspace = true }
+kubelint_lsp = { workspace = true }
 kubelint_output = { workspace = true }
 kubelint_settings = { workspace = true }
 kubelint_source = { workspace = true }
+lsp-server = { workspace = true }
 serde_json = { workspace = true }
 similar = { workspace = true }
 

@@ -1,0 +1,94 @@
+---
+source: crates/kubelint_lsp/tests/server.rs
+expression: client.finish()
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": []
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "exclude",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/generated/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- server
+{
+  "method": "textDocument/publishDiagnostics",
+  "params": {
+    "diagnostics": [],
+    "uri": "file:///[ROOT]/generated/pod.yaml",
+    "version": 1
+  }
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "markdown",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/notes.md",
+      "version": 1
+    }
+  }
+}
+--- client
+{
+  "id": 2,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 2,
+  "result": null
+}
+--- client
+{
+  "method": "exit"
+}

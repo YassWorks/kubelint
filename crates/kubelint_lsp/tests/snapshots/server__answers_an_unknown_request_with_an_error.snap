@@ -1,0 +1,75 @@
+---
+source: crates/kubelint_lsp/tests/server.rs
+expression: client.finish()
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": []
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "unknown",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "id": 2,
+  "method": "textDocument/hover",
+  "params": {}
+}
+--- server
+{
+  "id": 2,
+  "error": {
+    "code": -32601,
+    "message": "kubelint does not handle `textDocument/hover`"
+  }
+}
+--- client
+{
+  "id": 3,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 3,
+  "result": null
+}
+--- client
+{
+  "method": "exit"
+}
