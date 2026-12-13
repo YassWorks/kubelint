@@ -4,6 +4,12 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.30.0] - 2026-12-13
+
+### Features
+
+- add kubelint server, publishing diagnostics on open, change and save (#198)
+
 ## [0.29.0] - 2026-12-12
 
 ### Features
