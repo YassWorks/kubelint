@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -31,6 +31,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,

@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -10,6 +10,7 @@ expression: client.finish()
     "capabilities": {
       "general": {
         "positionEncodings": [
+          "utf-8",
           "utf-16"
         ]
       }
@@ -29,7 +30,8 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
-      "positionEncoding": "utf-16",
+      "codeActionProvider": true,
+      "positionEncoding": "utf-8",
       "textDocumentSync": {
         "change": 1,
         "openClose": true,
@@ -72,7 +74,7 @@ expression: client.finish()
         "message": "`é-pod` is not a valid `Pod` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit\nhelp: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit",
         "range": {
           "end": {
-            "character": 15,
+            "character": 16,
             "line": 4
           },
           "start": {

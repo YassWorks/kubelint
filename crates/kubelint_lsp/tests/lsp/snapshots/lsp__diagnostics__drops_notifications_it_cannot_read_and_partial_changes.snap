@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -27,6 +27,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -44,6 +45,26 @@ expression: client.finish()
 {
   "method": "initialized",
   "params": {}
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "uri": "not a uri"
+    }
+  }
 }
 --- client
 {
@@ -92,39 +113,23 @@ expression: client.finish()
   "params": {
     "contentChanges": [
       {
-        "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:1.29\n      securityContext: {privileged: true}\n"
+        "range": {
+          "end": {
+            "character": 0,
+            "line": 0
+          },
+          "start": {
+            "character": 0,
+            "line": 0
+          }
+        },
+        "text": "x"
       }
     ],
     "textDocument": {
       "uri": "file:///[ROOT]/pod.yaml",
       "version": 2
     }
-  }
-}
---- server
-{
-  "method": "textDocument/publishDiagnostics",
-  "params": {
-    "diagnostics": [],
-    "uri": "file:///[ROOT]/pod.yaml",
-    "version": 2
-  }
-}
---- client
-{
-  "method": "textDocument/didClose",
-  "params": {
-    "textDocument": {
-      "uri": "file:///[ROOT]/pod.yaml"
-    }
-  }
-}
---- server
-{
-  "method": "textDocument/publishDiagnostics",
-  "params": {
-    "diagnostics": [],
-    "uri": "file:///[ROOT]/pod.yaml"
   }
 }
 --- client

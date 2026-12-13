@@ -1,0 +1,391 @@
+---
+source: crates/kubelint_lsp/tests/lsp/actions.rs
+expression: client.finish()
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": []
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "codeActionProvider": true,
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# KL1009 (safe fix), KL2002 (unsafe fix) and KL3003 (no fix) in a list item.\napiVersion: v1\nkind: Pod\nmetadata:\n  name: app\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      env:\n        - name: PORT\n          value: 8080\n",
+      "uri": "file:///[ROOT]/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- server
+{
+  "method": "textDocument/publishDiagnostics",
+  "params": {
+    "diagnostics": [
+      {
+        "code": "KL2002",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL2002.md"
+        },
+        "message": "container `app` does not set `allowPrivilegeEscalation: false`\nhelp: set `securityContext.allowPrivilegeEscalation: false`",
+        "range": {
+          "end": {
+            "character": 15,
+            "line": 7
+          },
+          "start": {
+            "character": 12,
+            "line": 7
+          }
+        },
+        "severity": 2,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL3003",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3003.md"
+        },
+        "message": "image `nginx:latest` uses the `latest` tag\nhelp: pin a version tag, such as `nginx:1.2.3`, or a digest, such as `nginx@sha256:<digest>`",
+        "range": {
+          "end": {
+            "character": 25,
+            "line": 8
+          },
+          "start": {
+            "character": 13,
+            "line": 8
+          }
+        },
+        "severity": 2,
+        "source": "kubelint"
+      },
+      {
+        "code": "KL1009",
+        "codeDescription": {
+          "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+        },
+        "message": "container `app` sets env var `PORT` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"8080\"`",
+        "range": {
+          "end": {
+            "character": 21,
+            "line": 11
+          },
+          "start": {
+            "character": 17,
+            "line": 11
+          }
+        },
+        "severity": 1,
+        "source": "kubelint"
+      }
+    ],
+    "uri": "file:///[ROOT]/pod.yaml",
+    "version": 1
+  }
+}
+--- client
+{
+  "id": 2,
+  "method": "textDocument/codeAction",
+  "params": {
+    "context": {
+      "diagnostics": []
+    },
+    "range": {
+      "end": {
+        "character": 0,
+        "line": 12
+      },
+      "start": {
+        "character": 0,
+        "line": 0
+      }
+    },
+    "textDocument": {
+      "uri": "file:///[ROOT]/pod.yaml"
+    }
+  }
+}
+--- server
+{
+  "id": 2,
+  "result": [
+    {
+      "diagnostics": [
+        {
+          "code": "KL2002",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL2002.md"
+          },
+          "message": "container `app` does not set `allowPrivilegeEscalation: false`\nhelp: set `securityContext.allowPrivilegeEscalation: false`",
+          "range": {
+            "end": {
+              "character": 15,
+              "line": 7
+            },
+            "start": {
+              "character": 12,
+              "line": 7
+            }
+          },
+          "severity": 2,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\n      securityContext:\n        allowPrivilegeEscalation: false",
+              "range": {
+                "end": {
+                  "character": 21,
+                  "line": 11
+                },
+                "start": {
+                  "character": 21,
+                  "line": 11
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Fix privilege-escalation-allowed (KL2002, unsafe)"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL2002",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL2002.md"
+          },
+          "message": "container `app` does not set `allowPrivilegeEscalation: false`\nhelp: set `securityContext.allowPrivilegeEscalation: false`",
+          "range": {
+            "end": {
+              "character": 15,
+              "line": 7
+            },
+            "start": {
+              "character": 12,
+              "line": 7
+            }
+          },
+          "severity": 2,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "    # kubelint-disable-next-line KL2002\n",
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 7
+                },
+                "start": {
+                  "character": 0,
+                  "line": 7
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Disable privilege-escalation-allowed (KL2002) for this line"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL3003",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL3003.md"
+          },
+          "message": "image `nginx:latest` uses the `latest` tag\nhelp: pin a version tag, such as `nginx:1.2.3`, or a digest, such as `nginx@sha256:<digest>`",
+          "range": {
+            "end": {
+              "character": 25,
+              "line": 8
+            },
+            "start": {
+              "character": 13,
+              "line": 8
+            }
+          },
+          "severity": 2,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "      # kubelint-disable-next-line KL3003\n",
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 8
+                },
+                "start": {
+                  "character": 0,
+                  "line": 8
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Disable unpinned-image-tag (KL3003) for this line"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `app` sets env var `PORT` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"8080\"`",
+          "range": {
+            "end": {
+              "character": 21,
+              "line": 11
+            },
+            "start": {
+              "character": 17,
+              "line": 11
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\"8080\"",
+              "range": {
+                "end": {
+                  "character": 21,
+                  "line": 11
+                },
+                "start": {
+                  "character": 17,
+                  "line": 11
+                }
+              }
+            }
+          ]
+        }
+      },
+      "isPreferred": true,
+      "kind": "quickfix",
+      "title": "Fix non-string-env-value (KL1009)"
+    },
+    {
+      "diagnostics": [
+        {
+          "code": "KL1009",
+          "codeDescription": {
+            "href": "https://github.com/YassWorks/kubelint/blob/main/docs/rules/KL1009.md"
+          },
+          "message": "container `app` sets env var `PORT` to a value that YAML reads as a number, not a string\nhelp: quote the value: `value: \"8080\"`",
+          "range": {
+            "end": {
+              "character": 21,
+              "line": 11
+            },
+            "start": {
+              "character": 17,
+              "line": 11
+            }
+          },
+          "severity": 1,
+          "source": "kubelint"
+        }
+      ],
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "          # kubelint-disable-next-line KL1009\n",
+              "range": {
+                "end": {
+                  "character": 0,
+                  "line": 11
+                },
+                "start": {
+                  "character": 0,
+                  "line": 11
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "quickfix",
+      "title": "Disable non-string-env-value (KL1009) for this line"
+    }
+  ]
+}
+--- client
+{
+  "id": 3,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 3,
+  "result": null
+}
+--- client
+{
+  "method": "exit"
+}

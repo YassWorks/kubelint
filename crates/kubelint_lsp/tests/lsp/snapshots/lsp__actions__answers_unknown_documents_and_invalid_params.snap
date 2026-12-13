@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/actions.rs
 expression: client.finish()
 ---
 --- client
@@ -27,6 +27,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -48,25 +49,64 @@ expression: client.finish()
 --- client
 {
   "id": 2,
-  "method": "textDocument/hover",
-  "params": {}
+  "method": "textDocument/codeAction",
+  "params": {
+    "context": {
+      "diagnostics": []
+    },
+    "range": {
+      "end": {
+        "character": 0,
+        "line": 12
+      },
+      "start": {
+        "character": 0,
+        "line": 0
+      }
+    },
+    "textDocument": {
+      "uri": "file:///[ROOT]/pod.yaml"
+    }
+  }
 }
 --- server
 {
   "id": 2,
-  "error": {
-    "code": -32601,
-    "message": "kubelint does not handle this request: `textDocument/hover`"
-  }
+  "result": []
 }
 --- client
 {
   "id": 3,
-  "method": "shutdown"
+  "method": "textDocument/codeAction",
+  "params": {
+    "range": {
+      "end": {
+        "character": 0,
+        "line": 12
+      },
+      "start": {
+        "character": 0,
+        "line": 0
+      }
+    }
+  }
 }
 --- server
 {
   "id": 3,
+  "error": {
+    "code": -32602,
+    "message": "invalid `textDocument/codeAction` params: missing field `textDocument`"
+  }
+}
+--- client
+{
+  "id": 4,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 4,
   "result": null
 }
 --- client

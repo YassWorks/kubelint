@@ -566,9 +566,7 @@ logs go to stderr.
 **Text and positions.** Documents are synced whole (`TextDocumentSyncKind::Full`), so a
 change carries the new text. Positions are 0-based. The server picks UTF-8 positions
 (`positionEncoding`) when the client offers them, since `LineIndex` already counts UTF-8
-columns, and uses UTF-16 otherwise, the protocol's default. The range of a code action
-request comes in that encoding too, so `LineIndex` gains a conversion from a UTF-16
-column to a byte offset with the code actions item.
+columns, and uses UTF-16 otherwise, the protocol's default.
 
 **Why:** a release build lints a 4 object file in 4 ms and a file of 960 objects
 (20,460 lines) in about 40 ms with every rule enabled, as the CLI's summary line
@@ -615,6 +613,30 @@ them); linting with the default rules when the configuration is invalid (the edi
 would show findings that CI does not); watching configuration files through
 `workspace/didChangeWatchedFiles` (a registration round trip, for a file that changes
 rarely and is usually edited in the same editor).
+
+**Code actions.** Each document keeps the findings of its last lint. A
+`textDocument/codeAction` request gets, for every finding whose range touches the
+requested one, in the findings' order: the finding's fix, if it has one, and a comment
+`# kubelint-disable-next-line <CODE>` inserted above the finding's first line with that
+line's indentation and the file's line ending (`SourceFile::line_ending`, which the
+rule context uses too). KL0001 gets no comment, since it cannot be silenced. All are
+`quickfix` actions, and a safe fix is the preferred one. An unsafe fix says so in its
+title (`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor applies
+it on a click. A request whose `only` leaves out `quickfix` gets none.
+
+**Why:** the requested range is compared with each finding's range in the protocol's
+positions, which the diagnostics already carry, so no position is turned back into a
+byte offset. A comment on its own line silences the finding without touching the line
+the user wrote, and YAML allows it inside a flow collection too. Keeping the findings
+avoids a lint per request, and an editor may ask for code actions whenever the cursor
+moves.
+
+**Rejected:** a `# kubelint-disable-line` comment at the end of the line (it would land
+inside a quoted or flow scalar that continues on the next line); rebuilding the
+fixes from the `context.diagnostics` the client sends back (the fix would have to travel
+in each diagnostic's `data`, while the stored findings already hold it);
+offering unsafe fixes only behind a setting (the title already warns, and `--fix
+--unsafe-fixes` is one flag away in the CLI).
 
 **Robustness.** Notification params that do not parse are logged to stderr and dropped,
 since a notification gets no reply, and a change that is not the whole document is

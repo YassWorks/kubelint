@@ -1,0 +1,17 @@
+---
+source: crates/kubelint_lsp/tests/lsp/actions.rs
+expression: text
+---
+# KL1009 (safe fix), KL2002 (unsafe fix) and KL3003 (no fix) in a list item.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+    - name: app
+      # kubelint-disable-next-line KL3003
+      image: nginx:latest
+      env:
+        - name: PORT
+          value: "8080"

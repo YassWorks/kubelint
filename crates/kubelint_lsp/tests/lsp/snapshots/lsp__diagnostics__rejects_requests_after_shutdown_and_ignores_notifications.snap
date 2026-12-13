@@ -1,0 +1,88 @@
+---
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
+expression: "std::mem::take(&mut client.transcript)"
+---
+--- client
+{
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "capabilities": {
+      "general": {
+        "positionEncodings": []
+      }
+    },
+    "processId": null,
+    "rootUri": null,
+    "workspaceFolders": [
+      {
+        "name": "",
+        "uri": "file:///[ROOT]"
+      }
+    ]
+  }
+}
+--- server
+{
+  "id": 1,
+  "result": {
+    "capabilities": {
+      "codeActionProvider": true,
+      "positionEncoding": "utf-16",
+      "textDocumentSync": {
+        "change": 1,
+        "openClose": true,
+        "save": true
+      }
+    },
+    "serverInfo": {
+      "name": "kubelint",
+      "version": "[VERSION]"
+    }
+  }
+}
+--- client
+{
+  "method": "initialized",
+  "params": {}
+}
+--- client
+{
+  "id": 2,
+  "method": "shutdown"
+}
+--- server
+{
+  "id": 2,
+  "result": null
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- client
+{
+  "id": 3,
+  "method": "textDocument/hover",
+  "params": {}
+}
+--- server
+{
+  "id": 3,
+  "error": {
+    "code": -32600,
+    "message": "`textDocument/hover` after shutdown"
+  }
+}
+--- client
+{
+  "method": "exit"
+}

@@ -94,7 +94,7 @@ first).
 - [x] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
   save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
   workspace
-- [ ] Code actions: each fix as a quick fix, and one that adds a
+- [x] Code actions: each fix as a quick fix, and one that adds a
   `# kubelint-disable-next-line <CODE>` comment (not for KL0001, which cannot be
   silenced)
 - [ ] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
@@ -162,7 +162,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   which `kubelint check` skips, so it shows KL0001 there. It ignores the deprecated
   `rootUri` of a client that sends no `workspaceFolders`, and workspace folders added or
   removed after start (`workspace/didChangeWorkspaceFolders`), so such documents use
-  the settings found from their own directory.
+  the settings found from their own directory. Its comment quick fix adds one line per
+  finding, even when a `kubelint-disable-next-line` comment already sits above the
+  line, and offers no "fix all" (`source.fixAll`) action.
 
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.

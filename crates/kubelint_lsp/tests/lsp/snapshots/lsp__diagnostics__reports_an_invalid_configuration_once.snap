@@ -1,5 +1,5 @@
 ---
-source: crates/kubelint_lsp/tests/server.rs
+source: crates/kubelint_lsp/tests/lsp/diagnostics.rs
 expression: client.finish()
 ---
 --- client
@@ -27,6 +27,7 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
+      "codeActionProvider": true,
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -52,7 +53,36 @@ expression: client.finish()
     "textDocument": {
       "languageId": "yaml",
       "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
-      "uri": "file:///[ROOT]/generated/pod.yaml",
+      "uri": "file:///[ROOT]/pod.yaml",
+      "version": 1
+    }
+  }
+}
+--- server
+{
+  "method": "window/showMessage",
+  "params": {
+    "message": "kubelint: [ROOT]/kubelint.toml:2:11: unknown rule selector `KL9` in `select`: expected a rule code (`KL2001`), a code prefix (`KL2`), a category (`security`) or a rule name",
+    "type": 1
+  }
+}
+--- server
+{
+  "method": "textDocument/publishDiagnostics",
+  "params": {
+    "diagnostics": [],
+    "uri": "file:///[ROOT]/pod.yaml",
+    "version": 1
+  }
+}
+--- client
+{
+  "method": "textDocument/didOpen",
+  "params": {
+    "textDocument": {
+      "languageId": "yaml",
+      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
+      "uri": "file:///[ROOT]/other.yaml",
       "version": 1
     }
   }
@@ -62,20 +92,8 @@ expression: client.finish()
   "method": "textDocument/publishDiagnostics",
   "params": {
     "diagnostics": [],
-    "uri": "file:///[ROOT]/generated/pod.yaml",
+    "uri": "file:///[ROOT]/other.yaml",
     "version": 1
-  }
-}
---- client
-{
-  "method": "textDocument/didOpen",
-  "params": {
-    "textDocument": {
-      "languageId": "markdown",
-      "text": "# Non-ASCII name (KL1008), latest tag (KL3003), privileged in flow style (KL2001).\napiVersion: v1\nkind: Pod\nmetadata:\n  name: \"é-pod\"\nspec:\n  containers:\n    - name: app\n      image: nginx:latest\n      securityContext: {privileged: true}\n",
-      "uri": "file:///[ROOT]/notes.md",
-      "version": 1
-    }
   }
 }
 --- client
