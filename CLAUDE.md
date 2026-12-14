@@ -26,6 +26,12 @@ cargo test --workspace --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 ```
 
+A change under `editors/vscode/` also runs the extension's job (Node.js 22, `xvfb-run`):
+
+```bash
+bash .github/scripts/vscode.sh
+```
+
 After changing a rule's metadata or explanation, regenerate its page in `docs/rules/`:
 
 ```bash
@@ -43,6 +49,7 @@ INSTA_UPDATE=always cargo test --workspace
 - `crates/kubelint_*`: library crates, one per layer. Dependencies point downward only
   (table in `docs/architecture.md`).
 - `crates/kubelint`: the CLI binary. Keep it thin.
+- `editors/vscode`: the VS Code extension, a client of `kubelint server`.
 - `docs/`: vision, roadmap, architecture, conventions, user docs (`user/`), rule catalog
   (`rules/`), the routine's playbook (`agent/`). Decisions live in the doc they concern.
 

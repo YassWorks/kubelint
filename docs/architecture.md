@@ -657,6 +657,48 @@ are dropped until `exit`. `kubelint server` exits with code 0 when `shutdown` ca
 before `exit` (or before the client closed the connection), 1 otherwise, as the
 protocol asks, and 2 when the connection breaks.
 
+### VS Code extension
+
+`editors/vscode/` holds the VS Code extension, written in TypeScript. It is a client
+only: on the first YAML document it starts `kubelint server` through
+`vscode-languageclient` and passes every `yaml` document to it, so the findings, the
+quick fixes and the choice of settings are the server's. The executable is the
+`kubelint.path` setting, or `kubelint` looked up on `PATH` when it is empty. Changing
+the setting restarts the server. If the server cannot start, an error message names the
+command and the setting, after the client library's own message.
+`kubelint.trace.server` logs the protocol messages.
+
+The extension is bundled by esbuild into one `out/extension.js` and packaged by `vsce`
+into `kubelint.vsix` with no `node_modules`. Its `package.json` version stays `0.0.0`
+in the repository: the release that attaches the `.vsix` sets it to the release version.
+The oldest VS Code it supports is `engines.vscode` (1.91, the minimum of
+`vscode-languageclient` 12).
+
+The `vscode` CI job (`.github/scripts/vscode.sh`) builds kubelint, packages the
+extension, unpacks the `.vsix` and runs `src/test/` in the oldest supported VS Code and
+the latest stable one, under `xvfb-run`, with `@vscode/test-electron`. The test opens
+`test-workspace/pod.yaml`, whose `kubelint.toml` selects only KL1009, waits for that
+single finding, applies its preferred quick fix and waits for the finding to go. A
+second test sets `kubelint.path` to a missing command, waits for the diagnostics to be
+cleared, clears the setting and waits for the finding to come back. The job uploads the
+`.vsix` as a workflow artifact.
+
+**Why:** the server already decides everything an editor shows, so a thin client keeps
+one implementation for every editor. `vscode-languageclient` is the library Microsoft
+maintains for the protocol on the VS Code side. One bundled file loads faster than the
+186 JavaScript files of `vscode-languageclient` and its dependencies (371 files in an
+unbundled `.vsix` against 5), as `vsce` itself recommends. Testing the unpacked `.vsix`
+checks what users install, and the oldest and newest VS Code catch an API used beyond
+`engines.vscode`.
+
+**Rejected:** shipping kubelint inside the extension (one `.vsix` per platform, and a
+second copy next to the one CI uses, which can differ in version and rules); downloading
+kubelint on first start (network access and a release lookup inside the editor, while
+the vision allows network only for `kubelint self update`); an unbundled `.vsix`;
+webpack (more configuration for the same single file); testing the source folder only
+(the packaging step could drop a file); mocha 12, which is ESM only and cannot be
+loaded by the extension host of VS Code 1.91.
+
 ### Configuration and suppressions
 
 The file format, selector rules, flags, `exclude` patterns and suppressions are a public

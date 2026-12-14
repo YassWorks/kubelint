@@ -96,12 +96,32 @@ jobs:
         env:
           KUBERNETES_VERSION: ${{ matrix.kubernetes }}
 
+  # Packages the VS Code extension and tests the packaged extension with kubelint server
+  # in the oldest VS Code it supports and the latest one.
+  vscode:
+    name: vscode
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - run: bash .github/scripts/vscode.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kubelint.vsix
+          path: editors/vscode/kubelint.vsix
+
   # The single required status check for merging into main. It passes only when every
   # job above passed, so new jobs must be added to `needs`.
   ci-success:
     name: ci-success
     if: always()
-    needs: [fmt, clippy, test, docs, action, e2e]
+    needs: [fmt, clippy, test, docs, action, e2e, vscode]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

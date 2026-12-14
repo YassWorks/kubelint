@@ -1,0 +1,65 @@
+import * as assert from "node:assert";
+import * as vscode from "vscode";
+
+function workspaceFile(name: string): vscode.Uri {
+  const folder = vscode.workspace.workspaceFolders?.[0];
+  assert.ok(folder, "the test workspace is open");
+  return vscode.Uri.joinPath(folder.uri, name);
+}
+
+function codes(uri: vscode.Uri): string[] {
+  return vscode.languages
+    .getDiagnostics(uri)
+    .map(({ code }) => String(typeof code === "object" ? code.value : code));
+}
+
+async function waitForCodes(uri: vscode.Uri, expected: string[]): Promise<void> {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    if (JSON.stringify(codes(uri)) === JSON.stringify(expected)) {
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.deepStrictEqual(codes(uri), expected);
+}
+
+describe("kubelint server", () => {
+  it("reports the rules kubelint.toml selects and applies a quick fix", async () => {
+    const uri = workspaceFile("pod.yaml");
+    const document = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(document);
+    await waitForCodes(uri, ["KL1009"]);
+
+    const [diagnostic] = vscode.languages.getDiagnostics(uri);
+    assert.strictEqual(diagnostic.source, "kubelint");
+    assert.strictEqual(diagnostic.range.start.line, 10);
+
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      "vscode.executeCodeActionProvider",
+      uri,
+      diagnostic.range,
+    );
+    const fix = actions.find((action) => action.isPreferred);
+    assert.ok(fix?.edit, `a preferred fix among ${actions.map((a) => a.title)}`);
+    assert.ok(await vscode.workspace.applyEdit(fix.edit));
+
+    assert.strictEqual(document.lineAt(10).text, '          value: "8080"');
+    await waitForCodes(uri, []);
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+  });
+
+  it("restarts the server when kubelint.path changes", async () => {
+    const uri = workspaceFile("pod.yaml");
+    await vscode.window.showTextDocument(uri);
+    await waitForCodes(uri, ["KL1009"]);
+
+    const settings = vscode.workspace.getConfiguration("kubelint");
+    try {
+      await settings.update("path", "kubelint-missing", vscode.ConfigurationTarget.Global);
+      await waitForCodes(uri, []);
+    } finally {
+      await settings.update("path", undefined, vscode.ConfigurationTarget.Global);
+    }
+    await waitForCodes(uri, ["KL1009"]);
+  });
+});
