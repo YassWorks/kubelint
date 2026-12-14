@@ -143,7 +143,8 @@ A few more things worth knowing:
   [autofix](docs/user/autofix.md).
 - **Editors:** `kubelint server` is a language server for any editor with an LSP
   client. It shows the findings of `kubelint check` in each open YAML document, with
-  the settings of its workspace folder's `kubelint.toml`.
+  the settings of its workspace folder's `kubelint.toml`, and offers each fix as a quick
+  fix. Releases after v0.30.0 include a VS Code extension; see [editors](docs/user/editors.md).
 - **Rules:** `kubelint rules` lists every rule (`--format json` for scripts) and
   `kubelint rule KL1001` (or `kubelint rule missing-api-version`) explains one.
 
@@ -172,8 +173,8 @@ See the full [rule catalog](docs/rules/README.md).
 - **Zero config:** `kubelint check .` finds your Kubernetes YAML and skips everything else.
 - **Precise:** every finding points at the exact line and column.
 - **Explains itself:** every finding says what is wrong, why it matters and how to fix it.
-- **Fits your workflow:** terminal, CI (SARIF, GitHub annotations, pre-commit) and,
-  later, your editor.
+- **Fits your workflow:** terminal, CI (SARIF, GitHub annotations, pre-commit) and your
+  editor.
 
 ## Documentation
 
@@ -186,6 +187,8 @@ See the full [rule catalog](docs/rules/README.md).
 - [Autofix](docs/user/autofix.md): `--fix`, safe and unsafe fixes, fixing standard
   input.
 - [CI integration](docs/user/ci-integration.md): GitHub Actions, GitLab CI, pre-commit.
+- [Editors](docs/user/editors.md): the VS Code extension, Neovim and other LSP clients,
+  quick fixes.
 - [Output formats](docs/user/output-formats.md): human, JSON, SARIF and GitHub output.
 - [Schema validation](docs/user/schema-validation.md): choosing the Kubernetes version,
   and what the schema rules check.

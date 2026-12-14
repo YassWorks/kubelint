@@ -102,6 +102,12 @@ with `--fix`, `--format` or `--fail-on`. For files below the directory kubelint 
 the diff applies with `patch -p0` from that directory; a path with `..` or an absolute
 path does not.
 
+## In the editor
+
+`kubelint server` offers each fix as a quick fix, next to a comment that silences the
+rule on that line. An unsafe fix says so in its title. See
+[editors](editors.md#quick-fixes).
+
 ## Standard input
 
 With `-`, `--fix` works as a filter: the fixed text goes to stdout and the findings to

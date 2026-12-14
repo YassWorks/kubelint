@@ -286,3 +286,4 @@ kustomize build overlays/prod | kubelint check -
 - A finding you have decided to accept? [Suppress it](suppressions.md) with a comment
   or an annotation, and say why.
 - Ready to gate pull requests? See [CI integration](ci-integration.md).
+- Want findings while you type? Set up [your editor](editors.md).

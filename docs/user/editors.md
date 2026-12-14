@@ -1,0 +1,82 @@
+# Editors
+
+`kubelint server` runs kubelint as a language server, so an editor shows its findings
+while you type and offers its fixes as quick fixes. It uses the rules that
+`kubelint check` would use in the workspace folder: the `kubelint.toml` or
+`.kubelint.toml` found from the folder upwards ([configuration](configuration.md)), or
+from the file's own directory for a file outside every workspace folder. After you
+change the configuration file, restart the server (in VS Code, **Developer: Reload
+Window**; in Neovim 0.12, `:lsp restart`) to apply the change.
+
+The server comes with the `kubelint` binary, so
+[install kubelint](getting-started.md#install) first, then set up your editor. The
+server is in kubelint v0.30.0 and later, and its quick fixes in the releases after
+v0.30.0.
+
+## VS Code
+
+Every [GitHub Release](https://github.com/YassWorks/kubelint/releases) after v0.30.0
+has the kubelint extension attached as `kubelint.vsix`. It is not in the Visual Studio
+Marketplace yet. It needs VS Code 1.91 or later.
+
+```sh
+curl -fsSLO https://github.com/YassWorks/kubelint/releases/latest/download/kubelint.vsix
+code --install-extension kubelint.vsix
+```
+
+Or, in VS Code, open the Extensions view, choose **Install from VSIX...** in its `...`
+menu and pick the downloaded file.
+
+The extension lints every YAML file and every untitled YAML document. It starts
+`kubelint` from your `PATH`. If it is somewhere else, set `kubelint.path`:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `kubelint.path` | `""` | Path to the `kubelint` executable. When empty, `kubelint` is looked up on `PATH`. |
+| `kubelint.trace.server` | `"off"` | Log the messages between VS Code and `kubelint server` in the kubelint output channel: `off`, `messages` or `verbose`. |
+
+To update the extension, download and install the `.vsix` of the newer release the same
+way.
+
+## Other editors
+
+Any editor with a Language Server Protocol client can run kubelint. Configure it to
+start this command for YAML files, speaking over standard input and output:
+
+```sh
+kubelint server
+```
+
+The server looks for `kubelint.toml` from the workspace folders the client sends
+(`workspaceFolders`), or, for a file outside them, from the file's directory. It needs
+no initialization options.
+
+### Neovim
+
+With Neovim 0.11 or later, in `init.lua`:
+
+```lua
+vim.lsp.config("kubelint", {
+  cmd = { "kubelint", "server" },
+  filetypes = { "yaml" },
+  root_markers = { "kubelint.toml", ".kubelint.toml", ".git" },
+})
+vim.lsp.enable("kubelint")
+```
+
+The findings appear as diagnostics, and `vim.lsp.buf.code_action()` (`gra`) lists the
+quick fixes of the finding under the cursor.
+
+## Quick fixes
+
+For each finding, the editor offers:
+
+- its fix, if the rule has one: `Fix non-string-env-value (KL1009)`. An unsafe fix says
+  so in its title, `Fix privilege-escalation-allowed (KL2002, unsafe)`, since the editor
+  applies it with one click. [Autofix](autofix.md#safe-and-unsafe-fixes) says what makes
+  a fix unsafe;
+- a comment that silences the rule on that line:
+  `Disable non-string-env-value (KL1009) for this line` adds
+  `# kubelint-disable-next-line KL1009` above it ([suppressions](suppressions.md)). It
+  is not offered where the comment would not work, such as KL0001 or a line that
+  continues a string of several lines.
