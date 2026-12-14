@@ -4,6 +4,19 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.31.0] - 2026-12-14
+
+### Features
+
+- add a VS Code extension that starts kubelint server (#202)
+- set KL2009 readOnlyRootFilesystem to true as an unsafe fix (#200)
+- offer each fix and a suppression comment as quick fixes (#199)
+
+### Other changes
+
+- set up VS Code, Neovim and other LSP clients (#204)
+- attach the VS Code extension to each GitHub Release (#203)
+
 ## [0.30.0] - 2026-12-13
 
 ### Features
