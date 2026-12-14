@@ -2,7 +2,7 @@
 .vscode-test/**
 node_modules/**
 src/**
-out/test/**
+out/tsc/**
 test-workspace/**
 **/*.map
 tsconfig.json

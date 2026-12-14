@@ -173,12 +173,14 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   UTF-8 byte order mark silences nothing, so the language server offers no comment for a
   finding on the first line of such a file. kubectl accepts the commented file.
 
-- The VS Code extension's dev dependencies `@vscode/vsce` 4.1.1 and `mocha` 11.7.5 pull
-  in `minimatch` 10.2.6, which `npm audit` flags (moderate). Nothing in the `.vsix` uses
-  it: `npm audit --omit=dev` finds nothing. When `kubelint server` cannot start, VS Code
-  shows two error messages, the client library's and the extension's, and no test sees
-  the second one (each extension gets its own `vscode` API object, so the test cannot
-  replace `showErrorMessage`).
+- `npm audit` in `editors/vscode/` reports 6 vulnerabilities (1 low, 4 moderate, 1
+  high) in dev dependencies only: `serialize-javascript`, `diff`, `glob` and `minimatch`
+  through `mocha` 11.7.5, and `minimatch` through `@vscode/vsce` 4.1.1. Nothing in the
+  `.vsix` uses them (`npm audit --omit=dev` finds nothing). `mocha` 12 fixes its share but
+  cannot run in VS Code 1.91.
+- When `kubelint server` cannot start, VS Code shows two error messages, the client
+  library's and the extension's, and no test sees the second one: each extension gets
+  its own `vscode` API object, so a test cannot replace `showErrorMessage`.
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.
 

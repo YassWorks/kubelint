@@ -14,7 +14,7 @@ project's memory.
 
 ## Commands
 
-CI runs exactly these, with `RUSTFLAGS="-D warnings"` set in every job. All must pass
+CI runs these Rust commands, with `RUSTFLAGS="-D warnings"` set in every job. All must pass
 before a PR is opened. Run `cargo fmt --all` first to apply the formatting that the
 first one checks.
 
@@ -26,7 +26,7 @@ cargo test --workspace --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 ```
 
-A change under `editors/vscode/` also runs the extension's job (Node.js 22, `xvfb-run`):
+Before a PR that changes `editors/vscode/`, also run (needs Node.js 22 and `xvfb-run`):
 
 ```bash
 bash .github/scripts/vscode.sh

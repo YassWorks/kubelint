@@ -2,13 +2,16 @@ import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
 let client: LanguageClient | undefined;
+let outputChannel: vscode.LogOutputChannel;
+let restart = Promise.resolve();
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  outputChannel = vscode.window.createOutputChannel("kubelint", { log: true });
   context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration(async (event) => {
+    outputChannel,
+    vscode.workspace.onDidChangeConfiguration((event) => {
       if (event.affectsConfiguration("kubelint.path")) {
-        await stop();
-        await start();
+        restart = restart.then(stop).then(start);
       }
     }),
   );
@@ -26,7 +29,13 @@ async function start(): Promise<void> {
     "kubelint",
     "kubelint",
     { command, args: ["server"] },
-    { documentSelector: [{ language: "yaml" }] },
+    {
+      documentSelector: [
+        { scheme: "file", language: "yaml" },
+        { scheme: "untitled", language: "yaml" },
+      ],
+      outputChannel,
+    },
   );
   try {
     await client.start();
@@ -40,6 +49,6 @@ async function start(): Promise<void> {
 }
 
 async function stop(): Promise<void> {
-  await client?.stop();
+  await client?.stop().catch((error: unknown) => outputChannel.error(String(error)));
   client = undefined;
 }

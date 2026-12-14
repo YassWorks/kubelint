@@ -48,7 +48,7 @@ describe("kubelint server", () => {
     await vscode.commands.executeCommand("workbench.action.files.revert");
   });
 
-  it("restarts the server when kubelint.path changes", async () => {
+  it("restarts the server with the executable kubelint.path names", async () => {
     const uri = workspaceFile("pod.yaml");
     await vscode.window.showTextDocument(uri);
     await waitForCodes(uri, ["KL1009"]);
@@ -57,9 +57,23 @@ describe("kubelint server", () => {
     try {
       await settings.update("path", "kubelint-missing", vscode.ConfigurationTarget.Global);
       await waitForCodes(uri, []);
+      const executable = process.env.KUBELINT_PATH;
+      assert.ok(executable, "KUBELINT_PATH names the kubelint executable");
+      await settings.update("path", executable, vscode.ConfigurationTarget.Global);
+      await waitForCodes(uri, ["KL1009"]);
+      await settings.update("path", "kubelint-missing", vscode.ConfigurationTarget.Global);
+      await waitForCodes(uri, []);
     } finally {
       await settings.update("path", undefined, vscode.ConfigurationTarget.Global);
     }
     await waitForCodes(uri, ["KL1009"]);
+  });
+
+  it("lints untitled YAML but not other languages", async () => {
+    const content = (await vscode.workspace.fs.readFile(workspaceFile("pod.yaml"))).toString();
+    const plaintext = await vscode.workspace.openTextDocument({ language: "plaintext", content });
+    const yaml = await vscode.workspace.openTextDocument({ language: "yaml", content });
+    await waitForCodes(yaml.uri, ["KL1009"]);
+    assert.deepStrictEqual(codes(plaintext.uri), []);
   });
 });

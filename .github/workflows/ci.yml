@@ -96,8 +96,7 @@ jobs:
         env:
           KUBERNETES_VERSION: ${{ matrix.kubernetes }}
 
-  # Packages the VS Code extension and tests the packaged extension with kubelint server
-  # in the oldest VS Code it supports and the latest one.
+  # Tests the packaged VS Code extension (docs/architecture.md#vs-code-extension).
   vscode:
     name: vscode
     runs-on: ubuntu-latest

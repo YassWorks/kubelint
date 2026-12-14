@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { runTests } from "@vscode/test-electron";
 
-const root = path.resolve(__dirname, "../..");
+const root = path.resolve(__dirname, "../../..");
 
 runTests({
   version: process.env.VSCODE_VERSION,

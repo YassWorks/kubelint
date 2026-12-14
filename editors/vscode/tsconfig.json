@@ -4,7 +4,7 @@
     "esModuleInterop": true,
     "target": "ES2022",
     "lib": ["ES2022"],
-    "outDir": "out",
+    "outDir": "out/tsc",
     "rootDir": "src",
     "strict": true,
     "noUnusedLocals": true,
