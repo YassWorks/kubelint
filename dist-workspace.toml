@@ -24,3 +24,7 @@ pr-run-mode = "plan"
 
 [dist.github-custom-runners]
 aarch64-unknown-linux-musl = "ubuntu-24.04-arm"
+
+[[dist.extra-artifacts]]
+artifacts = ["editors/vscode/kubelint.vsix"]
+build = ["bash", ".github/scripts/build-vsix.sh"]

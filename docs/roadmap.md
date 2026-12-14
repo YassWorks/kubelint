@@ -104,8 +104,9 @@ first).
 - [x] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
   or through a setting), built into a `.vsix` and tested in CI. Publishing it to the
   marketplace needs an account (see Backlog)
-- [ ] Attach the `.vsix` to each GitHub Release, through a custom publish job set up in
-  `dist-workspace.toml` like the ghcr.io image
+- [x] Attach the `.vsix` to each GitHub Release, as an `extra-artifacts` entry of
+  `dist-workspace.toml` that dist builds in its global artifacts job and uploads with the
+  other release files
 - [ ] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
   for any editor with an LSP client, and the editor's quick fixes in
   `docs/user/autofix.md`
@@ -346,6 +347,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 ### Releases and CI integration
 
 - `cargo install --git` builds with the user's default toolchain, not the pinned one.
+- No release has carried `kubelint.vsix` yet. Once the next nightly release is out,
+  check that its assets list it
+  (`gh api repos/YassWorks/kubelint/releases/latest --jq '.assets[].name'`) and that
+  its `extension/package.json` has the release version.
 - The Action's SARIF mode prints nothing and fails the step when there are findings,
   fails on an output path in a missing directory, and leaves an empty file on exit code
   2. Its `args` take quotes and globs literally, a `version` without `v` gives a bare
