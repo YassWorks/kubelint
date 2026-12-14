@@ -7,9 +7,9 @@ cd editors/vscode
 npm ci
 npm run compile
 npm run package
-rm -rf out/vsix
-unzip -q kubelint.vsix -d out/vsix
+unpacked="$(mktemp -d)"
+unzip -q kubelint.vsix -d "$unpacked"
 oldest="$(node -p 'require("./package.json").engines.vscode.slice(1)')"
 for version in "$oldest" stable; do
-  EXTENSION_PATH="$PWD/out/vsix/extension" VSCODE_VERSION="$version" xvfb-run -a npm test
+  EXTENSION_PATH="$unpacked/extension" VSCODE_VERSION="$version" xvfb-run -a npm test
 done
