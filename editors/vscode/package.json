@@ -1,0 +1,69 @@
+{
+  "name": "kubelint",
+  "displayName": "kubelint",
+  "description": "Fast, friendly linting for Kubernetes manifests, with quick fixes.",
+  "version": "0.0.0",
+  "publisher": "yassworks",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YassWorks/kubelint",
+    "directory": "editors/vscode"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Linters"
+  ],
+  "keywords": [
+    "kubernetes",
+    "yaml",
+    "lint"
+  ],
+  "activationEvents": [
+    "onLanguage:yaml"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "kubelint",
+      "properties": {
+        "kubelint.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "Path to the `kubelint` executable. When empty, `kubelint` is looked up on `PATH`."
+        },
+        "kubelint.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Log the messages between VS Code and kubelint server in the kubelint output channel."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p . && esbuild src/extension.ts --bundle --platform=node --target=node20 --external:vscode --outfile=out/extension.js",
+    "test": "node ./out/tsc/test/run.js",
+    "package": "vsce package --no-dependencies --out kubelint.vsix"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
+  },
+  "devDependencies": {
+    "@types/mocha": "10.0.10",
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "mocha": "11.7.5",
+    "typescript": "5.9.3"
+  }
+}

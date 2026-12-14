@@ -1,0 +1,8 @@
+.gitignore
+.vscode-test/**
+node_modules/**
+src/**
+out/tsc/**
+test-workspace/**
+**/*.map
+tsconfig.json

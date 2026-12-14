@@ -14,7 +14,7 @@ project's memory.
 
 ## Commands
 
-CI runs exactly these, with `RUSTFLAGS="-D warnings"` set in every job. All must pass
+CI runs these Rust commands, with `RUSTFLAGS="-D warnings"` set in every job. All must pass
 before a PR is opened. Run `cargo fmt --all` first to apply the formatting that the
 first one checks.
 
@@ -24,6 +24,12 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 cargo test --workspace --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
+```
+
+Before a PR that changes `editors/vscode/`, also run (needs Node.js 22 and `xvfb-run`):
+
+```bash
+bash .github/scripts/vscode.sh
 ```
 
 After changing a rule's metadata or explanation, regenerate its page in `docs/rules/`:
@@ -43,6 +49,7 @@ INSTA_UPDATE=always cargo test --workspace
 - `crates/kubelint_*`: library crates, one per layer. Dependencies point downward only
   (table in `docs/architecture.md`).
 - `crates/kubelint`: the CLI binary. Keep it thin.
+- `editors/vscode`: the VS Code extension, a client of `kubelint server`.
 - `docs/`: vision, roadmap, architecture, conventions, user docs (`user/`), rule catalog
   (`rules/`), the routine's playbook (`agent/`). Decisions live in the doc they concern.
 
