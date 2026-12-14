@@ -11,9 +11,9 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M5: Autofix and editor support.** `kubelint check --fix` for the findings that have a
-safe fix, then a language server so diagnostics and fixes appear while typing (VS Code
-first).
+**M6: The whole `baseline` standard, and fewer blind spots.** A rule for every check
+of the `baseline` Pod Security Standard, then the correctness and editor gaps found
+along the way.
 
 ## Done
 
@@ -43,73 +43,66 @@ first).
   deprecated inside the window), the end to end check of every rule fixture against a
   real API server of each version, a benchmark measurement with every schema rule
   enabled, and the user docs on schema validation and choosing the Kubernetes version.
+- **M5: Autofix and editor support** (2026-12-14). `Linter::fix` with overlapping,
+  aliased and non-converging fixes handled, the end to end check of fixed text,
+  `RuleMeta::fix` in `kubelint rules` and the rule pages, the `byte` and `date-time`
+  string formats in the embedded schemas, `kubelint check --fix`, `--unsafe-fixes` and
+  `--diff`, a fix note and count in human output, safe fixes for KL1009 and KL1102 and
+  unsafe ones for KL1101, KL2002 and KL2009, the `kubelint_settings` crate,
+  `kubelint server` with diagnostics, each fix as a quick fix and a suppression comment
+  action, the VS Code extension tested in CI and attached to each release, and the user
+  docs on autofix and editors.
 
-## M5: Autofix and editor support (target: 2027-01-15)
+## M6: The whole `baseline` standard, and fewer blind spots (target: 2027-02-15)
 
-- [x] Design: an "Autofix" section in `architecture.md` that decides how fixes are
-  applied (the edits of every fix of a file in byte order, skipping a fix that overlaps
-  an earlier one, then linting the new text again until nothing changes or a pass limit
-  is reached), what makes a fix safe or unsafe, how a fix treats a finding on an aliased
-  node (an alias keeps its anchor's range, so an edit there changes every user of the
-  anchor), what `--fix` prints and which exit code it returns, how it treats standard
-  input and suppressed findings, and how a fix is checked end to end (the fixed file
-  passes the API server dry run)
-- [x] Apply fixes: `Linter::fix` in `kubelint_linter`, which takes a file and an
-  applicability and returns the fixed text, the fixes it applied and the findings left,
-  with tests for overlapping fixes, a fix that makes another one unnecessary, a fix that
-  never converges and a fix that breaks the YAML
-- [x] Aliased fixes: `kubelint_yaml::Parse` lists the anchored ranges that an alias or a
-  merge key refers to, and the engine removes the fix of a diagnostic that edits one
-- [x] End to end check of fixes: `cargo xtask e2e` applies the fixes of each reported
-  case and sends the fixed text to the server, which must accept the rule's field
-- [x] First safe fix, with an end to end case whose fixed text the server accepts: quote
-  a KL1009 env value. `RuleMeta::fix` comes with it, on every rule, shown by
-  `kubelint rules` and the rule pages
-- [x] The embedded schemas keep the `byte` and `date-time` formats of a string
-  (`Scalar::Bytes`, `Scalar::DateTime`), so a fix can tell base64 and time strings
-  apart: quoting `data: {password: 1234}` in a Secret makes the server store other bytes
-- [x] Second safe fix, with an end to end case whose fixed text the server accepts:
-  quote a KL1102 scalar where a string belongs, but not a `byte` or `date-time` string
-- [x] `kubelint check --fix` and `--unsafe-fixes`, with the findings left after fixing
-  in every output format, standard input as a filter, the count of fixed findings in
-  the human summary, and `docs/user/autofix.md`
-- [x] `kubelint check --diff`: print a unified diff of the fixes `--fix` would apply,
-  change nothing, exit 1 when some file would change. `--unsafe-fixes` then works with
-  `--fix` or `--diff`
-- [x] Human output marks a finding with a fix by a note naming the flags that apply it
-  (`--fix`, or `--fix --unsafe-fixes`), and the summary counts them
-- [x] First unsafe fix, with an end to end case whose fixed text the server accepts:
-  rename a KL1101 key to its "did you mean" suggestion unless the mapping already has
-  that key (no fix when the help names a later Kubernetes version)
-- [x] Second unsafe fix, with an end to end case whose fixed text the server accepts:
-  set `allowPrivilegeEscalation: false` for KL2002, after which `restricted` no longer
-  reports the container (unsafe, as the container may need the privilege). When the
-  field is missing, the fix inserts a line, so the rule context's line ending comes with
-  it
-- [x] Design: choose the LSP library (`lsp-server`, `tower-lsp` or `async-lsp`) and the
-  threading model, recorded in `architecture.md` with **Why** and **Rejected**
-- [x] Move the settings code (`crates/kubelint/src/settings.rs`: reading `kubelint.toml`
-  and merging it with the flags) into a library crate, so the language server resolves
-  settings like `kubelint check`
-- [x] `kubelint_lsp` crate and `kubelint server`: publish diagnostics on open, change and
-  save, with UTF-16 positions from `LineIndex`, reading `kubelint.toml` from the
-  workspace
-- [x] Code actions: each fix as a quick fix, and one that adds a
-  `# kubelint-disable-next-line <CODE>` comment (not for KL0001, which cannot be
-  silenced)
-- [x] Third unsafe fix, with an end to end case whose fixed text the server accepts:
-  set `readOnlyRootFilesystem: true` for KL2009 through `set_field`
-  (`crates/kubelint_linter/src/rules/edit.rs`), which KL2002's fix already uses. Unsafe,
-  as an application that writes outside its volumes fails
-- [x] VS Code extension in `editors/vscode/`: starts `kubelint server` (found on `PATH`
-  or through a setting), built into a `.vsix` and tested in CI. Publishing it to the
-  marketplace needs an account (see Backlog)
-- [x] Attach the `.vsix` to each GitHub Release, as an `extra-artifacts` entry of
-  `dist-workspace.toml` that dist builds in its global artifacts job and uploads with the
-  other release files
-- [x] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
-  for any editor with an LSP client, and the editor's quick fixes in
-  `docs/user/autofix.md`
+Every check of the `baseline` Pod Security Standard gets a rule, so the default security
+rules agree with a cluster that enforces `baseline`. Then the correctness gaps that the
+API server rejects but kubelint passes, and the editor gaps found in M5. Each new
+`baseline` rule gets a `PodSecurity(Level::Baseline)` end to end check
+(`crates/xtask/src/e2e.rs`) whose needle is the Pod Security check's name, as KL2001 and
+KL2004 to KL2007 have.
+
+**Why:** the vision's three problem areas are broken manifests, security risks and
+reliability. M4 covers what the server rejects, while the default security rules still
+check only part of `baseline`, the standard Kubernetes defines as the minimum that
+prevents known privilege escalations, so a manifest kubelint passes can still be refused
+by Pod Security admission. Each `baseline` check is small, has a server that can judge
+it end to end, and fires rarely, which fits the low-noise pillar.
+
+**Rejected:** a milestone of YAML layer gaps first (each is rare, and most are kubectl's
+own parsing behavior); more reliability rules first (opinionated, so they ship off and
+help fewer users); publishing the extension to the marketplace (needs an account, see
+Backlog).
+
+- [ ] Catalog: add `planned` rows in `docs/rules/README.md` for the eight `baseline`
+  checks that no rule covers (host ports, an `Unconfined` seccomp profile, an
+  `Unconfined` AppArmor profile, unsafe sysctls, SELinux type, user and role options,
+  Windows `hostProcess`, `procMount`, and a `host` set in a probe or lifecycle handler),
+  deciding one rule per check or one rule for several, with each check's fields and
+  allowed values read from the Pod Security admission source of 1.37 and the versions
+  where they differ
+- [ ] The host port rule
+- [ ] The seccomp rule: `seccompProfile.type: Unconfined` on the pod or a container
+- [ ] The AppArmor rule: an `appArmorProfile.type: Unconfined` field, or a
+  `container.apparmor.security.beta.kubernetes.io/*` annotation other than
+  `runtime/default`, `localhost/*` or empty
+- [ ] The unsafe sysctls rule, with the allowed list of the selected
+  `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
+- [ ] The SELinux options rule
+- [ ] The Windows `hostProcess` rule
+- [ ] The probe and lifecycle `host` rule (`hostProbesAndHostLifecycle`, a `baseline`
+  check from 1.34)
+- [ ] The `procMount` rule: a `procMount` other than `Default` is rejected by validation
+  unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
+  `--kubernetes-version`)
+- [ ] An empty selector (`selector: {}`) on an `apps/v1` workload, which the API server
+  rejects (known gap): a new correctness rule
+- [ ] A file that is not valid UTF-8, including UTF-16 with a byte order mark, becomes a
+  finding of a new syntax rule instead of stopping the run with exit code 2 (known gap)
+- [ ] The language server reloads `kubelint.toml` when it changes on disk, through
+  `workspace/didChangeWatchedFiles` (known gap: clients do not send `didSave` for it)
+- [ ] A "fix all" code action (`source.fixAll.kubelint`) that applies every safe fix of
+  a document, as `kubelint check --fix` does
 
 ## Known gaps
 
@@ -120,10 +113,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   mark, which Windows PowerShell 5.1 writes with `>` and kubectl accepts, and it
   contradicts "invalid YAML is a finding" in `architecture.md`. In a directory search,
   one such file stops the whole run, so no result comes out for any other file.
+  Scheduled in M6.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
 - An empty selector (`selector: {}`) on an `apps/v1` workload is rejected by the API
   server but not reported. The API server's validation code rejects it, not the OpenAPI
   schema, so M4 schema rules will not catch it: it needs its own correctness rule.
+  Scheduled in M6.
 - A namespaced object without `namespace` and the same object with
   `namespace: default` are not reported as KL1004 duplicates.
 - KL2007 reports a socket file only. A `hostPath` on a directory that holds one
@@ -166,7 +161,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   removed after start (`workspace/didChangeWorkspaceFolders`), so such documents use
   the settings found from their own directory. Its comment quick fix adds a second
   comment line when a `kubelint-disable-next-line` comment already sits above the line,
-  instead of adding the rule to it, and there is no "fix all" (`source.fixAll`) action.
+  instead of adding the rule to it, and there is no "fix all" (`source.fixAll`) action
+  (scheduled in M6).
   Where a comment would not work (a line inside a scalar of several lines, a value whose
   anchor or tag is on the line above) no comment is offered, and nothing else silences
   that one line.
@@ -176,7 +172,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   change to `kubelint.toml` applies only after a server restart (found by the editor
   docs' self-review, run in VS Code 1.150 and Neovim 0.12.7). Watching the file through
   `workspace/didChangeWatchedFiles`, or the extension also syncing `kubelint.toml`,
-  would fix it.
+  would fix it. Scheduled in M6.
 - A `kubelint-disable-next-line` comment on the first line of a file that starts with a
   UTF-8 byte order mark silences nothing, so the language server offers no comment for a
   finding on the first line of such a file. kubectl accepts the commented file.
@@ -239,7 +235,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 ### Rules
 
 - No rule covers several `baseline` checks (see Rule ideas), so the default security
-  rules check only part of `baseline`.
+  rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
   are not objects, which kubectl refuses (`apiVersion not set`, `kind not set`). KL1006
@@ -396,8 +392,10 @@ before building it.
   `d7 6d f8`), with a hint to use `stringData`. The embedded schema marks every `byte`
   string as `Scalar::Bytes`.
 - The `baseline` Pod Security checks that no rule covers: `hostPort`, an `Unconfined`
-  seccomp or AppArmor profile, unsafe sysctls, SELinux type and user options,
-  `hostProcess`, and `procMount` (rejected by baseline on 1.34 only).
+  seccomp or AppArmor profile, unsafe sysctls, SELinux type, user and role options,
+  `hostProcess`, `procMount` (other than `Default`: rejected by validation unless
+  `hostUsers: false`, and by `baseline` on 1.34 even then) and a `host` in a probe or
+  lifecycle handler. Scheduled in M6.
 
 ## Backlog
 

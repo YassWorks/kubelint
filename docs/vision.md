@@ -68,6 +68,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
   with "did you mean" suggestions and removed API versions.
 - **"In your editor" (M5):** autofix (`--fix`) and a language server so diagnostics and
   fixes appear while typing (VS Code first).
+- **"The whole `baseline` standard" (M6):** a rule for every check of the `baseline`
+  Pod Security Standard, so the default security rules agree with a cluster that
+  enforces it, and the correctness and editor gaps found along the way.
 
 ## Non-goals (for now)
 
