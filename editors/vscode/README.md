@@ -4,7 +4,8 @@ Shows the findings of [kubelint](https://github.com/YassWorks/kubelint), a fast,
 linter for Kubernetes manifests, in every YAML file as you type, with quick fixes.
 
 The extension starts `kubelint server`, so kubelint must be installed: see
-[Getting started](https://github.com/YassWorks/kubelint/blob/main/docs/user/getting-started.md).
+[Getting started](https://github.com/YassWorks/kubelint/blob/main/docs/user/getting-started.md)
+and [Editors](https://github.com/YassWorks/kubelint/blob/main/docs/user/editors.md).
 
 ## Settings
 

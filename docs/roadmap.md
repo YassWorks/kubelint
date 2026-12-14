@@ -107,7 +107,7 @@ first).
 - [x] Attach the `.vsix` to each GitHub Release, as an `extra-artifacts` entry of
   `dist-workspace.toml` that dist builds in its global artifacts job and uploads with the
   other release files
-- [ ] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
+- [x] User docs: editor setup for VS Code (installing the `.vsix` from a release) and
   for any editor with an LSP client, and the editor's quick fixes in
   `docs/user/autofix.md`
 
@@ -170,6 +170,13 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   Where a comment would not work (a line inside a scalar of several lines, a value whose
   anchor or tag is on the line above) no comment is offered, and nothing else silences
   that one line.
+- The language server reads the configuration again only when the client sends
+  `didSave` for `kubelint.toml`, but clients send it only for the documents their
+  selector covers: VS Code with the extension and Neovim cover YAML only, so a saved
+  change to `kubelint.toml` applies only after a server restart (found by the editor
+  docs' self-review, run in VS Code 1.150 and Neovim 0.12.7). Watching the file through
+  `workspace/didChangeWatchedFiles`, or the extension also syncing `kubelint.toml`,
+  would fix it.
 - A `kubelint-disable-next-line` comment on the first line of a file that starts with a
   UTF-8 byte order mark silences nothing, so the language server offers no comment for a
   finding on the first line of such a file. kubectl accepts the commented file.
