@@ -188,7 +188,8 @@ and snapshot double as documentation of its behavior.
   since the last tag, if it changed code (`crates/`, `Cargo.toml`, `Cargo.lock`,
   `rust-toolchain.toml`, `dist-workspace.toml`, and the container image's files:
   `.github/docker/`, `.github/scripts/publish-ghcr.sh`,
-  `.github/workflows/publish-ghcr.yml`). Docs-only changes release nothing.
+  `.github/workflows/publish-ghcr.yml`, and the VS Code extension's: `editors/vscode/`,
+  `.github/scripts/build-vsix.sh`). Docs-only changes release nothing.
 - The version comes from the commit titles since the last tag: a breaking change (`!`)
   or a `feat` bumps the minor version, anything else the patch version. Before 1.0, a
   breaking change never bumps the major version.
@@ -198,8 +199,10 @@ and snapshot double as documentation of its behavior.
   `RELEASE_TOKEN` secret: the default token cannot pass the `main` ruleset, and its
   pushes never start other workflows.
 - The tag starts `.github/workflows/release.yml`, which builds archives for Linux, macOS
-  and Windows, the shell and PowerShell installers, a Homebrew formula and the
-  checksums, and publishes a GitHub Release with the tag's `CHANGELOG.md` section as
+  and Windows, the shell and PowerShell installers, a Homebrew formula, the checksums
+  and the VS Code extension `kubelint.vsix` (an `extra-artifacts` entry of
+  `dist-workspace.toml`, built by `.github/scripts/build-vsix.sh` with the release
+  version, which the `vscode` CI job also runs), and publishes a GitHub Release with the tag's `CHANGELOG.md` section as
   notes. Then it commits the formula to the `YassWorks/homebrew-tap` repository with
   the `HOMEBREW_TAP_TOKEN` secret, a maintainer's token that can push there: the
   default token reaches only this repository. It also runs
@@ -227,7 +230,10 @@ file, and its installers write a receipt that records how kubelint was installed
 of our own lets Homebrew users install and update kubelint with no review by Homebrew.
 The image runs kubelint where CI jobs run in containers, and its Alpine base gives
 GitLab CI the shell it runs a job's `script` with (the job sets `entrypoint: [""]`).
-ghcr.io takes the push with the workflow's own token.
+ghcr.io takes the push with the workflow's own token. dist builds an `extra-artifacts`
+entry in the global artifacts job it already runs and uploads it with the other release
+files, so the `.vsix` needs no job or permission of its own. Its name has no version, so
+`releases/latest/download/kubelint.vsix` always serves the newest one.
 
 **Rejected:**
 
@@ -247,6 +253,9 @@ ghcr.io takes the push with the workflow's own token.
   in it.
 - A separate workflow on `release: published`. The release is created with the default
   token, whose events start no workflows.
+- A custom publish job for the `.vsix`, like the image's. It needs its own workflow
+  file, a `contents: write` grant in `github-custom-job-permissions`, its own Node.js
+  setup and upload step, and it runs only after `host` has published the release.
 - Building kubelint inside the image. It compiles again what the release already built,
   and the image would hold another binary than the archives.
 

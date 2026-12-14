@@ -673,7 +673,10 @@ kubelint output channel.
 esbuild bundles the extension into one `out/extension.js`, and `vsce` packages it into
 `kubelint.vsix` with no `node_modules`, next to a copy of the repository's `LICENSE`.
 TypeScript checks every file and compiles the tests into `out/tsc/`, which the `.vsix`
-leaves out. The `package.json` version stays `0.0.0` in the repository. The oldest VS
+leaves out. The `package.json` version stays `0.0.0` in the repository: each release
+packages the extension with its own version and attaches `kubelint.vsix` to the GitHub
+Release ([releases](conventions.md#releases)), so the extension and the binary of one
+release share a version. The oldest VS
 Code the extension supports is `engines.vscode` (1.91, the minimum of
 `vscode-languageclient` 12).
 
