@@ -545,6 +545,28 @@ Traps earlier runs fell into. Add new ones as you find them.
   language server does.
 - `/usr/bin/time` is not installed. To time a lint, read the summary line of the human
   output (`Checked 1 file and 960 objects in 43ms.`) or use the shell's `time`.
+- The VS Code extension's tests run with `bash .github/scripts/vscode.sh`, which needs
+  Node.js 22 and `xvfb-run` (both present here) and downloads VS Code into
+  `editors/vscode/.vscode-test/` on the first run. The tests run outside the unpacked
+  extension, so their `vscode` module is a different object from the extension's, and
+  replacing `vscode.window.showErrorMessage` in a test does not see the extension's
+  call. Assert on what VS Code exposes instead (diagnostics, code actions, document
+  text).
+- A language client sends `didSave` and the other document notifications only for the
+  documents its selector covers. A server behavior that reacts to saving another file
+  (`kubelint.toml`) passes the server's own tests and does nothing in VS Code or Neovim.
+  Run a claim about editor behavior in a real editor: a test in
+  `editors/vscode/src/test/`, or Neovim, which is not installed: download
+  `nvim-linux-x86_64.tar.gz` from a github.com/neovim/neovim release into the
+  scratchpad and run its `bin/nvim --headless --clean -u init.lua -c "luafile
+  check.lua"`, with a Lua script that prints `vim.diagnostic.get(0)`.
+- To check a dist `extra-artifacts` entry (the `.vsix`) without a release, run
+  `dist build --artifacts=global --tag=v<current version>` and read `upload_files` in
+  its JSON output. Pull requests run only dist's `plan`, so CI never builds the entry
+  through dist (the `vscode` job runs the same build script outside dist).
+- A `curl -IL` (HEAD, following redirects) on a GitHub release download ends in a 401
+  from the storage redirect even for an asset that exists. Check a release URL with a
+  GET (`curl -fsSLO`).
 
 ## Keeping this playbook healthy
 

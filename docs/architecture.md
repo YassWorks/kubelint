@@ -597,7 +597,9 @@ in the innermost workspace folder that holds it: the `kubelint.toml` or
 folder uses its own directory, and one that is not a file (an unsaved buffer) the first
 folder, or the server's working directory when there is no folder. Settings are loaded the first time a document needs them and kept until a
 configuration file is saved in the editor, which drops them all and lints every open
-document again. A document that `[files] exclude` lists gets an empty list of
+document again. Clients send that save only for the documents their selector covers,
+so VS Code with the extension and Neovim, which cover YAML only, never send it, and a
+change to `kubelint.toml` applies after a server restart (a known gap in the roadmap). A document that `[files] exclude` lists gets an empty list of
 diagnostics. A configuration that cannot be used is shown as an error message
 (`window/showMessage`, with the file, line and column), once until the next reload, and
 its documents get no diagnostics, as `kubelint check` lints nothing then. Only documents whose language is
@@ -700,7 +702,9 @@ maintains for the protocol on the VS Code side. One bundled file loads faster th
 185 JavaScript files of `vscode-languageclient` and its dependencies, and `vsce` itself
 recommends bundling: an unbundled `.vsix` holds about 370 files, against 6. Testing the
 unpacked `.vsix` checks what users install, and the oldest and newest VS Code catch an
-API used beyond `engines.vscode`.
+API used beyond `engines.vscode`. Restarts are chained because two changes in a row
+otherwise stop a client that is still starting, which made the restart test fail once
+in a few runs.
 
 **Rejected:** shipping kubelint inside the extension (one `.vsix` per platform, and a
 second copy next to the one CI uses, which can differ in version and rules); downloading
