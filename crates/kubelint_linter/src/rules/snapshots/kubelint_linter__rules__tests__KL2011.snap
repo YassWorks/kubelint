@@ -1,0 +1,47 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2011]: the pod turns seccomp off (`Unconfined`)
+ --> security/KL2011.yaml:9:7
+  |
+9 |       type: Unconfined
+  |       ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+warning[KL2011]: the pod turns seccomp off (`Unconfined`)
+  --> security/KL2011.yaml:28:26
+   |
+28 |         seccompProfile: {type: "Unconfined"}
+   |                          ^^^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+warning[KL2011]: container `setup` turns seccomp off (`Unconfined`)
+  --> security/KL2011.yaml:34:13
+   |
+34 |             type: Unconfined
+   |             ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+warning[KL2011]: container `report` turns seccomp off (`Unconfined`)
+  --> security/KL2011.yaml:52:122
+   |
+52 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seccompProfile: {type: Unconfined}}}]}
+   |                                                                                                                          ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+warning[KL2011]: container `débogueur` turns seccomp off (`Unconfined`)
+   --> security/KL2011.yaml:124:40
+    |
+124 |     securityContext: {seccompProfile: {type: Unconfined}}
+    |                                        ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+warning[KL2011]: container `shell` turns seccomp off (`Unconfined`)
+   --> security/KL2011.yaml:130:9
+    |
+130 |         type: Unconfined
+    |         ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile that allows the system calls the container needs
+
+6 finding(s) in 11 object(s)

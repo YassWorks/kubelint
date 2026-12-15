@@ -1,0 +1,192 @@
+# Reported: an `Unconfined` profile on the pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tracer
+spec:
+  securityContext:
+    seccompProfile:
+      type: Unconfined
+  containers:
+  - name: tracer
+    image: tracer:1.0
+---
+# Reported: the pod's profile, although every container sets its own, and the init
+# container `setup`. Pod Security admission checks both fields.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      securityContext:
+        seccompProfile: {type: "Unconfined"}
+      initContainers:
+      - name: setup
+        image: busybox:1.36
+        securityContext:
+          seccompProfile:
+            type: Unconfined
+      containers:
+      - name: web
+        image: nginx:1.27
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+---
+# Reported: a CronJob in flow style.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seccompProfile: {type: Unconfined}}}]}
+---
+# Not reported: `RuntimeDefault`, `Localhost`, no profile and a null `securityContext`.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: db
+        image: postgres:17
+        securityContext:
+          seccompProfile:
+            type: Localhost
+            localhostProfile: profiles/db.json
+      - name: exporter
+        image: exporter:1.0
+      - name: backup
+        image: backup:1.0
+        securityContext: ~
+---
+# Not reported: the seccomp annotation, which Kubernetes ignores from 1.27 and Pod
+# Security admission does not check.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: annotated
+  annotations:
+    seccomp.security.alpha.kubernetes.io/pod: unconfined
+    container.seccomp.security.alpha.kubernetes.io/app: unconfined
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a value in the wrong case and an empty type, which validation rejects.
+# e2e-skip: validation rejects both values before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: invalid
+spec:
+  securityContext:
+    seccompProfile:
+      type: unconfined
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      seccompProfile:
+        type: ""
+---
+# Reported: an ephemeral container and a non-ASCII container name.
+# e2e-skip: the server rejects the container name and ephemeral containers first
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  containers:
+  - name: débogueur
+    image: busybox:1.36
+    securityContext: {seccompProfile: {type: Unconfined}}
+  ephemeralContainers:
+  - name: shell
+    image: busybox:1.36
+    securityContext:
+      seccompProfile:
+        type: Unconfined
+---
+# Not reported: a null and an empty `seccompProfile`.
+# e2e-skip: validation rejects the empty profile, which has no `type`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty
+spec:
+  securityContext:
+    seccompProfile: ~
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      seccompProfile: {}
+---
+# Not reported: a `type` that is not a string, a schema problem.
+# e2e-skip: the server rejects both types while decoding
+apiVersion: v1
+kind: Pod
+metadata:
+  name: types
+spec:
+  securityContext:
+    seccompProfile:
+      type: [Unconfined]
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      seccompProfile:
+        type: 1
+---
+# Not reported: a Windows pod, where validation rejects any `seccompProfile`.
+# e2e-skip: validation rejects seccompProfile in a Windows pod before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os:
+    name: windows
+  securityContext:
+    seccompProfile:
+      type: Unconfined
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a custom resource shaped like a pod.
+# e2e-skip: a custom resource the server does not know
+apiVersion: example.com/v1
+kind: Pod
+metadata:
+  name: runner
+spec:
+  securityContext:
+    seccompProfile:
+      type: Unconfined
+  containers:
+  - name: app
+    image: app:1.0
