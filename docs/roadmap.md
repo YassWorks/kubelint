@@ -74,26 +74,23 @@ own parsing behavior); more reliability rules first (opinionated, so they ship o
 help fewer users); publishing the extension to the marketplace (needs an account, see
 Backlog).
 
-- [ ] Catalog: add `planned` rows in `docs/rules/README.md` for the eight `baseline`
-  checks that no rule covers (host ports, an `Unconfined` seccomp profile, an
-  `Unconfined` AppArmor profile, unsafe sysctls, SELinux type, user and role options,
-  Windows `hostProcess`, `procMount`, and a `host` set in a probe or lifecycle handler),
-  deciding one rule per check or one rule for several, with each check's fields and
-  allowed values read from the Pod Security admission source of 1.37 and the versions
-  where they differ
-- [ ] The host port rule
-- [ ] The seccomp rule: `seccompProfile.type: Unconfined` on the pod or a container
-- [ ] The AppArmor rule: an `appArmorProfile.type: Unconfined` field, or a
-  `container.apparmor.security.beta.kubernetes.io/*` annotation other than
+- [x] Catalog: add `planned` rows in `docs/rules/README.md` for the eight `baseline`
+  checks that no rule covers, one rule per Pod Security check (KL2010 to KL2017), with
+  each check's fields and allowed values read from the Pod Security admission source of
+  1.37 and the versions where they differ
+- [ ] KL2010 `host-port`
+- [ ] KL2011 `unconfined-seccomp-profile`: `seccompProfile.type: Unconfined` on the pod
+  or a container
+- [ ] KL2012 `unconfined-apparmor-profile`: an `appArmorProfile.type: Unconfined` field,
+  or a `container.apparmor.security.beta.kubernetes.io/*` annotation other than
   `runtime/default`, `localhost/*` or empty
-- [ ] The unsafe sysctls rule, with the allowed list of the selected
+- [ ] KL2013 `unsafe-sysctl`, with the allowed list of the selected
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
-- [ ] The SELinux options rule
-- [ ] The Windows `hostProcess` rule
-- [ ] The probe and lifecycle `host` rule (`hostProbesAndHostLifecycle`, a `baseline`
-  check from 1.34)
-- [ ] The `procMount` rule: a `procMount` other than `Default` is rejected by validation
-  unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
+- [ ] KL2014 `custom-selinux-options`
+- [ ] KL2015 `windows-host-process`
+- [ ] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
+- [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
+  validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
   `--kubernetes-version`)
 - [ ] An empty selector (`selector: {}`) on an `apps/v1` workload, which the API server
   rejects (known gap): a new correctness rule
@@ -234,8 +231,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- No rule covers several `baseline` checks (see Rule ideas), so the default security
-  rules check only part of `baseline`. Scheduled in M6.
+- No rule covers eight `baseline` checks yet (KL2010 to KL2017 are `planned`), so the
+  default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
   are not objects, which kubectl refuses (`apiVersion not set`, `kind not set`). KL1006
@@ -391,11 +388,6 @@ before building it.
   valid base64 but looks like a plain value (`password: "1234"` is stored as the bytes
   `d7 6d f8`), with a hint to use `stringData`. The embedded schema marks every `byte`
   string as `Scalar::Bytes`.
-- The `baseline` Pod Security checks that no rule covers: `hostPort`, an `Unconfined`
-  seccomp or AppArmor profile, unsafe sysctls, SELinux type, user and role options,
-  `hostProcess`, `procMount` (other than `Default`: rejected by validation unless
-  `hostUsers: false`, and by `baseline` on 1.34 even then) and a `host` in a probe or
-  lifecycle handler. Scheduled in M6.
 
 ## Backlog
 
