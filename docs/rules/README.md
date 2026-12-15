@@ -196,7 +196,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2013 | `unsafe-sysctl` | on | warning | planned | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
 | KL2014 | `custom-selinux-options` | on | warning | planned | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
 | KL2015 | `windows-host-process` | on | error | planned | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
-| KL2016 | `probe-host` | on | warning | planned | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
+| KL2016 | `probe-or-lifecycle-host` | on | warning | planned | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
 | KL2017 | `unmasked-proc-mount` | on | warning | planned | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false` and the selected `--kubernetes-version` is 1.35 or later. |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
@@ -279,10 +279,11 @@ allowed in a pod with `hostUsers: false`. The `seLinuxOptions` list last changed
 KL2015 is an error like KL2001: the Pod Security Standards page says a HostProcess
 container "enables privileged access to the Windows host machine".
 
-**Why:** the admission error names the check (`hostPort`, `seccompProfile`), so a user
-who reads it finds the rule with the same name, and turns off exactly one check with one
-code, as KL2004 (`hostNamespaces`) and KL2006 (`capabilities_baseline`) already do. One
-check per rule also gives each end to end case one needle.
+**Why:** each rule then turns off exactly one check with one code, as KL2004
+(`hostNamespaces`) and KL2006 (`capabilities_baseline`) do, and each end to end check
+matches the reason its check prints in a rejection: `hostPort`, `seccompProfile`,
+`forbidden AppArmor profile` (or `profiles`), `forbidden sysctls`, `seLinuxOptions`,
+`hostProcess`, `probe or lifecycle host` and `procMount`.
 
 **Rejected:** one rule for all eight (a user who allows host ports must then lose the
 sysctl and SELinux findings too); grouping by field (`securityContext` options in one

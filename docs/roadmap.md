@@ -88,7 +88,7 @@ Backlog).
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
 - [ ] KL2014 `custom-selinux-options`
 - [ ] KL2015 `windows-host-process`
-- [ ] KL2016 `probe-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
+- [ ] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
 - [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
   validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
   `--kubernetes-version`)
