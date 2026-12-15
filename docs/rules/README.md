@@ -190,7 +190,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2007 | `docker-socket-mount` | on | error | implemented | M2 | A `hostPath` volume mounts the container runtime socket (`docker.sock`, `containerd.sock`, `crio.sock`...). |
 | KL2008 | `secret-in-env-literal` | on | warning | implemented | M2 | An env var whose name ends in a secret word (`PASSWORD`, `TOKEN`, `API_KEY`...) has a literal value instead of `valueFrom.secretKeyRef`. |
 | KL2009 | `writable-root-filesystem` | off | warning | implemented | M2 | `readOnlyRootFilesystem` is not `true`. |
-| KL2010 | `host-port` | on | warning | planned | M6 | A container port sets a non-zero `hostPort`. |
+| KL2010 | `host-port` | on | warning | implemented | M6 | A container port sets a non-zero `hostPort`. |
 | KL2011 | `unconfined-seccomp-profile` | on | warning | planned | M6 | The pod or a container sets `seccompProfile.type` to a value other than `RuntimeDefault` or `Localhost` (that is, `Unconfined`). |
 | KL2012 | `unconfined-apparmor-profile` | on | warning | planned | M6 | The pod or a container sets `appArmorProfile.type` to a value other than `RuntimeDefault` or `Localhost`, or a `container.apparmor.security.beta.kubernetes.io/*` annotation is not empty, `runtime/default` or `localhost/*`. |
 | KL2013 | `unsafe-sysctl` | on | warning | planned | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
@@ -289,6 +289,19 @@ matches the reason its check prints in a rejection: `hostPort`, `seccompProfile`
 sysctl and SELinux findings too); grouping by field (`securityContext` options in one
 rule, ports and probes in another), which matches no check name and still mixes
 unrelated reasons.
+
+KL2010 skips every port of a pod spec with `hostNetwork: true`. Such a pod listens on
+the node's network for every container port: in a Pod the API server sets each
+`hostPort` to its `containerPort`, and validation requires a written `hostPort` to equal
+it, so Pod Security admission names `hostPort` next to `host namespaces`.
+
+**Why:** KL2004 already reports `hostNetwork`, and removing it removes both reasons.
+A second finding on every port of such a pod adds no fix, and a node agent that is
+allowed `hostNetwork` (silenced in KL2004) would still get one KL2010 finding per port.
+
+**Rejected:** reporting each port of a `hostNetwork` pod, which repeats KL2004 on every
+port; reporting only a written `hostPort` there, which reports `containerPort: 9100,
+hostPort: 9100` but not `containerPort: 9100`, although both open the same port.
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).

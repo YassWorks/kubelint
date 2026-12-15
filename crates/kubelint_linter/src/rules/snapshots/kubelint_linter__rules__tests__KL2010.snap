@@ -1,0 +1,96 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2010]: container `web` binds port 8080 of its node (`hostPort`)
+  --> security/KL2010.yaml:12:7
+   |
+12 |       hostPort: 8080
+   |       ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `setup` binds port 9000 of its node (`hostPort`)
+  --> security/KL2010.yaml:31:33
+   |
+31 |         - {containerPort: 9000, hostPort: 9000}
+   |                                 ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `proxy` binds port 80 of its node (`hostPort`)
+  --> security/KL2010.yaml:37:11
+   |
+37 |           hostPort: 80
+   |           ^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `proxy` binds port 443 of its node (`hostPort`)
+  --> security/KL2010.yaml:39:11
+   |
+39 |           hostPort: 443.0
+   |           ^^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `agent` binds port 9100 of its node (`hostPort`)
+  --> security/KL2010.yaml:52:85
+   |
+52 |     spec: {containers: [{name: agent, image: agent:3, ports: [{containerPort: 9100, hostPort: 9100, protocol: UDP}]}]}
+   |                                                                                     ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `report` binds port 8080 of its node (`hostPort`)
+  --> security/KL2010.yaml:71:15
+   |
+71 |               hostPort: 8080
+   |               ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `sidecar` binds port 8081 of its node (`hostPort`)
+   --> security/KL2010.yaml:117:27
+    |
+117 |     - {containerPort: 81, hostPort: 8081}
+    |                           ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `setup` binds port 8081 of its node (`hostPort`)
+   --> security/KL2010.yaml:117:27
+    |
+117 |     - {containerPort: 81, hostPort: 8081}
+    |                           ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `web` binds port 80 of its node (`hostPort`)
+   --> security/KL2010.yaml:122:27
+    |
+122 |     - {containerPort: 80, hostPort: 0x50}
+    |                           ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `web` binds port 1000 of its node (`hostPort`)
+   --> security/KL2010.yaml:123:29
+    |
+123 |     - {containerPort: 1000, hostPort: 1_000}
+    |                             ^^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `web` binds port 80 of its node (`hostPort`)
+   --> security/KL2010.yaml:124:27
+    |
+124 |     - {containerPort: 81, hostPort: +80, protocol: UDP}
+    |                           ^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `web` binds port 80 of its node (`hostPort`)
+   --> security/KL2010.yaml:125:27
+    |
+125 |     - {containerPort: 82, hostPort: 0o120, protocol: SCTP}
+    |                           ^^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+warning[KL2010]: container `répartiteur` binds port 8080 of its node (`hostPort`)
+   --> security/KL2010.yaml:142:7
+    |
+142 |       hostPort: 8080
+    |       ^^^^^^^^^^^^^^
+  = help: remove `hostPort` and expose `containerPort` through a Service (`type: NodePort` or `LoadBalancer` to reach it from outside the cluster)
+
+13 finding(s) in 14 object(s)

@@ -78,7 +78,7 @@ Backlog).
   checks that no rule covers, one rule per Pod Security check (KL2010 to KL2017), with
   each check's fields and allowed values read from the Pod Security admission source of
   1.37 and the versions where they differ
-- [ ] KL2010 `host-port`
+- [x] KL2010 `host-port`
 - [ ] KL2011 `unconfined-seccomp-profile`: `seccompProfile.type: Unconfined` on the pod
   or a container
 - [ ] KL2012 `unconfined-apparmor-profile`: an `appArmorProfile.type: Unconfined` field,
@@ -231,7 +231,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- No rule covers eight `baseline` checks yet (KL2010 to KL2017 are `planned`), so the
+- No rule covers seven `baseline` checks yet (KL2011 to KL2017 are `planned`), so the
   default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
