@@ -74,8 +74,13 @@ impl<'a> Object<'a> {
         {
             return None;
         }
-        let node = self.node().get_path(path)?;
-        node.as_mapping().is_some().then_some(PodSpec { node })
+        let (field, parent) = path.split_last()?;
+        let pod = self.node().get_path(parent)?;
+        let node = pod.get(field)?;
+        node.as_mapping().is_some().then_some(PodSpec {
+            node,
+            metadata: pod.get("metadata"),
+        })
     }
 }
 
@@ -83,11 +88,26 @@ impl<'a> Object<'a> {
 #[derive(Debug, Clone, Copy)]
 pub struct PodSpec<'a> {
     node: &'a Node,
+    metadata: Option<&'a Node>,
 }
 
 impl<'a> PodSpec<'a> {
     pub fn node(self) -> &'a Node {
         self.node
+    }
+
+    /// The `metadata.annotations` of the pod: the object's own for a Pod, its template's
+    /// for a workload.
+    ///
+    /// ```
+    /// let parse = kubelint_yaml::parse(
+    ///     "apiVersion: apps/v1\nkind: Deployment\nmetadata: {annotations: {a: b}}\nspec:\n  template:\n    metadata: {annotations: {c: d}}\n    spec: {containers: []}\n",
+    /// );
+    /// let pod = kubelint_k8s::objects(&parse.documents[0])[0].pod_spec().unwrap();
+    /// assert!(pod.annotations().unwrap().get("c").is_some());
+    /// ```
+    pub fn annotations(self) -> Option<&'a Node> {
+        self.metadata?.get("annotations")
     }
 
     /// The pod-level `securityContext`. Container settings override it field by field.

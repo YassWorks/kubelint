@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::Severity;
 
-use super::container_subject;
+use super::{setter_subject, unconfined_profiles};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports `seccompProfile.type: Unconfined` in the pod's or a container's
@@ -33,19 +33,8 @@ impl Rule for UnconfinedSeccompProfile {
         let Some(pod) = cx.object().pod_spec().filter(|pod| !pod.is_windows()) else {
             return;
         };
-        let settings = std::iter::once((None, pod.security_context())).chain(
-            pod.containers()
-                .map(|container| (Some(container), container.security_context())),
-        );
-        for (container, context) in settings {
-            let Some(entry) = context
-                .and_then(|context| context.get("seccompProfile"))
-                .and_then(|profile| profile.get_entry("type"))
-                .filter(|entry| entry.value.as_str() == Some("Unconfined"))
-            else {
-                continue;
-            };
-            let subject = container.map_or_else(|| "the pod".to_owned(), container_subject);
+        for (container, entry) in unconfined_profiles(pod, "seccompProfile") {
+            let subject = setter_subject(container);
             let message = format!("{subject} turns seccomp off (`Unconfined`)");
             cx.report(
                 cx.diagnostic(entry.key.range.cover(entry.value.range), message)

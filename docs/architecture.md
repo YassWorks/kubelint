@@ -1286,7 +1286,7 @@ disagreement fails CI.
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |
   | Accepted | KL2008, KL2009, KL3001 to KL3005 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
-  | Pod Security | KL2001 to KL2007, KL2010, KL2011 | it accepted the case or named a Pod Security check, in namespaces that enforce the rule's level (`baseline` or `restricted`) |
+  | Pod Security | KL2001 to KL2007, KL2010 to KL2012 | it accepted the case or named a Pod Security check, in namespaces that enforce the rule's level (`baseline` or `restricted`) |
 
   A Pod Security needle is a check name (`privileged`, `runAsNonRoot != true`...),
   given in a rejection for a Pod and in a warning for a workload. A case the server

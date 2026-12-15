@@ -9,6 +9,7 @@ mod privilege_escalation_allowed;
 mod privileged_container;
 mod run_as_root;
 mod secret_in_env_literal;
+mod unconfined_apparmor_profile;
 mod unconfined_seccomp_profile;
 mod writable_root_filesystem;
 
@@ -21,10 +22,11 @@ pub use privilege_escalation_allowed::PrivilegeEscalationAllowed;
 pub use privileged_container::PrivilegedContainer;
 pub use run_as_root::RunAsRoot;
 pub use secret_in_env_literal::SecretInEnvLiteral;
+pub use unconfined_apparmor_profile::UnconfinedApparmorProfile;
 pub use unconfined_seccomp_profile::UnconfinedSeccompProfile;
 pub use writable_root_filesystem::WritableRootFilesystem;
 
-use kubelint_k8s::PodSpec;
+use kubelint_k8s::{Container, PodSpec};
 use kubelint_source::TextRange;
 use kubelint_yaml::{Entry, Node};
 
@@ -89,4 +91,26 @@ impl<'a> HostPathMount<'a> {
                 .is_some_and(|file| RUNTIME_SOCKETS.contains(&file))
         })
     }
+}
+
+/// Each `<field>.type: Unconfined` in the pod's or a container's `securityContext`, with
+/// the container (`None` for the pod).
+fn unconfined_profiles<'a>(
+    pod: PodSpec<'a>,
+    field: &'a str,
+) -> impl Iterator<Item = (Option<Container<'a>>, &'a Entry)> {
+    std::iter::once((None, pod.security_context()))
+        .chain(
+            pod.containers()
+                .map(|container| (Some(container), container.security_context())),
+        )
+        .filter_map(move |(container, context)| {
+            let entry = context?.get(field)?.get_entry("type")?;
+            (entry.value.as_str() == Some("Unconfined")).then_some((container, entry))
+        })
+}
+
+/// "container `web`", or "the pod" for a pod-level setting.
+fn setter_subject(container: Option<Container<'_>>) -> String {
+    container.map_or_else(|| "the pod".to_owned(), container_subject)
 }
