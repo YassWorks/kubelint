@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.32.0] - 2026-12-15
+
+### Features
+
+- add KL2012 unconfined-apparmor-profile (#211)
+- add KL2011 unconfined-seccomp-profile (#210)
+- add KL2010 host-port (#208)
+
 ## [0.31.0] - 2026-12-14
 
 ### Features
