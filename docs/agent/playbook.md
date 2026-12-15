@@ -429,8 +429,9 @@ Traps earlier runs fell into. Add new ones as you find them.
   end commands, then run `eval "$(bash .github/scripts/e2e-apiserver.sh <VERSION>)"`
   again (it reuses the server when the version matches) and check `kubectl version`.
   To build the next item while it runs, use `git worktree add -b claude/<topic>
-  <scratch dir> origin/main` with its own `CARGO_TARGET_DIR`, and rebase that branch
-  onto `origin/main` once the reviewed PR is merged.
+  <scratch dir> origin/main` with its own `CARGO_TARGET_DIR`, written as a resolved
+  path (`$(realpath ...)`): a path with `..` fails three `self_update` tests. Rebase
+  that branch onto `origin/main` once the reviewed PR is merged.
 - An end to end needle with `*` matches any text, so `no matches for kind "*"` also
   matches a misspelled kind or a missing CRD, which the rule does not report. Write the
   exact answer for each case (`no matches for kind "  "` for a kind of two spaces), and
@@ -567,6 +568,15 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A `curl -IL` (HEAD, following redirects) on a GitHub release download ends in a 401
   from the storage redirect even for an asset that exists. Check a release URL with a
   GET (`curl -fsSLO`).
+- A Pod Security needle in `crates/xtask/src/e2e.rs` is the bare reason the check
+  prints (`hostPort`, `forbidden sysctls`), which the judge wraps as `: <needle> (` or
+  `), <needle> (`. A needle with more text (`hostPort (container`) never matches.
+  The reason often differs from the check's ID (`hostPorts` prints `hostPort`), so read
+  it from a real rejection, not from the source's `ID:` line.
+- The release workflow's `host` job for v0.31.0 failed in its last
+  `download-artifact` step with `No artifacts found for ID`, a second after the same
+  job uploaded that artifact. A rerun of the failed jobs passed. The playbook's single
+  rerun covers it.
 
 ## Keeping this playbook healthy
 
