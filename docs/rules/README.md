@@ -191,7 +191,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2008 | `secret-in-env-literal` | on | warning | implemented | M2 | An env var whose name ends in a secret word (`PASSWORD`, `TOKEN`, `API_KEY`...) has a literal value instead of `valueFrom.secretKeyRef`. |
 | KL2009 | `writable-root-filesystem` | off | warning | implemented | M2 | `readOnlyRootFilesystem` is not `true`. |
 | KL2010 | `host-port` | on | warning | implemented | M6 | A container port sets a non-zero `hostPort`. |
-| KL2011 | `unconfined-seccomp-profile` | on | warning | planned | M6 | The pod or a container sets `seccompProfile.type` to a value other than `RuntimeDefault` or `Localhost` (that is, `Unconfined`). |
+| KL2011 | `unconfined-seccomp-profile` | on | warning | implemented | M6 | The pod or a container sets `seccompProfile.type` to a value other than `RuntimeDefault` or `Localhost` (that is, `Unconfined`). |
 | KL2012 | `unconfined-apparmor-profile` | on | warning | planned | M6 | The pod or a container sets `appArmorProfile.type` to a value other than `RuntimeDefault` or `Localhost`, or a `container.apparmor.security.beta.kubernetes.io/*` annotation is not empty, `runtime/default` or `localhost/*`. |
 | KL2013 | `unsafe-sysctl` | on | warning | planned | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
 | KL2014 | `custom-selinux-options` | on | warning | planned | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
