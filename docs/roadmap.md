@@ -347,10 +347,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 ### Releases and CI integration
 
 - `cargo install --git` builds with the user's default toolchain, not the pinned one.
-- No release has carried `kubelint.vsix` yet. Once the next nightly release is out,
-  check that its assets list it
-  (`gh api repos/YassWorks/kubelint/releases/latest --jq '.assets[].name'`) and that
-  its `extension/package.json` has the release version.
 - The Action's SARIF mode prints nothing and fails the step when there are findings,
   fails on an output path in a missing directory, and leaves an empty file on exit code
   2. Its `args` take quotes and globs literally, a `version` without `v` gives a bare
@@ -361,10 +357,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - `CONTRIBUTING.md` step 5 runs only the linter tests, and nothing ties the catalog in
   `docs/rules/README.md` to the registry.
 - `e2e-apiserver.sh` reports a network failure as an unknown version.
-- Three `self_update` snapshot tests failed once in a git worktree built with
-  `CARGO_TARGET_DIR` outside the checkout: the binary path was not replaced by `[EXE]`
-  (`crates/kubelint/tests/self_update.rs` replaces `exe.display()`). A rerun of the same
-  worktree passed, as do the main checkout and CI. The cause is unknown.
+- Three `self_update` snapshot tests fail when `CARGO_TARGET_DIR` contains `..`
+  (`<scratch>/wt/../target-wt`): the binary prints its resolved path, while
+  `crates/kubelint/tests/self_update.rs` replaces the unresolved `exe.display()` with
+  `[EXE]`. The same worktree passes with the resolved path. Replacing the canonical path
+  too would fix it.
 
 ## Rule ideas
 
