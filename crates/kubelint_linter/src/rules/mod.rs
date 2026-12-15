@@ -49,6 +49,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::DockerSocketMount,
     &security::SecretInEnvLiteral,
     &security::WritableRootFilesystem,
+    &security::HostPort,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,
