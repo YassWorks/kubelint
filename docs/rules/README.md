@@ -190,6 +190,14 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2007 | `docker-socket-mount` | on | error | implemented | M2 | A `hostPath` volume mounts the container runtime socket (`docker.sock`, `containerd.sock`, `crio.sock`...). |
 | KL2008 | `secret-in-env-literal` | on | warning | implemented | M2 | An env var whose name ends in a secret word (`PASSWORD`, `TOKEN`, `API_KEY`...) has a literal value instead of `valueFrom.secretKeyRef`. |
 | KL2009 | `writable-root-filesystem` | off | warning | implemented | M2 | `readOnlyRootFilesystem` is not `true`. |
+| KL2010 | `host-port` | on | warning | planned | M6 | A container port sets a non-zero `hostPort`. |
+| KL2011 | `unconfined-seccomp-profile` | on | warning | planned | M6 | The pod or a container sets `seccompProfile.type` to a value other than `RuntimeDefault` or `Localhost` (that is, `Unconfined`). |
+| KL2012 | `unconfined-apparmor-profile` | on | warning | planned | M6 | The pod or a container sets `appArmorProfile.type` to a value other than `RuntimeDefault` or `Localhost`, or a `container.apparmor.security.beta.kubernetes.io/*` annotation is not empty, `runtime/default` or `localhost/*`. |
+| KL2013 | `unsafe-sysctl` | on | warning | planned | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
+| KL2014 | `custom-selinux-options` | on | warning | planned | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
+| KL2015 | `windows-host-process` | on | error | planned | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
+| KL2016 | `probe-host` | on | warning | planned | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
+| KL2017 | `unmasked-proc-mount` | on | warning | planned | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false` and the selected `--kubernetes-version` is 1.35 or later. |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -257,6 +265,29 @@ manifest that passes KL2006 also passes that admission check.
 
 **Rejected:** a hand-picked list of the worst capabilities (`SYS_ADMIN`, `NET_ADMIN`,
 `ALL`). Shorter, but it would pass manifests the cluster rejects.
+
+KL2010 to KL2017 are one rule per `baseline` Pod Security check (`hostPorts`,
+`seccompProfile_baseline`, `appArmorProfile`, `sysctls`, `seLinuxOptions`,
+`windowsHostProcess`, `hostProbesAndHostLifecycle` and `procMount`). Each one reports
+what its check forbids in the Pod Security admission source of v1.37.4
+(`k8s.io/pod-security-admission/policy`), on the pod and on every init, regular and
+ephemeral container. Two checks change inside the window, and their rules follow
+`--kubernetes-version`: 1.37 allows `net.ipv4.tcp_slow_start_after_idle` and
+`net.ipv4.tcp_notsent_lowat` on top of the 1.32 list, and from 1.35 `procMount` is
+allowed in a pod with `hostUsers: false`. The `seLinuxOptions` list last changed in
+1.31 (`container_engine_t`), and the other checks are the same on 1.34 to 1.37.
+KL2015 is an error like KL2001: the Pod Security Standards page says a HostProcess
+container "enables privileged access to the Windows host machine".
+
+**Why:** the admission error names the check (`hostPort`, `seccompProfile`), so a user
+who reads it finds the rule with the same name, and turns off exactly one check with one
+code, as KL2004 (`hostNamespaces`) and KL2006 (`capabilities_baseline`) already do. One
+check per rule also gives each end to end case one needle.
+
+**Rejected:** one rule for all eight (a user who allows host ports must then lose the
+sysctl and SELinux findings too); grouping by field (`securityContext` options in one
+rule, ports and probes in another), which matches no check name and still mixes
+unrelated reasons.
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).
