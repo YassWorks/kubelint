@@ -573,10 +573,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   `), <needle> (`. A needle with more text (`hostPort (container`) never matches.
   The reason often differs from the check's ID (`hostPorts` prints `hostPort`), so read
   it from a real rejection, not from the source's `ID:` line.
-- The release workflow's `host` job for v0.31.0 failed in its last
-  `download-artifact` step with `No artifacts found for ID`, a second after the same
-  job uploaded that artifact. A rerun of the failed jobs passed. The playbook's single
-  rerun covers it.
+- `No artifacts found for ID` in the release workflow's `host` job, in the
+  `download-artifact` step that follows its own upload, is a transient error of the
+  artifact service, not a configuration fault: for v0.31.0 it came under a second after
+  the upload of that artifact, and a rerun of the failed jobs passed. Rerun once and
+  leave `dist-workspace.toml` alone.
 
 ## Keeping this playbook healthy
 
