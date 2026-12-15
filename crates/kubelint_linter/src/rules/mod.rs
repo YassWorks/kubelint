@@ -51,6 +51,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::WritableRootFilesystem,
     &security::HostPort,
     &security::UnconfinedSeccompProfile,
+    &security::UnconfinedApparmorProfile,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,

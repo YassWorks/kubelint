@@ -1,0 +1,61 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2012]: the pod turns AppArmor off (`Unconfined`)
+ --> security/KL2012.yaml:9:7
+  |
+9 |       type: Unconfined
+  |       ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile loaded on the node
+
+warning[KL2012]: the pod turns AppArmor off (`Unconfined`)
+  --> security/KL2012.yaml:28:27
+   |
+28 |         appArmorProfile: {type: "Unconfined"}
+   |                           ^^^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile loaded on the node
+
+warning[KL2012]: container `setup` turns AppArmor off (`Unconfined`)
+  --> security/KL2012.yaml:32:45
+   |
+32 |         securityContext: {appArmorProfile: {type: Unconfined}}
+   |                                             ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile loaded on the node
+
+warning[KL2012]: container `report` turns AppArmor off (`unconfined` annotation)
+  --> security/KL2012.yaml:52:13
+   |
+52 |             container.apparmor.security.beta.kubernetes.io/report: unconfined
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove the annotation, which is deprecated, and set `securityContext.appArmorProfile.type: RuntimeDefault` on the container
+
+warning[KL2012]: container `setup` turns AppArmor off (`unconfined` annotation)
+  --> security/KL2012.yaml:53:13
+   |
+53 |             container.apparmor.security.beta.kubernetes.io/setup: unconfined
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove the annotation, which is deprecated, and set `securityContext.appArmorProfile.type: RuntimeDefault` on the container
+
+warning[KL2012]: container `app` turns AppArmor off (`unconfined` annotation)
+  --> security/KL2012.yaml:69:5
+   |
+69 |     container.apparmor.security.beta.kubernetes.io/app: unconfined
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove the annotation, which is deprecated, and set `securityContext.appArmorProfile.type: RuntimeDefault` on the container
+
+warning[KL2012]: container `débogueur` turns AppArmor off (`Unconfined`)
+  --> security/KL2012.yaml:87:41
+   |
+87 |     securityContext: {appArmorProfile: {type: Unconfined}}
+   |                                         ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile loaded on the node
+
+warning[KL2012]: container `shell` turns AppArmor off (`Unconfined`)
+  --> security/KL2012.yaml:93:9
+   |
+93 |         type: Unconfined
+   |         ^^^^^^^^^^^^^^^^
+  = help: set `type: RuntimeDefault`, or `Localhost` with a profile loaded on the node
+
+8 finding(s) in 13 object(s)

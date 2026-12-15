@@ -1,0 +1,259 @@
+# Reported: an `Unconfined` profile on the pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tracer
+spec:
+  securityContext:
+    appArmorProfile:
+      type: Unconfined
+  containers:
+  - name: tracer
+    image: tracer:1.0
+---
+# Reported: the pod's profile, although every container sets its own, and the init
+# container `setup`, in flow style.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      securityContext:
+        appArmorProfile: {type: "Unconfined"}
+      initContainers:
+      - name: setup
+        image: busybox:1.36
+        securityContext: {appArmorProfile: {type: Unconfined}}
+      containers:
+      - name: web
+        image: nginx:1.27
+        securityContext:
+          appArmorProfile:
+            type: RuntimeDefault
+---
+# Reported: the annotation on a CronJob's pod template, for an init container too.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          annotations:
+            container.apparmor.security.beta.kubernetes.io/report: unconfined
+            container.apparmor.security.beta.kubernetes.io/setup: unconfined
+        spec:
+          restartPolicy: OnFailure
+          initContainers:
+          - name: setup
+            image: busybox:1.36
+          containers:
+          - name: report
+            image: report:2
+---
+# Reported: the annotation in a Windows pod, which Pod Security admission still checks.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows-annotation
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/app: unconfined
+spec:
+  os:
+    name: windows
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: an ephemeral container and a non-ASCII container name.
+# e2e-skip: the server rejects the container name and ephemeral containers first
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  containers:
+  - name: débogueur
+    image: busybox:1.36
+    securityContext: {appArmorProfile: {type: Unconfined}}
+  ephemeralContainers:
+  - name: shell
+    image: busybox:1.36
+    securityContext:
+      appArmorProfile:
+        type: Unconfined
+---
+# Not reported: `Localhost`, no profile, a null `securityContext`, and annotations set to
+# `runtime/default`, `localhost/<profile>` and an empty value. The server requires an
+# annotation and the field of one container to agree, so each container has one of them.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+      annotations:
+        container.apparmor.security.beta.kubernetes.io/exporter: runtime/default
+        container.apparmor.security.beta.kubernetes.io/backup: localhost/backup
+        container.apparmor.security.beta.kubernetes.io/cache: ""
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+        securityContext:
+          appArmorProfile:
+            type: Localhost
+            localhostProfile: db
+      - name: exporter
+        image: exporter:1.0
+      - name: backup
+        image: backup:1.0
+        securityContext: ~
+      - name: cache
+        image: redis:7
+---
+# Not reported: a null and an empty `appArmorProfile`, a null annotation value, a key in
+# another case, which Pod Security admission ignores, and a repeated key whose last value
+# is `runtime/default`, which is the one the server keeps.
+# e2e-skip: validation rejects the empty profile, which has no `type`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/app: ~
+    Container.AppArmor.security.beta.kubernetes.io/sidecar: unconfined
+    container.apparmor.security.beta.kubernetes.io/proxy: unconfined
+    container.apparmor.security.beta.kubernetes.io/proxy: runtime/default
+spec:
+  securityContext:
+    appArmorProfile: ~
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      appArmorProfile: {}
+  - name: sidecar
+    image: envoy:1.31
+  - name: proxy
+    image: envoy:1.31
+---
+# Not reported: the same without the empty profile, which the server accepts.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: accepted
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/app: ~
+    Container.AppArmor.security.beta.kubernetes.io/sidecar: unconfined
+    container.apparmor.security.beta.kubernetes.io/proxy: unconfined
+    container.apparmor.security.beta.kubernetes.io/proxy: runtime/default
+spec:
+  securityContext:
+    appArmorProfile: ~
+  containers:
+  - name: app
+    image: app:1.0
+  - name: sidecar
+    image: envoy:1.31
+  - name: proxy
+    image: envoy:1.31
+---
+# Not reported: a `type` that is not a string and annotations written as a list, schema
+# problems.
+# e2e-skip: kubectl rejects the annotations list before it sends the object
+apiVersion: v1
+kind: Pod
+metadata:
+  name: types
+  annotations:
+  - container.apparmor.security.beta.kubernetes.io/app: unconfined
+spec:
+  securityContext:
+    appArmorProfile:
+      type: [Unconfined]
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      appArmorProfile:
+        type: 1
+---
+# Not reported: the annotation on the Deployment itself, not on its pod template.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: outer
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/app: unconfined
+spec:
+  selector:
+    matchLabels: {app: outer}
+  template:
+    metadata:
+      labels: {app: outer}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: an annotation that names no container of the pod, and a value in the
+# wrong case, which validation rejects.
+# e2e-skip: validation rejects both annotations before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: invalid
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/missing: unconfined
+    container.apparmor.security.beta.kubernetes.io/app: Unconfined
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a Windows pod with the field, which validation rejects.
+# e2e-skip: validation rejects appArmorProfile in a Windows pod before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os:
+    name: windows
+  securityContext:
+    appArmorProfile:
+      type: Unconfined
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a custom resource shaped like a pod.
+# e2e-skip: a custom resource the server does not know
+apiVersion: example.com/v1
+kind: Pod
+metadata:
+  name: runner
+  annotations:
+    container.apparmor.security.beta.kubernetes.io/app: unconfined
+spec:
+  securityContext:
+    appArmorProfile:
+      type: Unconfined
+  containers:
+  - name: app
+    image: app:1.0
