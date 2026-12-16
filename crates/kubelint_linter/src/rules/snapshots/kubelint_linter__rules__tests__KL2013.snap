@@ -1,0 +1,54 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2013]: the pod sets sysctl `kernel.msgmax`, which `baseline` does not allow
+ --> security/KL2013.yaml:9:7
+  |
+9 |     - name: kernel.msgmax
+  |       ^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `kernel.sem`, which `baseline` does not allow
+  --> security/KL2013.yaml:32:12
+   |
+32 |         - {name: "kernel.sem", value: "250 32000 100 128"}
+   |            ^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `net.core.somaxconn`, which `baseline` does not allow
+  --> security/KL2013.yaml:33:11
+   |
+33 |         - name: net.core.somaxconn
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `vm.overcommit_memory`, which `baseline` does not allow
+  --> security/KL2013.yaml:49:71
+   |
+49 |         spec: {restartPolicy: OnFailure, securityContext: {sysctls: [{name: vm.overcommit_memory, value: "1"}]}, containers: [{name: report, image: report:2}]}
+   |                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `net/ipv4/tcp_syncookies`, which `baseline` does not allow
+  --> security/KL2013.yaml:60:7
+   |
+60 |     - name: net/ipv4/tcp_syncookies
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the name with dots, `net.ipv4.tcp_syncookies`: Pod Security admission compares names as written
+
+warning[KL2013]: the pod sets sysctl `kernel.msgmnb`, which `baseline` does not allow
+  --> security/KL2013.yaml:90:7
+   |
+90 |     - name: kernel.msgmnb
+   |       ^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `Kernel.Shm_rmid_forced`, which `baseline` does not allow
+   --> security/KL2013.yaml:104:7
+    |
+104 |     - name: Kernel.Shm_rmid_forced
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+7 finding(s) in 17 object(s)

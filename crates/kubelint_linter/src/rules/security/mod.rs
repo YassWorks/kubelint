@@ -11,6 +11,7 @@ mod run_as_root;
 mod secret_in_env_literal;
 mod unconfined_apparmor_profile;
 mod unconfined_seccomp_profile;
+mod unsafe_sysctl;
 mod writable_root_filesystem;
 
 pub use dangerous_capability::DangerousCapability;
@@ -24,6 +25,7 @@ pub use run_as_root::RunAsRoot;
 pub use secret_in_env_literal::SecretInEnvLiteral;
 pub use unconfined_apparmor_profile::UnconfinedApparmorProfile;
 pub use unconfined_seccomp_profile::UnconfinedSeccompProfile;
+pub use unsafe_sysctl::UnsafeSysctl;
 pub use writable_root_filesystem::WritableRootFilesystem;
 
 use kubelint_k8s::{Container, PodSpec};

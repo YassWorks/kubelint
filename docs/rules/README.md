@@ -193,7 +193,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2010 | `host-port` | on | warning | implemented | M6 | A container port sets a non-zero `hostPort`. |
 | KL2011 | `unconfined-seccomp-profile` | on | warning | implemented | M6 | The pod or a container sets `seccompProfile.type` to a value other than `RuntimeDefault` or `Localhost` (that is, `Unconfined`). |
 | KL2012 | `unconfined-apparmor-profile` | on | warning | implemented | M6 | The pod or a container sets `appArmorProfile.type` to a value other than `RuntimeDefault` or `Localhost`, or a `container.apparmor.security.beta.kubernetes.io/*` annotation is not empty, `runtime/default` or `localhost/*`. |
-| KL2013 | `unsafe-sysctl` | on | warning | planned | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
+| KL2013 | `unsafe-sysctl` | on | warning | implemented | M6 | The pod sets a sysctl outside the `baseline` allowed list of the selected `--kubernetes-version`. |
 | KL2014 | `custom-selinux-options` | on | warning | planned | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
 | KL2015 | `windows-host-process` | on | error | planned | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
 | KL2016 | `probe-or-lifecycle-host` | on | warning | planned | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |

@@ -84,7 +84,7 @@ Backlog).
 - [x] KL2012 `unconfined-apparmor-profile`: an `appArmorProfile.type: Unconfined` field,
   or a `container.apparmor.security.beta.kubernetes.io/*` annotation other than
   `runtime/default`, `localhost/*` or empty
-- [ ] KL2013 `unsafe-sysctl`, with the allowed list of the selected
+- [x] KL2013 `unsafe-sysctl`, with the allowed list of the selected
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
 - [ ] KL2014 `custom-selinux-options`
 - [ ] KL2015 `windows-host-process`

@@ -352,6 +352,12 @@ pub const CHECKS: &[Check] = &[
         stage: Stage::PodSecurity(Level::Baseline),
         needles: &["forbidden AppArmor profile", "forbidden AppArmor profiles"],
     },
+    Check {
+        code: "KL2013",
+        request: Request::Apply,
+        stage: Stage::PodSecurity(Level::Baseline),
+        needles: &["forbidden sysctls"],
+    },
     Check::accepted("KL3001"),
     Check::accepted("KL3002"),
     Check::accepted("KL3003"),

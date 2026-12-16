@@ -1,0 +1,261 @@
+# Reported: a sysctl that `baseline` does not allow.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: queue
+spec:
+  securityContext:
+    sysctls:
+    - name: kernel.msgmax
+      value: "65536"
+  containers:
+  - name: queue
+    image: queue:1.0
+---
+# Reported: two of three sysctls in a Deployment, the second in flow style and quoted.
+# `net.ipv4.tcp_syncookies` is allowed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      securityContext:
+        sysctls:
+        - name: net.ipv4.tcp_syncookies
+          value: "1"
+        - {name: "kernel.sem", value: "250 32000 100 128"}
+        - name: net.core.somaxconn
+          value: "1024"
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Reported: a CronJob in flow style.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec: {restartPolicy: OnFailure, securityContext: {sysctls: [{name: vm.overcommit_memory, value: "1"}]}, containers: [{name: report, image: report:2}]}
+---
+# Reported: an allowed sysctl written with slashes. Pod Security admission compares
+# names as written, so the help suggests the dotted name.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: slashes
+spec:
+  securityContext:
+    sysctls:
+    - name: net/ipv4/tcp_syncookies
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported on 1.34 to 1.36 only: sysctls that `baseline` allows from 1.37.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: tuned
+spec:
+  securityContext:
+    sysctls:
+    - name: net.ipv4.tcp_slow_start_after_idle
+      value: "0"
+    - name: net.ipv4.tcp_notsent_lowat
+      value: "16384"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a sysctl without a value. Pod Security admission checks only the name.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-value
+spec:
+  securityContext:
+    sysctls:
+    - name: kernel.msgmnb
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a name in another case, which validation rejects first.
+# e2e-skip: validation rejects the uppercase name before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: upper
+spec:
+  securityContext:
+    sysctls:
+    - name: Kernel.Shm_rmid_forced
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: every sysctl that `baseline` allows on 1.34 to 1.36.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      securityContext:
+        sysctls:
+        - {name: kernel.shm_rmid_forced, value: "1"}
+        - {name: net.ipv4.ip_local_port_range, value: "1024 65000"}
+        - {name: net.ipv4.tcp_syncookies, value: "1"}
+        - {name: net.ipv4.ping_group_range, value: "0 2147483647"}
+        - {name: net.ipv4.ip_unprivileged_port_start, value: "80"}
+        - {name: net.ipv4.ip_local_reserved_ports, value: "8080"}
+        - {name: net.ipv4.tcp_keepalive_time, value: "600"}
+        - {name: net.ipv4.tcp_fin_timeout, value: "30"}
+        - {name: net.ipv4.tcp_keepalive_intvl, value: "60"}
+        - {name: net.ipv4.tcp_keepalive_probes, value: "5"}
+        - {name: net.ipv4.tcp_rmem, value: "4096 87380 6291456"}
+        - {name: net.ipv4.tcp_wmem, value: "4096 16384 4194304"}
+      containers:
+      - name: db
+        image: postgres:17
+---
+# Not reported: no sysctls, an empty list, a null list and a null `securityContext`.
+apiVersion: v1
+kind: List
+items:
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    name: plain
+  spec:
+    containers:
+    - name: app
+      image: app:1.0
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    name: empty
+  spec:
+    securityContext:
+      sysctls: []
+    containers:
+    - name: app
+      image: app:1.0
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    name: null-list
+  spec:
+    securityContext:
+      sysctls:
+    containers:
+    - name: app
+      image: app:1.0
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    name: null-context
+  spec:
+    securityContext: ~
+    containers:
+    - name: app
+      image: app:1.0
+---
+# Not reported: an empty name, a null name and a missing name, which validation rejects
+# (`Required value`), and a name that is not a string, a schema problem.
+# e2e-skip: validation rejects the empty and missing names, and the server cannot decode the number
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-name
+spec:
+  securityContext:
+    sysctls:
+    - name: ""
+      value: "1"
+    - name:
+      value: "1"
+    - value: "1"
+    - name: 42
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a template placeholder, whose final text is unknown.
+# e2e-skip: validation rejects the placeholder, which is not a valid sysctl name
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated
+spec:
+  securityContext:
+    sysctls:
+    - name: ${SYSCTL_NAME}
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a Windows pod, where validation forbids `sysctls`.
+# e2e-skip: validation rejects sysctls in a Windows pod before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os: {name: windows}
+  securityContext:
+    sysctls:
+    - name: kernel.msgmax
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: `sysctls` on a container, where the field does not exist, and on a
+# custom resource.
+# e2e-skip: the server rejects the unknown container field and does not know the custom resource
+apiVersion: v1
+kind: List
+items:
+- apiVersion: v1
+  kind: Pod
+  metadata:
+    name: container-field
+  spec:
+    containers:
+    - name: app
+      image: app:1.0
+      securityContext:
+        sysctls:
+        - name: kernel.msgmax
+          value: "1"
+- apiVersion: example.com/v1
+  kind: Tuner
+  metadata:
+    name: tuner
+  spec:
+    securityContext:
+      sysctls:
+      - name: kernel.msgmax
+        value: "1"
