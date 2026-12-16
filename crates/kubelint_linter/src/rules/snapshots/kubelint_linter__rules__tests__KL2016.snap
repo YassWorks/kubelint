@@ -1,0 +1,47 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2016]: container `web` points `livenessProbe.httpGet` at host `10.0.0.5`
+  --> security/KL2016.yaml:12:9
+   |
+12 |         host: 10.0.0.5
+   |         ^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+warning[KL2016]: container `proxy` points `startupProbe.httpGet` at host `localhost`
+  --> security/KL2016.yaml:33:34
+   |
+33 |         startupProbe: {httpGet: {host: "localhost", port: 15021}}
+   |                                  ^^^^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+warning[KL2016]: container `api` points `readinessProbe.tcpSocket` at host `db.example.com`
+  --> security/KL2016.yaml:39:13
+   |
+39 |             host: db.example.com
+   |             ^^^^^^^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+warning[KL2016]: container `app` points `lifecycle.postStart.tcpSocket` at host `localhost`
+  --> security/KL2016.yaml:55:11
+   |
+55 |           host: localhost
+   |           ^^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+warning[KL2016]: container `app` points `lifecycle.preStop.httpGet` at host `169.254.169.254`
+  --> security/KL2016.yaml:70:11
+   |
+70 |           host: 169.254.169.254
+   |           ^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+warning[KL2016]: container `report` points `livenessProbe.httpGet` at host `hôte.example`
+  --> security/KL2016.yaml:84:113
+   |
+84 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, livenessProbe: {httpGet: {host: "hôte.example", port: 80}}}]}
+   |                                                                                                                 ^^^^^^^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+6 finding(s) in 9 object(s)
