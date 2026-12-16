@@ -370,6 +370,12 @@ pub const CHECKS: &[Check] = &[
         stage: Stage::PodSecurity(Level::Baseline),
         needles: &["hostProcess"],
     },
+    Check {
+        code: "KL2016",
+        request: Request::Apply,
+        stage: Stage::PodSecurity(Level::Baseline),
+        needles: &["probe or lifecycle host"],
+    },
     Check::accepted("KL3001"),
     Check::accepted("KL3002"),
     Check::accepted("KL3003"),

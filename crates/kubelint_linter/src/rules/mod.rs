@@ -55,6 +55,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::UnsafeSysctl,
     &security::CustomSelinuxOptions,
     &security::WindowsHostProcess,
+    &security::ProbeOrLifecycleHost,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,

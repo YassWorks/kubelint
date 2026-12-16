@@ -88,7 +88,7 @@ Backlog).
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
 - [x] KL2014 `custom-selinux-options`
 - [x] KL2015 `windows-host-process`
-- [ ] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
+- [x] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
 - [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
   validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
   `--kubernetes-version`)
@@ -112,6 +112,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one such file stops the whole run, so no result comes out for any other file.
   Scheduled in M6.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
+- A string written with an explicit `!!str` tag that looks like a number (`host: !!str 42`)
+  is skipped as a schema problem by KL2013, KL2014 and KL2016 (`written_string` in
+  `security/mod.rs`), although the server reads it as a string and Pod Security rejects
+  it.
 - A pod sysctl with an empty, null or missing `name` is rejected by validation
   (`Required value`) but not reported: the schema allows it, and KL2013 skips it.
 - An empty selector (`selector: {}`) on an `apps/v1` workload is rejected by the API
@@ -233,7 +237,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- No rule covers two `baseline` checks yet (KL2016 and KL2017 are `planned`), so the
+- One `baseline` check has no rule yet (KL2017 is `planned`), so the
   default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
