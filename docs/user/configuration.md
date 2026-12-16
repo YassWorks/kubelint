@@ -120,7 +120,8 @@ kubernetes-version = "1.36"
 
 - The Kubernetes version to check against. KL1008 uses it for the names whose rules
   changed between releases, KL1101, KL1102, KL1103 and KL1106 for the API schema, and
-  KL1104 and KL1105 for the API versions it no longer serves or has deprecated.
+  KL1104 and KL1105 for the API versions it no longer serves or has deprecated, and
+  KL2013 and KL2017 for the `baseline` Pod Security checks that changed.
   [Schema validation](schema-validation.md) says how to choose it.
 - kubelint supports the latest four minor releases: 1.34, 1.35, 1.36 and 1.37. The
   default is the latest.
