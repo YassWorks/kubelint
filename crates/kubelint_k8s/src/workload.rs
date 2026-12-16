@@ -127,6 +127,18 @@ impl<'a> PodSpec<'a> {
         self.node.get_path(&["os", "name"]).and_then(Node::as_str) == Some("windows")
     }
 
+    /// Whether the pod declares `spec.os.name: linux`. Windows security fields are
+    /// rejected for such pods.
+    ///
+    /// ```
+    /// let parse = kubelint_yaml::parse("kind: Pod\nspec:\n  os: {name: linux}\n");
+    /// let pod = kubelint_k8s::objects(&parse.documents[0])[0].pod_spec().unwrap();
+    /// assert!(pod.is_linux());
+    /// ```
+    pub fn is_linux(self) -> bool {
+        self.node.get_path(&["os", "name"]).and_then(Node::as_str) == Some("linux")
+    }
+
     /// Whether the pod sets `hostUsers: false`, which gives it a user namespace.
     ///
     /// ```
