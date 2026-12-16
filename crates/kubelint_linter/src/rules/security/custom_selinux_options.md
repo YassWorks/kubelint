@@ -17,9 +17,9 @@ A Windows pod (`os.name: windows`) gets no finding: Kubernetes rejects any
 
 On a node that runs SELinux, the container runtime gives each container a label that
 confines it to its own files and processes. The `container_*` types keep that
-confinement. Another type, such as `spc_t` (a "super privileged container"), or a
-custom user or role can lift it, and lets the container reach files of the node and of
-other containers.
+confinement. Another type can lift it: `spc_t`, for example, is an unconfined domain in
+the container-selinux policy, so the container reaches the files of the node and of the
+other containers. A custom user or role changes which types the process may enter.
 
 The `baseline` Pod Security Standard forbids these settings. A namespace that enforces
 it rejects such a Pod (`seLinuxOptions`), and warns about such a workload.
