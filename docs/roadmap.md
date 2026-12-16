@@ -86,7 +86,7 @@ Backlog).
   `runtime/default`, `localhost/*` or empty
 - [x] KL2013 `unsafe-sysctl`, with the allowed list of the selected
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
-- [ ] KL2014 `custom-selinux-options`
+- [x] KL2014 `custom-selinux-options`
 - [ ] KL2015 `windows-host-process`
 - [ ] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
 - [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by

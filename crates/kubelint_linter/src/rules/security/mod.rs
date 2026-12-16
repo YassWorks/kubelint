@@ -1,6 +1,7 @@
 //! `KL2xxx`: settings that weaken the isolation between a container and its node.
 
 mod dangerous_capability;
+mod custom_selinux_options;
 mod docker_socket_mount;
 mod host_namespace;
 mod host_path_volume;
@@ -14,6 +15,7 @@ mod unconfined_seccomp_profile;
 mod unsafe_sysctl;
 mod writable_root_filesystem;
 
+pub use custom_selinux_options::CustomSelinuxOptions;
 pub use dangerous_capability::DangerousCapability;
 pub use docker_socket_mount::DockerSocketMount;
 pub use host_namespace::HostNamespace;
@@ -30,7 +32,9 @@ pub use writable_root_filesystem::WritableRootFilesystem;
 
 use kubelint_k8s::{Container, PodSpec};
 use kubelint_source::TextRange;
-use kubelint_yaml::{Entry, Node};
+use kubelint_yaml::{Entry, Node, ResolvedScalar};
+
+use crate::rules::correctness::has_placeholder;
 
 use super::{container_range, container_subject};
 
@@ -101,15 +105,31 @@ fn unconfined_profiles<'a>(
     pod: PodSpec<'a>,
     field: &'a str,
 ) -> impl Iterator<Item = (Option<Container<'a>>, &'a Entry)> {
-    std::iter::once((None, pod.security_context()))
-        .chain(
-            pod.containers()
-                .map(|container| (Some(container), container.security_context())),
-        )
-        .filter_map(move |(container, context)| {
-            let entry = context?.get(field)?.get_entry("type")?;
-            (entry.value.as_str() == Some("Unconfined")).then_some((container, entry))
-        })
+    security_contexts(pod).filter_map(move |(container, context)| {
+        let entry = context?.get(field)?.get_entry("type")?;
+        (entry.value.as_str() == Some("Unconfined")).then_some((container, entry))
+    })
+}
+
+/// The pod's `securityContext` and each container's, with the container (`None` for the
+/// pod).
+fn security_contexts<'a>(
+    pod: PodSpec<'a>,
+) -> impl Iterator<Item = (Option<Container<'a>>, Option<&'a Node>)> {
+    std::iter::once((None, pod.security_context())).chain(
+        pod.containers()
+            .map(|container| (Some(container), container.security_context())),
+    )
+}
+
+/// The text of `value` when it is a non-empty string written in full, without a template
+/// placeholder. A number or boolean there is a schema problem that other rules own.
+fn written_string(value: &Node) -> Option<&str> {
+    value
+        .as_scalar()
+        .filter(|scalar| matches!(scalar.resolve_kubernetes(), ResolvedScalar::String))
+        .map(|scalar| scalar.value.as_str())
+        .filter(|text| !text.is_empty() && !has_placeholder(text))
 }
 
 /// "container `web`", or "the pod" for a pod-level setting.

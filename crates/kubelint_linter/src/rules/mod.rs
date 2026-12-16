@@ -53,6 +53,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::UnconfinedSeccompProfile,
     &security::UnconfinedApparmorProfile,
     &security::UnsafeSysctl,
+    &security::CustomSelinuxOptions,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,
