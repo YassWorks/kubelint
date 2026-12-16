@@ -4,9 +4,9 @@ use std::borrow::Cow;
 
 use kubelint_diagnostics::Severity;
 use kubelint_schema::KubernetesVersion;
-use kubelint_yaml::{Node, ResolvedScalar};
+use kubelint_yaml::Node;
 
-use crate::rules::correctness::has_placeholder;
+use super::written_string;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a `securityContext.sysctls[*].name` of the pod that the `baseline` Pod
@@ -96,13 +96,7 @@ impl Rule for UnsafeSysctl {
             .flat_map(Node::items);
         let version = cx.kubernetes_version();
         for entry in sysctls.filter_map(|sysctl| sysctl.get_entry("name")) {
-            let Some(name) = entry
-                .value
-                .as_scalar()
-                .filter(|name| matches!(name.resolve_kubernetes(), ResolvedScalar::String))
-                .map(|name| name.value.as_str())
-                .filter(|name| !name.is_empty() && !has_placeholder(name))
-            else {
+            let Some(name) = written_string(&entry.value) else {
                 continue;
             };
             if is_allowed(name, version) {

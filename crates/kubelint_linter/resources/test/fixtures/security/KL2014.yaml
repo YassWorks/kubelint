@@ -1,0 +1,166 @@
+# Reported: a type outside the container types on the pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: agent
+spec:
+  securityContext:
+    seLinuxOptions:
+      type: spc_t
+  containers:
+  - name: agent
+    image: agent:1.0
+---
+# Reported: a user and a role on the init container `setup`, and a quoted type in flow
+# style on the container `web`. The `level` is allowed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      initContainers:
+      - name: setup
+        image: busybox:1.36
+        securityContext:
+          seLinuxOptions:
+            user: system_u
+            role: system_r
+            level: "s0:c1,c2"
+      containers:
+      - name: web
+        image: nginx:1.27
+        securityContext:
+          seLinuxOptions: {type: "unconfined_t"}
+---
+# Reported: a CronJob in flow style, a type in another case, and a non-ASCII type after
+# another container on the same line. The annotation is non-ASCII text too.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: report
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata: {annotations: {team: "équipe données"}}
+        spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}, {name: export, image: report:2, securityContext: {seLinuxOptions: {level: "s0", type: "contäiner_t"}}}]}
+---
+# Reported: an ephemeral container and a non-ASCII name.
+# e2e-skip: the server rejects the container name and ephemeral containers first
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  containers:
+  - name: débogueur
+    image: app:1.0
+  ephemeralContainers:
+  - name: shell
+    image: busybox:1.36
+    securityContext:
+      seLinuxOptions:
+        type: spc_t
+---
+# Not reported: every allowed type, a `level` alone, empty values and null values.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      securityContext:
+        seLinuxOptions:
+          level: "s0:c123,c456"
+      initContainers:
+      - {name: a, image: app:1.0, securityContext: {seLinuxOptions: {type: container_t}}}
+      - {name: b, image: app:1.0, securityContext: {seLinuxOptions: {type: container_init_t}}}
+      - {name: c, image: app:1.0, securityContext: {seLinuxOptions: {type: container_kvm_t}}}
+      - {name: d, image: app:1.0, securityContext: {seLinuxOptions: {type: container_engine_t}}}
+      containers:
+      - name: e
+        image: app:1.0
+        securityContext:
+          seLinuxOptions:
+            user: ""
+            role: ""
+            type: ""
+      - name: f
+        image: app:1.0
+        securityContext:
+          seLinuxOptions:
+            user:
+            role: ~
+            type: null
+      - name: g
+        image: app:1.0
+        securityContext:
+          seLinuxOptions:
+---
+# Not reported: a template placeholder, whose final text is unknown.
+# e2e-skip: the server judges the placeholder as written, before a template tool replaces it
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated
+spec:
+  securityContext:
+    seLinuxOptions:
+      type: ${SELINUX_TYPE}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a number or a boolean, a schema problem.
+# e2e-skip: the server cannot decode the number or the boolean
+apiVersion: v1
+kind: Pod
+metadata:
+  name: typed
+spec:
+  securityContext:
+    seLinuxOptions:
+      user: 42
+      type: true
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a Windows pod, where validation forbids `seLinuxOptions`.
+# e2e-skip: validation rejects seLinuxOptions in a Windows pod before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os: {name: windows}
+  securityContext:
+    seLinuxOptions:
+      type: spc_t
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a custom resource.
+# e2e-skip: a custom resource the server does not know
+apiVersion: example.com/v1
+kind: Agent
+metadata:
+  name: agent
+spec:
+  securityContext:
+    seLinuxOptions:
+      type: spc_t
