@@ -38,7 +38,8 @@ spec:
         securityContext:
           seLinuxOptions: {type: "unconfined_t"}
 ---
-# Reported: a CronJob in flow style, and a type in another case.
+# Reported: a CronJob in flow style, a type in another case, and a non-ASCII type after
+# another container on the same line. The annotation is non-ASCII text too.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -48,7 +49,8 @@ spec:
   jobTemplate:
     spec:
       template:
-        spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}]}
+        metadata: {annotations: {team: "équipe données"}}
+        spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}, {name: export, image: report:2, securityContext: {seLinuxOptions: {level: "s0", type: "contäiner_t"}}}]}
 ---
 # Reported: an ephemeral container and a non-ASCII name.
 # e2e-skip: the server rejects the container name and ephemeral containers first

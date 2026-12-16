@@ -15,11 +15,12 @@ A Windows pod (`os.name: windows`) gets no finding: Kubernetes rejects any
 
 ## Why it matters
 
-On a node that runs SELinux, the container runtime gives each container a label that
-confines it to its own files and processes. The `container_*` types keep that
-confinement. Another type can lift it: `spc_t`, for example, is an unconfined domain in
-the container-selinux policy, so the container reaches the files of the node and of the
-other containers. A custom user or role changes which types the process may enter.
+On a node that runs SELinux, a label limits what a process may touch. In the
+container-selinux policy, `container_t`, `container_init_t`, `container_kvm_t` and
+`container_engine_t` are confined container domains. Another type can lift those
+limits: `spc_t`, for example, is an unconfined domain in that policy, so SELinux no
+longer stops the container from reaching the node's files that it can see, such as a
+`hostPath` mount. A custom user or role changes which types the process may enter.
 
 The `baseline` Pod Security Standard forbids these settings. A namespace that enforces
 it rejects such a Pod (`seLinuxOptions`), and warns about such a workload.
@@ -48,4 +49,4 @@ spec:
         level: "s0:c123,c456"
 ```
 
-or remove `seLinuxOptions`, and the runtime picks the label.
+or remove `seLinuxOptions`.

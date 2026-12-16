@@ -1,8 +1,8 @@
 //! KL2014 `custom-selinux-options`.
 
-use kubelint_diagnostics::Severity;
 use super::{security_contexts, setter_subject, written_string};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
+use kubelint_diagnostics::Severity;
 
 /// Reports a `seLinuxOptions.user` or `role` that is set, and a `type` outside the
 /// container types, in the pod's or a container's `securityContext`. A Windows pod is

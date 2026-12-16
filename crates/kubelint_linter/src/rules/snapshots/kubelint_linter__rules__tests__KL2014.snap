@@ -31,17 +31,24 @@ warning[KL2014]: container `web` sets SELinux type `unconfined_t`, which `baseli
   = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
 
 warning[KL2014]: container `report` sets SELinux type `Container_T`, which `baseline` does not allow
-  --> security/KL2014.yaml:51:122
+  --> security/KL2014.yaml:53:122
    |
-51 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}]}
+53 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}, {name: export, image: report:2, securityContext: {seLinuxOptions: {level: "s0", type: "contäiner_t"}}}]}
    |                                                                                                                          ^^^^^^^^^^^^^^^^^
   = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
 
-warning[KL2014]: container `shell` sets SELinux type `spc_t`, which `baseline` does not allow
-  --> security/KL2014.yaml:68:9
+warning[KL2014]: container `export` sets SELinux type `contäiner_t`, which `baseline` does not allow
+  --> security/KL2014.yaml:53:224
    |
-68 |         type: spc_t
+53 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {seLinuxOptions: {type: Container_T}}}, {name: export, image: report:2, securityContext: {seLinuxOptions: {level: "s0", type: "contäiner_t"}}}]}
+   |                                                                                                                                                                                                                                ^^^^^^^^^^^^^^^^^^^
+  = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
+
+warning[KL2014]: container `shell` sets SELinux type `spc_t`, which `baseline` does not allow
+  --> security/KL2014.yaml:70:9
+   |
+70 |         type: spc_t
    |         ^^^^^^^^^^^
   = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
 
-6 finding(s) in 9 object(s)
+7 finding(s) in 9 object(s)

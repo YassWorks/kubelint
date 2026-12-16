@@ -233,7 +233,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- No rule covers five `baseline` checks yet (KL2013 to KL2017 are `planned`), so the
+- No rule covers three `baseline` checks yet (KL2015 to KL2017 are `planned`), so the
   default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that

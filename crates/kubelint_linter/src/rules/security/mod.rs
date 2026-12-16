@@ -1,7 +1,7 @@
 //! `KL2xxx`: settings that weaken the isolation between a container and its node.
 
-mod dangerous_capability;
 mod custom_selinux_options;
+mod dangerous_capability;
 mod docker_socket_mount;
 mod host_namespace;
 mod host_path_volume;
@@ -113,9 +113,9 @@ fn unconfined_profiles<'a>(
 
 /// The pod's `securityContext` and each container's, with the container (`None` for the
 /// pod).
-fn security_contexts<'a>(
-    pod: PodSpec<'a>,
-) -> impl Iterator<Item = (Option<Container<'a>>, Option<&'a Node>)> {
+fn security_contexts(
+    pod: PodSpec<'_>,
+) -> impl Iterator<Item = (Option<Container<'_>>, Option<&Node>)> {
     std::iter::once((None, pod.security_context())).chain(
         pod.containers()
             .map(|container| (Some(container), container.security_context())),
