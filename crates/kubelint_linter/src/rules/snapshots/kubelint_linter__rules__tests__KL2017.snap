@@ -1,0 +1,33 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2017]: container `builder` sets `procMount: Unmasked`, which `baseline` does not allow
+  --> security/KL2017.yaml:46:7
+   |
+46 |       procMount: Unmasked
+   |       ^^^^^^^^^^^^^^^^^^^
+  = help: remove `procMount`: `Unmasked` also needs `hostUsers: false` on the pod, which `baseline` allows from Kubernetes 1.35
+
+warning[KL2017]: container `report` sets `procMount: unmasked`, which `baseline` does not allow
+  --> security/KL2017.yaml:60:105
+   |
+60 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {procMount: unmasked}}, {name: export, image: report:2, securityContext: {procMount: Masqué}}]}
+   |                                                                                                         ^^^^^^^^^^^^^^^^^^^
+  = help: remove `procMount`, or set it to `Default`
+
+warning[KL2017]: container `export` sets `procMount: Masqué`, which `baseline` does not allow
+  --> security/KL2017.yaml:60:178
+   |
+60 |         spec: {restartPolicy: OnFailure, containers: [{name: report, image: report:2, securityContext: {procMount: unmasked}}, {name: export, image: report:2, securityContext: {procMount: Masqué}}]}
+   |                                                                                                                                                                                  ^^^^^^^^^^^^^^^^^
+  = help: remove `procMount`, or set it to `Default`
+
+warning[KL2017]: container `shell` sets `procMount: Unmasked`, which `baseline` does not allow
+  --> security/KL2017.yaml:76:7
+   |
+76 |       procMount: Unmasked
+   |       ^^^^^^^^^^^^^^^^^^^
+  = help: remove `procMount`: `Unmasked` also needs `hostUsers: false` on the pod, which `baseline` allows from Kubernetes 1.35
+
+4 finding(s) in 9 object(s)

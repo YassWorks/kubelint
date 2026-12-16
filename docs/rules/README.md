@@ -197,7 +197,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2014 | `custom-selinux-options` | on | warning | implemented | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
 | KL2015 | `windows-host-process` | on | error | implemented | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
 | KL2016 | `probe-or-lifecycle-host` | on | warning | implemented | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
-| KL2017 | `unmasked-proc-mount` | on | warning | planned | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false` and the selected `--kubernetes-version` is 1.35 or later. |
+| KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false` and the selected `--kubernetes-version` is 1.35 or later. |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod

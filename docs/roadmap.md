@@ -89,7 +89,7 @@ Backlog).
 - [x] KL2014 `custom-selinux-options`
 - [x] KL2015 `windows-host-process`
 - [x] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
-- [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
+- [x] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
   validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
   `--kubernetes-version`)
 - [ ] An empty selector (`selector: {}`) on an `apps/v1` workload, which the API server
@@ -237,8 +237,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- One `baseline` check has no rule yet (KL2017 is `planned`), so the
-  default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
   are not objects, which kubectl refuses (`apiVersion not set`, `kind not set`). KL1006
