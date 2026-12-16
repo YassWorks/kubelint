@@ -432,6 +432,9 @@ Traps earlier runs fell into. Add new ones as you find them.
   <scratch dir> origin/main` with its own `CARGO_TARGET_DIR`, written as a resolved
   path (`$(realpath ...)`): a path with `..` fails three `self_update` tests. Rebase
   that branch onto `origin/main` once the reviewed PR is merged.
+  To run several self-reviews at once, give each its own worktree: `e2e-apiserver.sh`
+  keeps one server per checkout (state under `<checkout>/target/e2e`), so none replaces
+  another's. Each new worktree downloads the Kubernetes binaries again.
 - An end to end needle with `*` matches any text, so `no matches for kind "*"` also
   matches a misspelled kind or a missing CRD, which the rule does not report. Write the
   exact answer for each case (`no matches for kind "  "` for a kind of two spaces), and
@@ -578,6 +581,28 @@ Traps earlier runs fell into. Add new ones as you find them.
   artifact service, not a configuration fault: for v0.31.0 it came under a second after
   the upload of that artifact, and a rerun of the failed jobs passed. Rerun once and
   leave `dist-workspace.toml` alone.
+
+- The end to end check passes a reported case when the server's answer contains one of
+  the check's needles, so a case with five reported fields proves only one of them. Give
+  each field the rule claims its own case. Keep a "Not reported" case free of values
+  that validation rejects (an empty `procMount`), or the server rejects the case before
+  Pod Security runs, and the `# e2e-skip:` it then needs takes every value in it out of
+  the check.
+- The server refuses `ephemeralContainers` when a pod is created (`cannot be set on
+  create`), so a fixture case for them is skipped. To show what Pod Security says about
+  one, create the pod in a namespace without labels, then label the namespace
+  `pod-security.kubernetes.io/enforce=baseline` and add the container through the
+  subresource: `kubectl replace --raw
+  "/api/v1/namespaces/<ns>/pods/<pod>/ephemeralcontainers?dryRun=All" -f <pod.json>`.
+- A Pod Security check also visits fields that validation forbids (a probe in an
+  ephemeral container or in an init container without `restartPolicy: Always`,
+  `windowsOptions` in a pod with `os.name: linux`). Removing the reported value
+  (`host`, `hostProcess`) leaves the forbidden probe or `windowsOptions`, so the object
+  stays invalid. A rule skips those containers or pods, says so in "What it does", and
+  keeps a "Not reported" case for them.
+- Docker's `--security-opt systempaths=unconfined` drops the runtime's `/proc` masks
+  and read-only paths, which is what `procMount: Unmasked` asks a runtime to do.
+  Compare `/proc/self/mounts` with and without it to show what the field changes.
 
 ## Keeping this playbook healthy
 
