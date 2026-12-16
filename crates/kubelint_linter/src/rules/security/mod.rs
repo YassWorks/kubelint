@@ -13,6 +13,7 @@ mod secret_in_env_literal;
 mod unconfined_apparmor_profile;
 mod unconfined_seccomp_profile;
 mod unsafe_sysctl;
+mod windows_host_process;
 mod writable_root_filesystem;
 
 pub use custom_selinux_options::CustomSelinuxOptions;
@@ -28,6 +29,7 @@ pub use secret_in_env_literal::SecretInEnvLiteral;
 pub use unconfined_apparmor_profile::UnconfinedApparmorProfile;
 pub use unconfined_seccomp_profile::UnconfinedSeccompProfile;
 pub use unsafe_sysctl::UnsafeSysctl;
+pub use windows_host_process::WindowsHostProcess;
 pub use writable_root_filesystem::WritableRootFilesystem;
 
 use kubelint_k8s::{Container, PodSpec};

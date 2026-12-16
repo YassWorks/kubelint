@@ -1,0 +1,47 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL2015]: the pod runs its containers as HostProcess containers on its Windows node
+  --> security/KL2015.yaml:12:7
+   |
+12 |       hostProcess: true
+   |       ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+error[KL2015]: the pod runs its containers as HostProcess containers on its Windows node
+  --> security/KL2015.yaml:33:26
+   |
+33 |         windowsOptions: {hostProcess: True, runAsUserName: "NT AUTHORITY\\Local service"}
+   |                          ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+error[KL2015]: container `node-agent` runs as a HostProcess container on its Windows node
+  --> security/KL2015.yaml:39:13
+   |
+39 |             hostProcess: true
+   |             ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+error[KL2015]: container `prepare` runs as a HostProcess container on its Windows node
+  --> security/KL2015.yaml:52:147
+   |
+52 |         spec: {restartPolicy: OnFailure, hostNetwork: true, initContainers: [{name: prepare, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}], containers: [{name: clean, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}]}
+   |                                                                                                                                                   ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+error[KL2015]: container `clean` runs as a HostProcess container on its Windows node
+  --> security/KL2015.yaml:52:289
+   |
+52 |         spec: {restartPolicy: OnFailure, hostNetwork: true, initContainers: [{name: prepare, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}], containers: [{name: clean, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}]}
+   |                                                                                                                                                                                                                                                                                                 ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+error[KL2015]: container `shell` runs as a HostProcess container on its Windows node
+  --> security/KL2015.yaml:73:9
+   |
+73 |         hostProcess: true
+   |         ^^^^^^^^^^^^^^^^^
+  = help: remove `hostProcess`, and run the work in a regular Windows container
+
+6 finding(s) in 8 object(s)

@@ -1,0 +1,148 @@
+# Reported: a HostProcess pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: agent
+spec:
+  os:
+    name: windows
+  hostNetwork: true
+  securityContext:
+    windowsOptions:
+      hostProcess: true
+      runAsUserName: NT AUTHORITY\SYSTEM
+  containers:
+  - name: agent
+    image: agent:1.0
+---
+# Reported: the pod and the container `node-agent`, which repeats the pod's setting, in
+# a DaemonSet with no `os`.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: node-agent
+spec:
+  selector:
+    matchLabels: {app: node-agent}
+  template:
+    metadata:
+      labels: {app: node-agent}
+    spec:
+      hostNetwork: true
+      securityContext:
+        windowsOptions: {hostProcess: True, runAsUserName: "NT AUTHORITY\\Local service"}
+      containers:
+      - name: node-agent
+        image: agent:1.0
+        securityContext:
+          windowsOptions:
+            hostProcess: true
+---
+# Reported: an init container and a container in a CronJob in flow style, which every
+# container of a HostProcess pod must be.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec: {restartPolicy: OnFailure, hostNetwork: true, initContainers: [{name: prepare, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}], containers: [{name: clean, image: agent:1.0, securityContext: {windowsOptions: {hostProcess: true, runAsUserName: "NT AUTHORITY\\SYSTEM"}}}]}
+---
+# Reported: an ephemeral container and a non-ASCII name.
+# e2e-skip: the server rejects the container name, ephemeral containers on create, and
+# a HostProcess pod whose containers are not all HostProcess containers
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  hostNetwork: true
+  securityContext:
+    windowsOptions: {runAsUserName: "NT AUTHORITY\\SYSTEM"}
+  containers:
+  - name: débogueur
+    image: agent:1.0
+  ephemeralContainers:
+  - name: shell
+    image: agent:1.0
+    securityContext:
+      windowsOptions:
+        hostProcess: true
+---
+# Not reported: `hostProcess: false`, null and missing, and other `windowsOptions`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      os: {name: windows}
+      securityContext:
+        windowsOptions:
+          hostProcess: false
+          runAsUserName: ContainerUser
+      containers:
+      - name: a
+        image: web:1.0
+        securityContext:
+          windowsOptions:
+            hostProcess:
+      - name: b
+        image: web:1.0
+        securityContext:
+          windowsOptions: {gmsaCredentialSpecName: webapp}
+      - name: c
+        image: web:1.0
+        securityContext:
+          windowsOptions:
+---
+# Not reported: a quoted "true", a schema problem.
+# e2e-skip: the server cannot decode the string as a boolean
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quoted
+spec:
+  hostNetwork: true
+  securityContext:
+    windowsOptions:
+      hostProcess: "true"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a Linux pod, where validation forbids `windowsOptions`.
+# e2e-skip: validation rejects windowsOptions in a Linux pod before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: linux
+spec:
+  os: {name: linux}
+  hostNetwork: true
+  securityContext:
+    windowsOptions:
+      hostProcess: true
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext: {windowsOptions: {hostProcess: true}}
+---
+# Not reported: a custom resource.
+# e2e-skip: a custom resource the server does not know
+apiVersion: example.com/v1
+kind: Agent
+metadata:
+  name: agent
+spec:
+  securityContext:
+    windowsOptions:
+      hostProcess: true

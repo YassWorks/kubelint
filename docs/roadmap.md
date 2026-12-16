@@ -87,7 +87,7 @@ Backlog).
 - [x] KL2013 `unsafe-sysctl`, with the allowed list of the selected
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
 - [x] KL2014 `custom-selinux-options`
-- [ ] KL2015 `windows-host-process`
+- [x] KL2015 `windows-host-process`
 - [ ] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
 - [ ] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
   validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
@@ -233,7 +233,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 
 ### Rules
 
-- No rule covers three `baseline` checks yet (KL2015 to KL2017 are `planned`), so the
+- No rule covers two `baseline` checks yet (KL2016 and KL2017 are `planned`), so the
   default security rules check only part of `baseline`. Scheduled in M6.
 - Some rule fixtures encode a verdict the API server gives differently, each marked in
   the end to end check. KL1001 and KL1002 pass configuration files and mappings that
