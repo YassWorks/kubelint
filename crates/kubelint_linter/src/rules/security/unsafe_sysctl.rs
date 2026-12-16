@@ -1,5 +1,7 @@
 //! KL2013 `unsafe-sysctl`.
 
+use std::borrow::Cow;
+
 use kubelint_diagnostics::Severity;
 use kubelint_schema::KubernetesVersion;
 use kubelint_yaml::{Node, ResolvedScalar};
@@ -9,8 +11,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a `securityContext.sysctls[*].name` of the pod that the `baseline` Pod
 /// Security Standard of the selected Kubernetes version does not allow. A Windows pod is
-/// skipped, since validation forbids `sysctls` there. An empty, null or non-string name
-/// is a validation or schema problem that other rules own.
+/// skipped, since validation forbids `sysctls` there, and so is an empty, null or
+/// non-string name, which validation or the schema rejects first.
 pub struct UnsafeSysctl;
 
 static META: RuleMeta = RuleMeta {
@@ -50,22 +52,32 @@ fn is_allowed(name: &str, version: KubernetesVersion) -> bool {
     ALLOWED.contains(&name) || (version.minor() >= 37 && ALLOWED_FROM_1_37.contains(&name))
 }
 
-fn help(name: &str, version: KubernetesVersion) -> String {
-    let dotted = name.replace('/', ".");
-    if !name.contains('.') && is_allowed(&dotted, version) {
-        return format!(
-            "write the name with dots, `{dotted}`: Pod Security admission compares names as \
-             written"
-        );
+const HELP: &str = "remove it: `baseline` allows only sysctls that are isolated to the pod, \
+                    such as `net.ipv4.ip_local_port_range`";
+
+const HELP_FROM_1_37: &str = "`baseline` allows it from Kubernetes 1.37: remove it, or pass \
+                              `--kubernetes-version 1.37` if every cluster runs 1.37 or later";
+
+/// The allowed name that `name` misspells in case, spaces or `/` separators, which
+/// validation or Pod Security admission rejects as written.
+fn respelled(name: &str, version: KubernetesVersion) -> Option<String> {
+    let lower = name.trim().to_ascii_lowercase();
+    let dotted = if lower.contains('.') {
+        lower
+    } else {
+        lower.replace('/', ".")
+    };
+    is_allowed(&dotted, version).then_some(dotted)
+}
+
+fn help(name: &str, version: KubernetesVersion) -> Cow<'static, str> {
+    if let Some(allowed) = respelled(name, version) {
+        return format!("write `{allowed}`: Kubernetes compares sysctl names as written").into();
     }
     if ALLOWED_FROM_1_37.contains(&name) {
-        return "`baseline` allows it from Kubernetes 1.37: remove it, or pass \
-                `--kubernetes-version 1.37` if every cluster runs 1.37 or later"
-            .to_owned();
+        return HELP_FROM_1_37.into();
     }
-    "remove it: `baseline` allows only sysctls that are isolated to the pod, such as \
-     `net.ipv4.ip_local_port_range`"
-        .to_owned()
+    HELP.into()
 }
 
 impl Rule for UnsafeSysctl {

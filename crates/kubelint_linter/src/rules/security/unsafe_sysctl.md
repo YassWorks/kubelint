@@ -11,9 +11,11 @@ there, so remove the field instead.
 
 ## Why it matters
 
-A sysctl sets a kernel parameter for the pod. Only some parameters are isolated to the
-pod's own namespaces. The others change the kernel of the whole node, for every pod on
-it, or let one pod use up a resource that the others share.
+A sysctl sets a kernel parameter for the pod. The kubelet admits only sysctls that the
+kernel keeps per namespace (most `net.*`, `kernel.sem`, `kernel.shm*`, `kernel.msg*`,
+`fs.mqueue.*`), so a pod cannot change the whole node. Many of those are still not
+isolated: they raise limits on memory, queues or connections that the pod then takes
+from the node and from the pods next to it.
 
 The `baseline` Pod Security Standard allows only a short list of sysctls that are
 isolated to the pod, such as `net.ipv4.ip_local_port_range`. A namespace that enforces
@@ -22,8 +24,8 @@ workload. Pod Security admission compares names as written, so
 `net/ipv4/tcp_syncookies` is rejected although `net.ipv4.tcp_syncookies` is allowed.
 
 Outside such a namespace, the kubelet still refuses to start a pod whose sysctl is not
-in its own safe list or in its `allowedUnsafeSysctls` setting, and the pod fails with
-`SysctlForbidden`.
+in its own safe list or in its `allowedUnsafeSysctls` setting, which takes only
+namespaced sysctls, and the pod fails with `SysctlForbidden`.
 
 ## Example
 

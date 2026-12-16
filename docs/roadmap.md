@@ -112,6 +112,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one such file stops the whole run, so no result comes out for any other file.
   Scheduled in M6.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
+- A pod sysctl with an empty, null or missing `name` is rejected by validation
+  (`Required value`) but not reported: the schema allows it, and KL2013 skips it.
 - An empty selector (`selector: {}`) on an `apps/v1` workload is rejected by the API
   server but not reported. The API server's validation code rejects it, not the OpenAPI
   schema, so M4 schema rules will not catch it: it needs its own correctness rule.

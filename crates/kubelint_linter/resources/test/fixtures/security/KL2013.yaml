@@ -92,7 +92,8 @@ spec:
   - name: app
     image: app:1.0
 ---
-# Reported: a name in another case, which validation rejects first.
+# Reported: a name in another case and a name with a space, which validation rejects
+# first. The help suggests the allowed name.
 # e2e-skip: validation rejects the uppercase name before Pod Security admission
 apiVersion: v1
 kind: Pod
@@ -102,6 +103,28 @@ spec:
   securityContext:
     sysctls:
     - name: Kernel.Shm_rmid_forced
+      value: "1"
+    - name: "net.ipv4.tcp_syncookies "
+      value: "1"
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a repeated name, once for each entry, which validation rejects
+# (`Duplicate value`), and a name with a non-ASCII letter, which validation also rejects.
+# e2e-skip: validation rejects the repeated name and the non-ASCII name first
+apiVersion: v1
+kind: Pod
+metadata:
+  name: repeated
+spec:
+  securityContext:
+    sysctls:
+    - name: kernel.msgmni
+      value: "1"
+    - name: kernel.msgmni
+      value: "2"
+    - name: kernel.sèm
       value: "1"
   containers:
   - name: app

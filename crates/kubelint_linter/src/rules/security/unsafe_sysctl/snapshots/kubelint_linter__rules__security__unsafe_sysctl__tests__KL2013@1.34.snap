@@ -35,7 +35,7 @@ warning[KL2013]: the pod sets sysctl `net/ipv4/tcp_syncookies`, which `baseline`
    |
 60 |     - name: net/ipv4/tcp_syncookies
    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  = help: write the name with dots, `net.ipv4.tcp_syncookies`: Pod Security admission compares names as written
+  = help: write `net.ipv4.tcp_syncookies`: Kubernetes compares sysctl names as written
 
 warning[KL2013]: the pod sets sysctl `net.ipv4.tcp_slow_start_after_idle`, which `baseline` does not allow
   --> security/KL2013.yaml:74:7
@@ -59,10 +59,38 @@ warning[KL2013]: the pod sets sysctl `kernel.msgmnb`, which `baseline` does not 
   = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
 
 warning[KL2013]: the pod sets sysctl `Kernel.Shm_rmid_forced`, which `baseline` does not allow
-   --> security/KL2013.yaml:104:7
+   --> security/KL2013.yaml:105:7
     |
-104 |     - name: Kernel.Shm_rmid_forced
+105 |     - name: Kernel.Shm_rmid_forced
     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write `kernel.shm_rmid_forced`: Kubernetes compares sysctl names as written
+
+warning[KL2013]: the pod sets sysctl `net.ipv4.tcp_syncookies `, which `baseline` does not allow
+   --> security/KL2013.yaml:107:7
+    |
+107 |     - name: "net.ipv4.tcp_syncookies "
+    |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write `net.ipv4.tcp_syncookies`: Kubernetes compares sysctl names as written
+
+warning[KL2013]: the pod sets sysctl `kernel.msgmni`, which `baseline` does not allow
+   --> security/KL2013.yaml:123:7
+    |
+123 |     - name: kernel.msgmni
+    |       ^^^^^^^^^^^^^^^^^^^
   = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
 
-9 finding(s) in 17 object(s)
+warning[KL2013]: the pod sets sysctl `kernel.msgmni`, which `baseline` does not allow
+   --> security/KL2013.yaml:125:7
+    |
+125 |     - name: kernel.msgmni
+    |       ^^^^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+warning[KL2013]: the pod sets sysctl `kernel.sèm`, which `baseline` does not allow
+   --> security/KL2013.yaml:127:7
+    |
+127 |     - name: kernel.sèm
+    |       ^^^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+13 finding(s) in 18 object(s)
