@@ -84,7 +84,7 @@ Backlog).
 - [x] KL2012 `unconfined-apparmor-profile`: an `appArmorProfile.type: Unconfined` field,
   or a `container.apparmor.security.beta.kubernetes.io/*` annotation other than
   `runtime/default`, `localhost/*` or empty
-- [ ] KL2013 `unsafe-sysctl`, with the allowed list of the selected
+- [x] KL2013 `unsafe-sysctl`, with the allowed list of the selected
   `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
 - [ ] KL2014 `custom-selinux-options`
 - [ ] KL2015 `windows-host-process`
@@ -112,6 +112,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one such file stops the whole run, so no result comes out for any other file.
   Scheduled in M6.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
+- A pod sysctl with an empty, null or missing `name` is rejected by validation
+  (`Required value`) but not reported: the schema allows it, and KL2013 skips it.
 - An empty selector (`selector: {}`) on an `apps/v1` workload is rejected by the API
   server but not reported. The API server's validation code rejects it, not the OpenAPI
   schema, so M4 schema rules will not catch it: it needs its own correctness rule.

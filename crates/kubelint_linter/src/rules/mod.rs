@@ -52,6 +52,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::HostPort,
     &security::UnconfinedSeccompProfile,
     &security::UnconfinedApparmorProfile,
+    &security::UnsafeSysctl,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,
