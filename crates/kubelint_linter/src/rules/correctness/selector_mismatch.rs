@@ -5,7 +5,7 @@ use kubelint_k8s::BuiltinKind;
 use kubelint_source::TextRange;
 use kubelint_yaml::{Entry, Node};
 
-use super::entry_range;
+use super::{entry_range, label_text};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a workload whose `spec.selector` does not select its own pod template, one
@@ -78,7 +78,7 @@ impl Rule for SelectorMismatch {
                 continue;
             }
             if !template.satisfies(key, |label| label == Some(value)) {
-                let requirement = format!("`{key}: {}`", shown(&entry.value));
+                let requirement = format!("`{key}: {}`", label_text(&entry.value));
                 findings.push((entry_range(entry), requirement, key));
             }
         }
@@ -97,7 +97,7 @@ impl Rule for SelectorMismatch {
                     format!(
                         "`{kind}` selector requires {requirement}, but the pod template has \
                          `{key}: {}`",
-                        shown(&entry.value)
+                        label_text(&entry.value)
                     ),
                     cx.label(entry_range(entry))
                         .with_message("pod template label"),
@@ -117,15 +117,6 @@ impl Rule for SelectorMismatch {
                     .with_help(HELP),
             );
         }
-    }
-}
-
-/// A label value as written, quoted when it is quoted text that is empty or null-like.
-fn shown(node: &Node) -> String {
-    match node.as_scalar() {
-        Some(scalar) if scalar.is_null_text_in_quotes() => format!("\"{}\"", scalar.value),
-        Some(scalar) => scalar.value.clone(),
-        None => "null".to_owned(),
     }
 }
 

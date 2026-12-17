@@ -92,8 +92,8 @@ Backlog).
 - [x] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
   validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
   `--kubernetes-version`)
-- [ ] An empty selector (`selector: {}`) on an `apps/v1` workload, which the API server
-  rejects (known gap): a new correctness rule
+- [x] KL1012 `empty-selector`: an empty selector (`selector: {}`) on an `apps/v1`
+  workload, which the API server rejects
 - [ ] A file that is not valid UTF-8, including UTF-16 with a byte order mark, becomes a
   finding of a new syntax rule instead of stopping the run with exit code 2 (known gap)
 - [ ] The language server reloads `kubelint.toml` when it changes on disk, through
@@ -118,10 +118,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   it.
 - A pod sysctl with an empty, null or missing `name` is rejected by validation
   (`Required value`) but not reported: the schema allows it, and KL2013 skips it.
-- An empty selector (`selector: {}`) on an `apps/v1` workload is rejected by the API
-  server but not reported. The API server's validation code rejects it, not the OpenAPI
-  schema, so M4 schema rules will not catch it: it needs its own correctness rule.
-  Scheduled in M6.
 - A namespaced object without `namespace` and the same object with
   `namespace: default` are not reported as KL1004 duplicates.
 - KL2007 reports a socket file only. A `hostPath` on a directory that holds one

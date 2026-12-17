@@ -34,6 +34,7 @@ pub static ALL: &[&dyn Rule] = &[
     &correctness::NonStringEnvValue,
     &correctness::InvalidLabel,
     &correctness::DuplicateEnvName,
+    &correctness::EmptySelector,
     &correctness::UnknownField,
     &correctness::InvalidFieldType,
     &correctness::MissingRequiredField,

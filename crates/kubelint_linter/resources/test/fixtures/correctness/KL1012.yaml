@@ -1,0 +1,221 @@
+# Reported: an empty selector mapping.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector: {}
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Reported: `matchLabels` with no labels and no `matchExpressions`.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels: {}
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      containers:
+      - name: api
+        image: nginx:1.27
+---
+# Reported: an empty `matchExpressions` list and a null `matchLabels`.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  selector:
+    matchLabels: ~
+    matchExpressions: []
+  template:
+    metadata:
+      labels:
+        app: agent
+    spec:
+      containers:
+      - name: agent
+        image: nginx:1.27
+---
+# Reported: a StatefulSet with a non-ASCII label in its template, in flow style.
+{apiVersion: apps/v1, kind: StatefulSet, metadata: {name: db}, spec: {serviceName: db, selector: {matchLabels: {}}, template: {metadata: {labels: {app: db, team: équipe}}, spec: {containers: [{name: db, image: "nginx:1.27"}]}}}}
+---
+# Reported: the help names no label when the template's labels are null or absent.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unlabeled
+spec:
+  selector: {}
+  template:
+    metadata:
+      labels:
+        app: ~
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Reported: the help quotes a label value that a plain scalar would read as a boolean.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quoted
+spec:
+  selector:
+    matchLabels: {}
+  template:
+    metadata:
+      labels:
+        enabled: "true"
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: a selector whose only label is null. `kubectl create` stores it as an
+# empty value, which selects, while `kubectl apply` drops it and the server rejects the
+# empty selector. As KL1005 does, the rule stays silent where the two disagree.
+# e2e-skip: the check sends it with `kubectl apply`, one of the two clients that disagree.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: null-label
+spec:
+  selector:
+    matchLabels:
+      app: ~
+  template:
+    metadata:
+      labels:
+        app: ""
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: a selector with labels.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: selected
+spec:
+  selector:
+    matchLabels:
+      app: selected
+  template:
+    metadata:
+      labels:
+        app: selected
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: a selector with only an expression.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expression
+spec:
+  selector:
+    matchLabels: {}
+    matchExpressions:
+    - {key: app, operator: Exists}
+  template:
+    metadata:
+      labels:
+        app: expression
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: a null selector is a missing one, which KL1103 reports.
+# e2e-skip: the server reports the missing selector, which is KL1103's finding.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: null-selector
+spec:
+  selector: ~
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: `matchLabels` of the wrong type is a schema problem.
+# e2e-skip: a schema problem, which the server rejects while decoding.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wrong-type
+spec:
+  selector:
+    matchLabels: [app]
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Not reported: the server accepts an empty selector on a Job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  selector: {}
+  template:
+    metadata:
+      labels:
+        app: migrate
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: nginx:1.27
+---
+# Not reported: the server accepts an empty selector on a ReplicationController.
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: legacy
+spec:
+  selector: {}
+  template:
+    metadata:
+      labels:
+        app: legacy
+    spec:
+      containers:
+      - name: legacy
+        image: nginx:1.27
+---
+# Not reported: a custom resource named like a workload.
+# e2e-skip: a custom resource, which the server does not know.
+apiVersion: example.com/v1
+kind: Deployment
+metadata:
+  name: custom
+spec:
+  selector: {}
