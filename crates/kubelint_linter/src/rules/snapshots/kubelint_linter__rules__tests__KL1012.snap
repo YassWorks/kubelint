@@ -1,0 +1,47 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1012]: Deployment `web` has an empty `spec.selector`
+ --> correctness/KL1012.yaml:7:3
+  |
+7 |   selector: {}
+  |   ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`, for example `app: web`
+
+error[KL1012]: ReplicaSet `api` has an empty `spec.selector`
+  --> correctness/KL1012.yaml:23:3
+   |
+23 |   selector:
+   |   ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`, for example `app: api`
+
+error[KL1012]: DaemonSet `agent` has an empty `spec.selector`
+  --> correctness/KL1012.yaml:40:3
+   |
+40 |   selector:
+   |   ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`, for example `app: agent`
+
+error[KL1012]: StatefulSet `db` has an empty `spec.selector`
+  --> correctness/KL1012.yaml:53:88
+   |
+53 | {apiVersion: apps/v1, kind: StatefulSet, metadata: {name: db}, spec: {serviceName: db, selector: {matchLabels: {}}, template: {metadata: {labels: {app: db, team: équipe}}, spec: {containers: [{name: db, image: "nginx:1.27"}]}}}}
+   |                                                                                        ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`, for example `app: db`
+
+error[KL1012]: Deployment `unlabeled` has an empty `spec.selector`
+  --> correctness/KL1012.yaml:61:3
+   |
+61 |   selector: {}
+   |   ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`
+
+error[KL1012]: Deployment `quoted` has an empty `spec.selector`
+  --> correctness/KL1012.yaml:77:3
+   |
+77 |   selector:
+   |   ^^^^^^^^
+  = help: select the pod template's labels in `matchLabels`, for example `enabled: "true"`
+
+6 finding(s) in 14 object(s)

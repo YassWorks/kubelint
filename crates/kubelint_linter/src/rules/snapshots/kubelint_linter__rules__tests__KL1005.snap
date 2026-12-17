@@ -68,7 +68,7 @@ error[KL1005]: `ReplicaSet` selector requires the `app` label, but the pod templ
    |       ------ pod template labels
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
-error[KL1005]: `ReplicaSet` selector requires no `debug` label, but the pod template has `debug: true`
+error[KL1005]: `ReplicaSet` selector requires no `debug` label, but the pod template has `debug: "true"`
   --> correctness/KL1005.yaml:61:7
    |
 61 |     - {key: debug, operator: DoesNotExist}

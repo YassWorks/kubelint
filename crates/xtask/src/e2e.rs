@@ -227,6 +227,12 @@ pub const CHECKS: &[Check] = &[
         needles: &["hides previous definition of"],
     },
     Check {
+        code: "KL1012",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &["spec.selector: Invalid value: {}: empty selector is invalid for"],
+    },
+    Check {
         code: "KL1101",
         request: Request::Apply,
         stage: Stage::Decoding,

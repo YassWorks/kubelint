@@ -60,6 +60,19 @@ impl Scalar {
     pub fn is_null_text_in_quotes(&self) -> bool {
         self.style != ScalarStyle::Plain && resolve_plain(&self.value) == ResolvedScalar::Null
     }
+
+    /// Whether this is a quoted or block scalar whose text a plain scalar would read as
+    /// something other than a string: `"true"`, `"1.0"` or `"null"`.
+    ///
+    /// ```
+    /// let doc = &kubelint_yaml::parse("a: \"true\"\nb: true\nc: \"x\"").documents[0];
+    /// let root = doc.root.as_ref().unwrap();
+    /// let quoted = |k| root.get(k).unwrap().as_scalar().unwrap().is_non_string_text_in_quotes();
+    /// assert_eq!((quoted("a"), quoted("b"), quoted("c")), (true, false, false));
+    /// ```
+    pub fn is_non_string_text_in_quotes(&self) -> bool {
+        self.style != ScalarStyle::Plain && resolve_plain(&self.value) != ResolvedScalar::String
+    }
 }
 
 fn resolve_plain(s: &str) -> ResolvedScalar {
