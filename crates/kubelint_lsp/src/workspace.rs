@@ -5,7 +5,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use kubelint_linter::Linter;
-use kubelint_settings::{ConfigSource, Exclude, Overrides, SettingsError};
+use kubelint_settings::{ConfigSource, Exclude, FILE_NAMES, Overrides, SettingsError};
+use lsp_types::Uri;
 
 pub(crate) struct Workspace {
     folders: Vec<PathBuf>,
@@ -82,9 +83,11 @@ impl Workspace {
 }
 
 /// Whether a file is a configuration file that `kubelint check` would read.
-pub(crate) fn is_config(path: &Path) -> bool {
-    path.file_name()
-        .is_some_and(|name| name == "kubelint.toml" || name == ".kubelint.toml")
+pub(crate) fn is_config(uri: &Uri) -> bool {
+    uri.to_file_path().is_ok_and(|path| {
+        path.file_name()
+            .is_some_and(|name| FILE_NAMES.iter().any(|config| name == *config))
+    })
 }
 
 fn load(dir: &Path) -> Result<Loaded, String> {

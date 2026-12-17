@@ -69,6 +69,23 @@ describe("kubelint server", () => {
     await waitForCodes(uri, ["KL1009"]);
   });
 
+  it("reads kubelint.toml again when it changes on disk", async () => {
+    const uri = workspaceFile("pod.yaml");
+    await vscode.window.showTextDocument(uri);
+    await waitForCodes(uri, ["KL1009"]);
+
+    const config = workspaceFile("kubelint.toml");
+    const original = await vscode.workspace.fs.readFile(config);
+    try {
+      const wider = '[lint]\nselect = ["KL1009", "KL3003"]\n';
+      await vscode.workspace.fs.writeFile(config, Buffer.from(wider));
+      await waitForCodes(uri, ["KL3003", "KL1009"]);
+    } finally {
+      await vscode.workspace.fs.writeFile(config, original);
+    }
+    await waitForCodes(uri, ["KL1009"]);
+  });
+
   it("lints untitled YAML but not other languages", async () => {
     const content = (await vscode.workspace.fs.readFile(workspaceFile("pod.yaml"))).toString();
     const plaintext = await vscode.workspace.openTextDocument({ language: "plaintext", content });
