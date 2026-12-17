@@ -55,6 +55,9 @@ changes before you commit them, or look at them first with
   the edit would change the anchor and every other place that uses it.
 - A fix edits only the text of its finding, so comments and formatting stay as they
   are. A file is written only when its text changes, and keeps its permissions.
+- A file with bytes that do not decode (KL0004) is not fixed, because writing it back
+  would replace those bytes with `�`. A UTF-16 file is written back in UTF-16, with its
+  byte order mark, while `--diff` prints its diff in UTF-8.
 
 Fixing a file runs in passes: kubelint applies every fix that does not overlap another,
 lints the new text again, and repeats until nothing is left to fix.

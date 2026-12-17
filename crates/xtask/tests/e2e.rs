@@ -14,7 +14,7 @@ fn version(text: &str) -> KubernetesVersion {
 
 fn cases(text: &str) -> Vec<Case> {
     let rule = e2e::rule("KL2001").expect("KL2001 exists");
-    e2e::cases(rule, FIXTURE, version(text)).expect("valid markers")
+    e2e::cases(rule, FIXTURE.as_bytes(), version(text)).expect("valid markers")
 }
 
 #[test]
@@ -54,8 +54,12 @@ fn splits_a_fixture_into_cases_with_their_verdict() {
 #[test]
 fn a_finding_on_a_separator_belongs_to_the_case_above() {
     let rule = e2e::rule("KL0001").expect("KL0001 exists");
-    let cases =
-        e2e::cases(rule, SEPARATOR_FIXTURE, KubernetesVersion::LATEST).expect("valid markers");
+    let cases = e2e::cases(
+        rule,
+        SEPARATOR_FIXTURE.as_bytes(),
+        KubernetesVersion::LATEST,
+    )
+    .expect("valid markers");
     let reported: Vec<_> = cases.iter().map(|case| case.reported).collect();
     assert_eq!(reported, [true, false]);
 }
@@ -84,7 +88,10 @@ fn rejects_markers_without_a_reason_or_with_an_unknown_version() {
             "line 1: write `# e2e-skip: <reason>`",
         ),
     ] {
-        assert_eq!(e2e::cases(rule, text, latest).err().as_deref(), Some(error));
+        assert_eq!(
+            e2e::cases(rule, text.as_bytes(), latest).err().as_deref(),
+            Some(error)
+        );
     }
 }
 
@@ -317,6 +324,7 @@ fn judges_server_answers() {
         let case = Case {
             line: 1,
             text: String::new(),
+            bytes: Vec::new(),
             reported,
             skip: None,
             namespaces: Vec::new(),
@@ -405,8 +413,12 @@ impl Rule for QuoteData {
 
 #[test]
 fn a_reported_case_carries_its_fixed_text() {
-    let cases =
-        e2e::cases(&QuoteData, FIXES_FIXTURE, KubernetesVersion::LATEST).expect("valid markers");
+    let cases = e2e::cases(
+        &QuoteData,
+        FIXES_FIXTURE.as_bytes(),
+        KubernetesVersion::LATEST,
+    )
+    .expect("valid markers");
     let fixed: Vec<_> = cases.iter().map(|case| case.fixed.clone()).collect();
     assert_eq!(
         fixed,

@@ -49,7 +49,7 @@ All crates live in `crates/` and are named `kubelint_*` (the CLI binary is just
 
 | Crate | Responsibility | May depend on (internal) |
 | --- | --- | --- |
-| `kubelint_source` | `SourceFile`, `FileId`, `TextRange`/`TextSize` (re-exported from `text-size`), `LineIndex` (byte offset ↔ line/column, UTF-8 and UTF-16 columns for the future LSP). | none |
+| `kubelint_source` | `SourceFile` (with the `Encoding` it was read in), `FileId`, `TextRange`/`TextSize` (re-exported from `text-size`), `LineIndex` (byte offset ↔ line/column, UTF-8 and UTF-16 columns for the future LSP). | none |
 | `kubelint_yaml` | Span-preserving YAML tree built from `saphyr-parser` events. Comment extraction. Kubernetes-compatible scalar typing. | source |
 | `kubelint_diagnostics` | `Diagnostic`, `Severity`, `Label`, `Fix`, `Edit`, `Applicability`. Data only, no rendering. | source |
 | `kubelint_k8s` | `Object` view over a YAML document, `GroupVersionKind`, workload helpers (`pod_spec()`, `containers()`), Kubernetes value parsers (quantities, image references, DNS-1123 names, label syntax). | source, yaml |
@@ -358,6 +358,26 @@ advisory by nature.
 
 Invalid YAML is a finding (KL0001), not an exit-code-2 error, because it is a problem in
 the user's files rather than in kubelint.
+
+A file is read as kubectl reads it (`SourceFile::decode`): as UTF-16 after a UTF-16
+byte order mark, otherwise as UTF-8, and each sequence that does not decode becomes
+U+FFFD, as kubectl stores it. KL0004 reports each replacement, the rest of the file is
+checked as usual, and the engine drops the fixes of such a file, because writing its
+text back would replace those bytes too. `--fix` writes a UTF-16 file back in UTF-16.
+Positions are offsets into the decoded text, so in a UTF-16 file or after a replaced
+sequence they are not offsets into the file's bytes.
+
+**Why:** kubectl applies a manifest saved by Windows PowerShell 5.1 (`>` writes UTF-16)
+or by an editor set to Latin-1, so such a file must not stop the run or hide the results
+of the other files. A byte that does not decode changes what the cluster stores (`café`
+becomes `caf�`), which is worth a finding, while a UTF-16 file that decodes is read
+exactly.
+
+**Rejected:** one finding for the whole file and no other check (the rest of the file
+goes unchecked although kubectl applies it); a finding for every UTF-16 file (kubectl
+reads it exactly, so there is nothing to fix); reporting the bytes as KL0001 (kubectl
+parses such a file, so the fixture check, which holds KL0001 to kubectl's parse errors,
+would disagree).
 
 ### Autofix
 
@@ -1255,6 +1275,9 @@ disagreement fails CI.
   lints the whole file with only that rule, at the server's version. A case is reported
   when a finding starts inside it or on the `---` line after it, where the parser
   reports a flow collection the case left open.
+- It reads the fixture as `kubelint check` reads a file (`SourceFile::decode`), and
+  sends each case as the fixture writes it, so a byte that does not decode reaches
+  `kubectl` as written (KL0004).
 - It creates every namespace the cases use and sends each case alone, with the check's
   `kubectl` command: `apply --dry-run=server` by default, and
   `create --dry-run=server` for KL1001, KL1002, KL1003 and KL1008, because
@@ -1279,7 +1302,7 @@ disagreement fails CI.
   | Stage | Rules | The server judged the case when |
   | --- | --- | --- |
   | Parsing | KL0001 | always (`kubectl` reads the YAML, or the JSON of a case that starts with `{`, first, so any other answer shows it parsed the case) |
-  | Parsed | KL0002, KL0003 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
+  | Parsed | KL0002, KL0003, KL0004 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
   | Decoding | KL1007, KL1009, KL1101, KL1102 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
   | Validation | KL1003, KL1005, KL1006, KL1008, KL1010, KL1012, KL1103, KL1106 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |

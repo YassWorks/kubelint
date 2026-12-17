@@ -136,6 +136,7 @@ pub const CHECKS: &[Check] = &[
     },
     Check::parsed("KL0002"),
     Check::parsed("KL0003"),
+    Check::parsed("KL0004"),
     Check {
         code: "KL1001",
         request: Request::Create,
@@ -401,6 +402,9 @@ pub struct Case {
     /// The 1-based line where the case starts in its fixture.
     pub line: usize,
     pub text: String,
+    /// The case as the fixture writes it, which differs from `text` where the fixture
+    /// has bytes that do not decode.
+    pub bytes: Vec<u8>,
     /// Whether the rule reports anything in this case when it lints the whole fixture.
     pub reported: bool,
     pub skip: Option<String>,
@@ -437,15 +441,16 @@ pub fn fixture_path(rule: &dyn Rule) -> String {
     )
 }
 
-/// Splits `text`, the fixture of `rule`, at its `---` lines and lints it whole with only
+/// Splits `bytes`, the fixture of `rule`, at its `---` lines and lints it whole with only
 /// `rule` enabled, so rules that compare objects see all of them. Fails on a skip marker
 /// without a reason or with a version kubelint has no schema for.
 pub fn cases(
     rule: &'static dyn Rule,
-    text: &str,
+    bytes: &[u8],
     version: KubernetesVersion,
 ) -> Result<Vec<Case>, String> {
-    let file = SourceFile::new(fixture_path(rule), text);
+    let file = SourceFile::decode(fixture_path(rule), bytes.to_vec());
+    let text = file.text();
     let linter = Linter::new(vec![EnabledRule::new(rule)]).with_kubernetes_version(version);
     let findings: Vec<TextSize> = linter
         .lint(std::slice::from_ref(&file))
@@ -472,7 +477,29 @@ pub fn cases(
         line,
         &findings,
     )?);
+    let written = written_cases(bytes);
+    if written.len() != cases.len() {
+        return Err("the `---` lines of the decoded fixture differ from its bytes".to_owned());
+    }
+    for (case, bytes) in cases.iter_mut().zip(written) {
+        case.bytes = bytes.to_vec();
+    }
     Ok(cases)
+}
+
+/// `bytes` split at its `---` lines, which a fixture writes in ASCII.
+fn written_cases(bytes: &[u8]) -> Vec<&[u8]> {
+    let mut cases = Vec::new();
+    let (mut start, mut offset) = (0, 0);
+    for piece in bytes.split_inclusive(|&byte| byte == b'\n') {
+        if piece.trim_ascii_end() == b"---" {
+            cases.push(&bytes[start..offset]);
+            start = offset + piece.len();
+        }
+        offset += piece.len();
+    }
+    cases.push(&bytes[start..]);
+    cases
 }
 
 /// `reach` ends the `---` line after the case, where a parser reports an error that the
@@ -515,6 +542,7 @@ fn case(
     Ok(Case {
         line,
         text: body.to_owned(),
+        bytes: Vec::new(),
         reported,
         fixed: (reported && skip.is_none())
             .then(|| fixed(linter, body))

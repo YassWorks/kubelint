@@ -1,0 +1,8 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--fix\", \"fixable.yaml\"], None)"
+---
+exit: 0
+--- stdout
+All checks passed after fixing 2 findings. Checked 1 file and 2 objects in [TIME].
+--- stderr

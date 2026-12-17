@@ -97,7 +97,9 @@ A **location** has:
 | `message` | string or null | A short note about this location. |
 
 A **position** has `line` (1-based), `column` (1-based, counted in UTF-8 bytes) and
-`offset` (0-based byte offset into the file).
+`offset` (0-based byte offset into the file). In a file kubelint reads as UTF-16, and
+after a sequence of bytes that does not decode (KL0004), both count the UTF-8 bytes of
+the text kubelint read, not the bytes of the file.
 
 **Why columns in UTF-8 bytes:** they match `offset`, they are what the engine stores, and
 they are exact for every tool that reads the file as bytes. SARIF and `github` convert to

@@ -1,0 +1,35 @@
+---
+source: crates/kubelint/tests/fix.rs
+expression: "project.run(&[\"--fix\", \"fixable.yaml\"], None)"
+---
+exit: 1
+--- stdout
+error[KL1009]: container `app` sets env var `PORT` to a value that YAML reads as a number, not a string
+  --> fixable.yaml:11:18
+   |
+11 |           value: 8080
+   |                  ^^^^
+   |
+   = help: quote the value: `value: "8080"`
+   = note: rule `non-string-env-value`
+
+error[KL1102]: `data[port]` of ConfigMap `cfg` must be a string, not an integer
+  --> fixable.yaml:20:9
+   |
+20 |   port: 8080
+   |         ^^^^
+   |
+   = help: quote the value: `"8080"`
+   = note: rule `invalid-field-type`
+
+error[KL0004]: invalid UTF-16: kubectl reads these bytes as `�` (U+FFFD)
+  --> fixable.yaml:22:2
+   |
+22 | #�
+   |  ^
+   |
+   = help: save the file as UTF-8
+   = note: rule `invalid-encoding`
+
+Found 3 errors. Checked 1 file and 2 objects in [TIME].
+--- stderr

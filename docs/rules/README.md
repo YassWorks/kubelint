@@ -51,6 +51,7 @@ and those references must stay valid and readable across releases.
 | KL0001 | `invalid-yaml` | on (cannot be disabled) | error | implemented | M1 | The file cannot be parsed as YAML. |
 | KL0002 | `duplicate-key` | on | error | implemented | M2 | The same key appears twice in one mapping; `kubectl` keeps the last one without a warning. |
 | KL0003 | `invalid-suppression` | on | warning | implemented | M2 | A `# kubelint-disable-...` comment or a `kubelint/ignore` annotation names an unknown rule, names KL0001 (which cannot be suppressed) or names no rule, so it silences nothing. |
+| KL0004 | `invalid-encoding` | on | error | implemented | M6 | Bytes that do not decode as UTF-8, or as UTF-16 after its byte order mark, which kubectl reads as U+FFFD. |
 
 ## Correctness
 

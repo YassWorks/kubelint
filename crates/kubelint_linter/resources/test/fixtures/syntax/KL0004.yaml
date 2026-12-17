@@ -1,0 +1,67 @@
+# Reported: an e with an acute accent saved in Latin-1, in a value.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: menu
+data:
+  dessert: café
+---
+# Reported: each Latin-1 byte, also two in a row, is one sequence, as kubectl reads them.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: twice
+data:
+  word: éété
+---
+# Reported: a four byte sequence cut after its third byte is one sequence.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cut
+data:
+  emoji: "smile ðŸ˜"
+---
+# Reported: an invalid byte in a comment – (a Windows-1252 dash).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keys
+data:
+  dessert: cake
+---
+# Reported: an invalid byte in a flow mapping.
+{apiVersion: v1, kind: ConfigMap, metadata: {name: flow}, data: {k: "aÿb"}}
+---
+# Reported: an invalid byte in a key. The server rejects the key, and says `data[cafï¿½]`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: key
+data:
+  café: dessert
+---
+# Not reported: valid UTF-8, including characters outside ASCII.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: valid
+data:
+  dessert: cafÃ©
+  emoji: "smile ðŸ˜€"
+---
+# Not reported: a replacement character written in UTF-8 is a character like any other.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: written
+data:
+  dessert: cafï¿½
+---
+# Not reported: the finding on this line is silenced by a suppression comment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: silenced
+data:
+  dessert: café  # kubelint-disable-line KL0004
