@@ -13,6 +13,7 @@ use kubelint_schema::{KubernetesVersion, VERSIONS};
 use kubelint_source::{SourceFile, TextRange};
 
 pub use exclude::Exclude;
+pub use kubelint_config::FILE_NAMES;
 
 #[derive(Debug, Clone)]
 pub enum ConfigSource {

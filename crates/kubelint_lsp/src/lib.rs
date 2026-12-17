@@ -14,13 +14,15 @@ use kubelint_source::SourceFile;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
     ClientCapabilities, CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
-    DidChangeTextDocumentParams, DidCloseTextDocumentNotification, DidCloseTextDocumentParams,
-    DidOpenTextDocumentNotification, DidOpenTextDocumentParams, DidSaveTextDocumentNotification,
-    DidSaveTextDocumentParams, ExitNotification, InitializeParams, InitializeResult, LanguageKind,
-    MessageType, Notification as _, PublishDiagnosticsNotification, PublishDiagnosticsParams,
-    Request as _, Save, ServerCapabilities, ServerInfo, ShowMessageNotification, ShowMessageParams,
-    ShutdownRequest, TextDocumentContentChangeEvent, TextDocumentSyncKind, TextDocumentSyncOptions,
-    Uri, WorkspaceFolders,
+    DidChangeTextDocumentParams, DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
+    DidChangeWatchedFilesRegistrationOptions, DidCloseTextDocumentNotification,
+    DidCloseTextDocumentParams, DidOpenTextDocumentNotification, DidOpenTextDocumentParams,
+    DidSaveTextDocumentNotification, DidSaveTextDocumentParams, ExitNotification,
+    FileSystemWatcher, GlobPattern, InitializeParams, InitializeResult, LanguageKind, MessageType,
+    Notification as _, PublishDiagnosticsNotification, PublishDiagnosticsParams, Registration,
+    RegistrationParams, RegistrationRequest, Request as _, Save, ServerCapabilities, ServerInfo,
+    ShowMessageNotification, ShowMessageParams, ShutdownRequest, TextDocumentContentChangeEvent,
+    TextDocumentSyncKind, TextDocumentSyncOptions, Uri, WorkspaceFolders,
 };
 
 use crate::convert::Encoding;
@@ -93,6 +95,9 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
         documents: HashMap::new(),
         workspace: Workspace::new(folders),
     };
+    if watches_files(&params.capabilities) {
+        server.client.send(watch_config())?;
+    }
     let mut shut_down = false;
     for message in &connection.receiver {
         match message {
@@ -172,6 +177,21 @@ impl Server<'_> {
         self.client.send(Response::new_ok(id, actions))
     }
 
+    /// Reads every configuration again and lints every open document with it.
+    fn reload(&mut self) -> Result<(), Handled> {
+        self.workspace.reload();
+        self.documents.iter_mut().try_for_each(|(uri, document)| {
+            document.found = lint(
+                &self.client,
+                &mut self.workspace,
+                self.encoding,
+                uri,
+                document,
+            )?;
+            Ok(())
+        })
+    }
+
     /// Handles a notification. Params that do not parse are logged and dropped, since a
     /// notification gets no reply.
     fn notification(&mut self, notification: Notification) -> Result<(), ServerError> {
@@ -240,21 +260,8 @@ impl Server<'_> {
         } else if method == DidSaveTextDocumentNotification::METHOD.as_str() {
             let params: DidSaveTextDocumentParams = extract(notification)?;
             let uri = params.text_document.uri;
-            if uri
-                .to_file_path()
-                .is_ok_and(|path| workspace::is_config(&path))
-            {
-                self.workspace.reload();
-                return self.documents.iter_mut().try_for_each(|(uri, document)| {
-                    document.found = lint(
-                        &self.client,
-                        &mut self.workspace,
-                        self.encoding,
-                        uri,
-                        document,
-                    )?;
-                    Ok(())
-                });
+            if workspace::is_config(&uri) {
+                return self.reload();
             }
             if let Some(document) = self.documents.get_mut(&uri) {
                 document.found = lint(
@@ -266,6 +273,16 @@ impl Server<'_> {
                 )?;
             }
             Ok(())
+        } else if method == DidChangeWatchedFilesNotification::METHOD.as_str() {
+            let params: DidChangeWatchedFilesParams = extract(notification)?;
+            if params
+                .changes
+                .iter()
+                .any(|change| workspace::is_config(&change.uri))
+            {
+                return self.reload();
+            }
+            Ok(())
         } else if method == DidCloseTextDocumentNotification::METHOD.as_str() {
             let params: DidCloseTextDocumentParams = extract(notification)?;
             let uri = params.text_document.uri;
@@ -275,6 +292,38 @@ impl Server<'_> {
             Ok(())
         }
     }
+}
+
+/// Whether the client watches files for a server that registers the watchers.
+fn watches_files(capabilities: &ClientCapabilities) -> bool {
+    (capabilities.workspace.as_ref())
+        .and_then(|workspace| workspace.did_change_watched_files.as_ref())
+        .is_some_and(|watched| watched.dynamic_registration == Some(true))
+}
+
+/// The id of the registration that watches the configuration files, and of its request.
+const WATCH_CONFIG: &str = "kubelint-config";
+
+/// Asks the client to send `workspace/didChangeWatchedFiles` for the configuration files,
+/// for which a client that syncs only YAML sends no `didSave`.
+fn watch_config() -> Request {
+    let watchers = kubelint_settings::FILE_NAMES
+        .iter()
+        .map(|name| FileSystemWatcher::new(GlobPattern::Pattern(format!("**/{name}")), None))
+        .collect();
+    let options = DidChangeWatchedFilesRegistrationOptions::new(watchers);
+    let registration = Registration::new(
+        WATCH_CONFIG.to_owned(),
+        DidChangeWatchedFilesNotification::METHOD
+            .as_str()
+            .to_owned(),
+        serde_json::to_value(options).ok(),
+    );
+    Request::new(
+        RequestId::from(WATCH_CONFIG.to_owned()),
+        RegistrationRequest::METHOD.as_str().to_owned(),
+        RegistrationParams::new(vec![registration]),
+    )
 }
 
 /// Lints an open document, publishes its diagnostics and returns them with their

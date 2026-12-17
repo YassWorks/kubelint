@@ -4,9 +4,13 @@
 while you type and offers its fixes as quick fixes. It uses the rules that
 `kubelint check` would use in the workspace folder: the `kubelint.toml` or
 `.kubelint.toml` found from the folder upwards ([configuration](configuration.md)), or
-from the file's own directory for a file outside every workspace folder. After you
-change the configuration file, restart the server (in VS Code, **Developer: Reload
-Window**; in Neovim 0.12, `:lsp restart`) to apply the change.
+from the file's own directory for a file outside every workspace folder. When a
+configuration file inside a workspace folder changes on disk, the server reads it again
+and lints the open files with it, in every client that watches files for a server
+(`workspace/didChangeWatchedFiles`), as VS Code does. For a configuration file outside
+the workspace folders, or in a client that does not watch files, restart the server to
+apply the change (in VS Code, **Developer: Reload Window**; in Neovim 0.12 or later,
+`:lsp restart`; in Neovim 0.11, restart Neovim).
 
 The server comes with the `kubelint` binary, so
 [install kubelint](getting-started.md#install) first, then set up your editor. The
@@ -60,9 +64,16 @@ vim.lsp.config("kubelint", {
   cmd = { "kubelint", "server" },
   filetypes = { "yaml" },
   root_markers = { "kubelint.toml", ".kubelint.toml", ".git" },
+  capabilities = { workspace = { didChangeWatchedFiles = { dynamicRegistration = true } } },
 })
 vim.lsp.enable("kubelint")
 ```
+
+The `capabilities` line lets the server watch `kubelint.toml`: Neovim on Linux does not
+watch files for a server unless a configuration asks for it. There, Neovim uses
+`inotifywait` (from inotify-tools) when it is installed, and otherwise watches every
+directory below the root itself, which can be slow in a large tree. Leave the line out
+to restart the server after a change instead.
 
 The findings appear as diagnostics, and `vim.lsp.buf.code_action()` (`gra`) lists the
 quick fixes of the finding under the cursor.

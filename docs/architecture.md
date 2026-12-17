@@ -615,26 +615,36 @@ conversion for every position, even for a client that accepts UTF-8).
 in the innermost workspace folder that holds it: the `kubelint.toml` or
 `.kubelint.toml` found from that folder upwards, with no flags. A document outside every
 folder uses its own directory, and one that is not a file (an unsaved buffer) the first
-folder, or the server's working directory when there is no folder. Settings are loaded the first time a document needs them and kept until a
-configuration file is saved in the editor, which drops them all and lints every open
-document again. Clients send that save only for the documents their selector covers,
-so VS Code with the extension and Neovim, which cover YAML only, never send it, and a
-change to `kubelint.toml` applies after a server restart (a known gap in the roadmap). A document that `[files] exclude` lists gets an empty list of
+folder, or the server's working directory when there is no folder. Settings are loaded
+the first time a document needs them and kept until a configuration file changes, which
+drops them all and lints every open document again. A change is known from
+`workspace/didChangeWatchedFiles`, which the server registers for `**/kubelint.toml`
+and `**/.kubelint.toml` after `initialized` when the client supports dynamic
+registration of it, or from a `didSave` of a configuration file. Clients resolve those
+patterns inside the workspace folders, so a configuration above a folder or next to a
+document outside every folder applies after a server restart. A document that
+`[files] exclude` lists gets an empty list of
 diagnostics. A configuration that cannot be used is shown as an error message
 (`window/showMessage`, with the file, line and column), once until the next reload, and
 its documents get no diagnostics, as `kubelint check` lints nothing then. Only documents whose language is
 `yaml` are linted, and a closed document's diagnostics are cleared.
 
 **Why:** the workspace folder is where a user runs `kubelint check`, so the editor and
-CI agree on the rules. Reading the configuration again on save needs no file watcher,
-which the server must register with the client and not every client supports.
+CI agree on the rules. Clients send `didSave` only for the documents their selector
+covers, so VS Code with the extension and Neovim, which cover YAML only, never send it
+for `kubelint.toml`. Watching the files is the protocol's way to learn about a file the
+client does not sync, and it also sees changes made outside the editor (`git checkout`).
 
 **Rejected:** looking for the configuration from each document's own directory (two
 documents of one repository could get different rules than `kubelint check .` gives
 them); linting with the default rules when the configuration is invalid (the editor
-would show findings that CI does not); watching configuration files through
-`workspace/didChangeWatchedFiles` (a registration round trip, for a file that changes
-rarely and is usually edited in the same editor).
+would show findings that CI does not); reloading on `didSave` only (a change to
+`kubelint.toml` applied only after a server restart in VS Code and Neovim); the
+extension syncing `kubelint.toml` as a document (it helps VS Code only, and the server
+would lint a TOML file's text); watching the files from the server itself (a file
+watcher dependency and a thread, while the client already watches the workspace
+folders, and a server cannot know whether a client that turns watching off, as Neovim
+on Linux does, has a cheap way to watch).
 
 **Code actions.** Each document keeps the findings of its last lint with their
 published form. A `textDocument/codeAction` request gets, for every finding whose

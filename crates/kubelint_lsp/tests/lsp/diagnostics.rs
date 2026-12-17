@@ -83,6 +83,25 @@ fn reads_the_configuration_again_when_it_is_saved() {
 }
 
 #[test]
+fn reads_the_configuration_again_when_a_watched_file_changes() {
+    let mut client = Client::watching("watched", &[("kubelint.toml", INVALID)]);
+    client.receive();
+    client.open("pod.yaml", "yaml", POD);
+    client.receive();
+    client.receive();
+    client.write("kubelint.toml", CONFIG);
+    for file in ["pod.yaml", "kubelint.toml"] {
+        let uri = client.uri(file);
+        client.notify(
+            "workspace/didChangeWatchedFiles",
+            json!({"changes": [{"uri": uri, "type": 2}]}),
+        );
+    }
+    client.receive();
+    insta::assert_snapshot!(client.finish());
+}
+
+#[test]
 fn answers_an_unknown_request_with_an_error() {
     let mut client = Client::start("unknown", &[("kubelint.toml", "")], &[]);
     client.request("textDocument/hover", json!({}));

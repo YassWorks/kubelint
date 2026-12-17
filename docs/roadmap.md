@@ -97,8 +97,8 @@ Backlog).
 - [x] KL0004 `invalid-encoding`: a file that is not valid UTF-8 is read as kubectl reads
   it, with a finding for each invalid sequence, and UTF-16 with a byte order mark is
   read and fixed in UTF-16, instead of stopping the run with exit code 2
-- [ ] The language server reloads `kubelint.toml` when it changes on disk, through
-  `workspace/didChangeWatchedFiles` (known gap: clients do not send `didSave` for it)
+- [x] The language server reloads `kubelint.toml` when it changes on disk, through
+  `workspace/didChangeWatchedFiles`
 - [ ] A "fix all" code action (`source.fixAll.kubelint`) that applies every safe fix of
   a document, as `kubelint check --fix` does
 
@@ -163,13 +163,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   Where a comment would not work (a line inside a scalar of several lines, a value whose
   anchor or tag is on the line above) no comment is offered, and nothing else silences
   that one line.
-- The language server reads the configuration again only when the client sends
-  `didSave` for `kubelint.toml`, but clients send it only for the documents their
-  selector covers: VS Code with the extension and Neovim cover YAML only, so a saved
-  change to `kubelint.toml` applies only after a server restart (found by the editor
-  docs' self-review, run in VS Code 1.150 and Neovim 0.12.7). Watching the file through
-  `workspace/didChangeWatchedFiles`, or the extension also syncing `kubelint.toml`,
-  would fix it. Scheduled in M6.
+- The language server learns that `kubelint.toml` changed only from a client that
+  watches files for it (`workspace/didChangeWatchedFiles` with dynamic registration) or
+  sends `didSave` for it. Neovim on Linux watches only when its configuration asks for it
+  (`docs/user/editors.md`), and other clients may not watch at all, so there a change
+  applies after a server restart. The watched patterns cover the workspace folders only,
+  so a configuration above a folder or next to a document outside every folder is not
+  watched either (a `RelativePattern` for each such directory would fix it). A client
+  that also syncs TOML documents sends `didSave` and the watched change for one save, so
+  the server reloads twice and shows an invalid configuration's error twice.
 - A `kubelint-disable-next-line` comment on the first line of a file that starts with a
   UTF-8 byte order mark silences nothing, so the language server offers no comment for a
   finding on the first line of such a file. kubectl accepts the commented file.

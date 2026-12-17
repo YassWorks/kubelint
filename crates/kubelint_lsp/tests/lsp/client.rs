@@ -35,6 +35,22 @@ impl Client {
         encodings: &[&str],
         folders: &[&str],
     ) -> Self {
+        Self::init(name, files, encodings, folders, None)
+    }
+
+    /// Like [`Self::start`], for a client that lets the server register file watchers.
+    pub(crate) fn watching(name: &str, files: &[(&str, &str)]) -> Self {
+        let workspace = json!({"didChangeWatchedFiles": {"dynamicRegistration": true}});
+        Self::init(name, files, &[], &[""], Some(workspace))
+    }
+
+    fn init(
+        name: &str,
+        files: &[(&str, &str)],
+        encodings: &[&str],
+        folders: &[&str],
+        workspace: Option<Value>,
+    ) -> Self {
         let root = std::env::temp_dir().join(format!("kubelint-lsp-{name}"));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("mkdir");
@@ -52,17 +68,21 @@ impl Client {
         let folders: Vec<Value> = (folders.iter())
             .map(|folder| json!({"uri": client.uri(folder), "name": folder}))
             .collect();
+        let mut capabilities = json!({
+            "general": {"positionEncodings": encodings},
+            "textDocument": {"codeAction": {"codeActionLiteralSupport": {
+                "codeActionKind": {"valueSet": ["quickfix"]},
+            }}},
+        });
+        if let Some(workspace) = workspace {
+            capabilities["workspace"] = workspace;
+        }
         client.request(
             "initialize",
             json!({
                 "processId": null,
                 "rootUri": null,
-                "capabilities": {
-                    "general": {"positionEncodings": encodings},
-                    "textDocument": {"codeAction": {"codeActionLiteralSupport": {
-                        "codeActionKind": {"valueSet": ["quickfix"]},
-                    }}},
-                },
+                "capabilities": capabilities,
                 "workspaceFolders": folders,
             }),
         );
