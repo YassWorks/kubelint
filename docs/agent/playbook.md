@@ -394,6 +394,8 @@ Traps earlier runs fell into. Add new ones as you find them.
   `schemas/<version>.json` breaks the build of every `cargo xtask` task, including the
   `import-schemas` that would write it again. To import again, overwrite the files in
   place; to add a version, import it before listing it in `embed!`.
+- Run a new editor or end to end test once with the change turned off (for example
+  `if false && ...`) and see it fail before trusting it.
 - Keep an untouched copy of a generated file before editing it to show a failure (for
   example setting `"format":0` to make `committed_schemas_have_the_current_format`
   fail). Save the copy before the first edit, and run `cargo test -p kubelint_schema`
@@ -561,9 +563,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   (`kubelint.toml`) passes the server's own tests and does nothing in VS Code or Neovim.
   Run a claim about editor behavior in a real editor: a test in
   `editors/vscode/src/test/`, or Neovim, which is not installed: download
-  `nvim-linux-x86_64.tar.gz` from a github.com/neovim/neovim release into the
-  scratchpad and run its `bin/nvim --headless --clean -u init.lua -c "luafile
-  check.lua"`, with a Lua script that prints `vim.diagnostic.get(0)`.
+  `nvim-linux-x86_64.tar.gz` from a github.com/neovim/neovim release into the scratchpad
+  (`gh api` reaches only this repository and answers 403 for Neovim's, so use
+  `https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz`)
+  and run its `bin/nvim --headless --clean -u init.lua -c "luafile check.lua"`, with a
+  Lua script that prints `vim.diagnostic.get(0)`.
 - To check a dist `extra-artifacts` entry (the `.vsix`) without a release, run
   `dist build --artifacts=global --tag=v<current version>` and read `upload_files` in
   its JSON output. Pull requests run only dist's `plan`, so CI never builds the entry
@@ -603,6 +607,20 @@ Traps earlier runs fell into. Add new ones as you find them.
 - Docker's `--security-opt systempaths=unconfined` drops the runtime's `/proc` masks
   and read-only paths, which is what `procMount: Unmasked` asks a runtime to do.
   Compare `/proc/self/mounts` with and without it to show what the field changes.
+
+- Neovim on Linux turns off `workspace.didChangeWatchedFiles.dynamicRegistration`, so it
+  sends no watched file changes unless the server's `vim.lsp.config` sets that
+  capability. `vim.lsp.protocol.make_client_capabilities()` shows Neovim's defaults, not
+  the capabilities a configured client sends.
+- The language server test transcripts include the `initialize` request, so a
+  capability added to the shared test client changes every snapshot. Add it only for
+  the test that needs it.
+- `xxd` is not installed. Use `od -An -tx1` to show bytes.
+- The Write and Edit tools write only UTF-8, so write a fixture with bytes that are not
+  UTF-8 from Python bytes literals (`open(p, 'wb')`). The fixture harness and
+  `cargo xtask e2e` read fixtures with `SourceFile::decode`. `* text=auto eol=lf`
+  normalizes the line endings of such a file, so name a fixture that needs CR bytes
+  `*.crlf.yaml`.
 
 ## Keeping this playbook healthy
 
