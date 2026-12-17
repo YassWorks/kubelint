@@ -102,6 +102,52 @@ Backlog).
 - [ ] A "fix all" code action (`source.fixAll.kubelint`) that applies every safe fix of
   a document, as `kubelint check --fix` does
 
+## M7: Beyond the schemas (target: 2027-03-31)
+
+M4 checks every object against the OpenAPI schemas, but the server's validation code
+rejects more than the schemas describe. Each item closes a known gap or a rule idea
+below where kubelint passes an object the server refuses. Its fixture cases are checked
+against the API servers of the whole window, except where an item says otherwise.
+
+**Why:** the M4 promise is "catches everything the API server would reject", and the
+known gaps list where it does not hold yet. A false pass sends the user to
+`kubectl apply` to find out. Finding out before that is what kubelint is for. Each gap
+has a server that judges it end to end, and none needs a new dependency.
+
+**Rejected:** rules for the `restricted` Pod Security Standard next (most manifests
+leave its settings out, so its rules would ship off like KL2002 and KL2003 and help
+fewer users); more reliability rules (opinionated, so they ship off too); the YAML layer
+gaps first (each is rare, and most are kubectl's own parsing behavior).
+
+- [ ] KL1103 reports a missing or null `spec` on a Pod, workload, Job, CronJob or
+  HorizontalPodAutoscaler, which the server requires although the schema does not
+- [ ] KL1103 reports the nested fields the server requires beyond the schema: a
+  ReplicaSet `template`, a Job `template.spec` or CronJob `jobTemplate.spec`, `ports` on
+  a Service that is not headless, and `scaleTargetRef.apiVersion`
+- [ ] KL1103 reports a required value that is present but empty: a container
+  `name: ""`, `containers: []` and a CronJob `schedule: ""`
+- [ ] KL1106 checks a pod template's `restartPolicy` by where it is (only `Always` in a
+  workload, `OnFailure` or `Never` in a Job)
+- [ ] KL1106 checks a container's `restartPolicy`, through `--kubernetes-version`: 1.34
+  drops an unknown value on a regular container, while 1.37 rejects it
+- [ ] KL1106 checks more fields with a fixed set of values: a Service
+  `externalTrafficPolicy`, a volume mount's `mountPropagation`, an EndpointSlice port's
+  `protocol`, and the `imagePullPolicy` of an ephemeral container (checked against the
+  upstream validation source only, since the server refuses ephemeral containers on
+  create)
+- [ ] KL1102 reports an integer outside the range of its field (`replicas: 3000000000`
+  for an `int32`). This keeps `format` in the embedded schemas, so it edits the decision
+  in `architecture.md` that drops every `format` but `byte` and `date-time`
+- [ ] A new correctness rule for a `byte` field (Secret `data`, ConfigMap `binaryData`,
+  `caBundle`) whose value is not valid base64, with a hint to use `stringData`
+- [ ] KL1010 checks `nodeSelector` and the label selectors of PodDisruptionBudget,
+  NetworkPolicy, PersistentVolumeClaim and topology spread constraints
+- [ ] KL1010 checks the keys and values of `matchExpressions`
+- [ ] KL1004 and KL1008 know the scope of the built-in cluster-scoped kinds outside
+  `BuiltinKind` (`Node`, `RuntimeClass` and the rest)
+- [ ] KL1008 checks the names of built-in kinds outside `BuiltinKind` and of custom
+  resources as DNS subdomains
+
 ## Known gaps
 
 Small problems found along the way. Fix one when it fits a milestone, or schedule it.
@@ -372,19 +418,15 @@ before building it.
 - Negative quantities.
 - Non-string values in `ConfigMap.data` and in annotations.
 - Annotation key syntax.
-- `matchExpressions` key and value syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.34
   OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a
   default 1.34 server answers `no matches for kind`). The schema validator checks such
   objects as known kinds.
 - An `apiVersion` that is newer than the selected Kubernetes version (it exists in a
   later version of the window). The schema validator skips it like a custom resource.
-- CronJob names longer than 52 characters.
-- A Secret `data`, ConfigMap `binaryData` or other `byte` field (such as `caBundle`)
-  whose value is not valid base64 (the server answers `illegal base64 data`), or is
-  valid base64 but looks like a plain value (`password: "1234"` is stored as the bytes
-  `d7 6d f8`), with a hint to use `stringData`. The embedded schema marks every `byte`
-  string as `Scalar::Bytes`.
+- A Secret `data` value that is valid base64 but looks like a plain value
+  (`password: "1234"` is stored as the bytes `d7 6d f8`), with a hint to use
+  `stringData`.
 
 ## Backlog
 

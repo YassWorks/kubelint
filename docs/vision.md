@@ -71,6 +71,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
 - **"The whole `baseline` standard" (M6):** a rule for every check of the `baseline`
   Pod Security Standard, so the default security rules agree with a cluster that
   enforces it, and the correctness and editor gaps found along the way.
+- **"Beyond the schemas" (M7):** the checks the server's validation code makes beyond
+  the OpenAPI schemas: required values, fixed sets of values that depend on where a
+  field is, integer ranges, base64 data, label selectors and the names of every kind.
 
 ## Non-goals (for now)
 
