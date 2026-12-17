@@ -4,6 +4,16 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.33.0] - 2026-12-17
+
+### Features
+
+- add KL2017 unmasked-proc-mount (#216)
+- add KL2016 probe-or-lifecycle-host (#215)
+- add KL2015 windows-host-process (#214)
+- add KL2014 custom-selinux-options (#213)
+- add KL2013 unsafe-sysctl (#212)
+
 ## [0.32.0] - 2026-12-15
 
 ### Features
