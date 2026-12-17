@@ -329,7 +329,7 @@ fn check(args: CheckArgs) -> anyhow::Result<ExitCode> {
         .position(|input| matches!(input, Input::Stdin));
     match stdin {
         Some(i) if filter => {
-            print(files[i].text(), code)?;
+            write_to(std::io::stdout().lock(), files[i].bytes(), code)?;
             write_to(std::io::stderr().lock(), &output, code)
         }
         _ => print(&output, code),
@@ -385,8 +385,12 @@ fn print(text: &str, code: ExitCode) -> anyhow::Result<ExitCode> {
     write_to(std::io::stdout().lock(), text, code)
 }
 
-fn write_to(mut out: impl std::io::Write, text: &str, code: ExitCode) -> anyhow::Result<ExitCode> {
-    out.write_all(text.as_bytes())
+fn write_to(
+    mut out: impl std::io::Write,
+    text: impl AsRef<[u8]>,
+    code: ExitCode,
+) -> anyhow::Result<ExitCode> {
+    out.write_all(text.as_ref())
         .and_then(|()| out.flush())
         .context("cannot write the output")?;
     Ok(code)
@@ -415,16 +419,16 @@ fn read_inputs(inputs: &[Input]) -> anyhow::Result<Vec<SourceFile>> {
         .iter()
         .map(|input| match input {
             Input::Stdin => {
-                let mut text = String::new();
+                let mut bytes = Vec::new();
                 std::io::stdin()
-                    .read_to_string(&mut text)
+                    .read_to_end(&mut bytes)
                     .context("cannot read standard input")?;
-                Ok(SourceFile::new("<stdin>", text))
+                Ok(SourceFile::decode("<stdin>", bytes))
             }
             Input::File(path) => {
-                let text = std::fs::read_to_string(path)
+                let bytes = std::fs::read(path)
                     .with_context(|| format!("cannot read {}", path.display()))?;
-                Ok(SourceFile::new(path.clone(), text))
+                Ok(SourceFile::decode(path.clone(), bytes))
             }
         })
         .collect()

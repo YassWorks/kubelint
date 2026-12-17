@@ -23,6 +23,7 @@ pub static ALL: &[&dyn Rule] = &[
     &syntax::InvalidYaml,
     &syntax::DuplicateKey,
     &syntax::InvalidSuppression,
+    &syntax::InvalidEncoding,
     &correctness::MissingApiVersion,
     &correctness::MissingKind,
     &correctness::MissingObjectName,

@@ -32,8 +32,9 @@ pub(crate) enum Mode {
 }
 
 /// Fixes every file with a finding whose fix `applicability` allows, replacing the
-/// file's text in `files`. Standard input is only replaced in `files`. A file whose
-/// fixes fail keeps its text and findings, and the error goes to stderr.
+/// file's text in `files` and keeping its encoding. Standard input is only replaced in
+/// `files`. A file whose fixes fail keeps its text and findings, and the error goes to
+/// stderr.
 pub(crate) fn fix(
     linter: &Linter,
     inputs: &[Input],
@@ -57,9 +58,8 @@ pub(crate) fn fix(
         });
         if wanted {
             match fixed_file(linter, input, file, applicability, mode) {
-                Ok(Some(fixed)) => {
+                Ok(Some((new, fixed))) => {
                     outcome.fixed += fixed.fixed.len();
-                    let new = SourceFile::new(file.path(), fixed.text);
                     let original = std::mem::replace(file, new);
                     if mode == Mode::Preview {
                         outcome.originals.push((i, original));
@@ -81,29 +81,30 @@ pub(crate) fn fix(
     outcome
 }
 
-/// The fixes of `file`, written to disk with [`Mode::Write`], or `None` when they change
-/// nothing. A failure is printed to stderr.
+/// The fixed file and its fixes, written to disk with [`Mode::Write`], or `None` when
+/// they change nothing. A failure is printed to stderr.
 fn fixed_file(
     linter: &Linter,
     input: &Input,
     file: &SourceFile,
     applicability: Applicability,
     mode: Mode,
-) -> Result<Option<Fixed>, ()> {
-    let fixed = linter.fix(file, applicability).map_err(|err| {
+) -> Result<Option<(SourceFile, Fixed)>, ()> {
+    let mut fixed = linter.fix(file, applicability).map_err(|err| {
         eprintln!("error: {}: {err}", file.path().display());
     })?;
     if fixed.text == file.text() {
         return Ok(None);
     }
+    let new = file.with_text(std::mem::take(&mut fixed.text));
     if mode == Mode::Write
         && let Input::File(path) = input
     {
-        std::fs::write(path, &fixed.text).map_err(|err| {
+        std::fs::write(path, new.bytes()).map_err(|err| {
             eprintln!("error: cannot write {}: {err}", path.display());
         })?;
     }
-    Ok(Some(fixed))
+    Ok(Some((new, fixed)))
 }
 
 /// A unified diff from `old` to `new`, with three lines of context, under the headers

@@ -1,4 +1,5 @@
-//! `kubelint check --fix` on files in a temporary directory and on standard input.
+//! `kubelint check --fix` on files in a temporary directory and on standard input, and
+//! files in other encodings than UTF-8.
 
 use std::path::PathBuf;
 
@@ -29,6 +30,14 @@ impl Project {
         std::fs::write(path, text).expect("write");
     }
 
+    fn write_bytes(&self, file: &str, bytes: &[u8]) {
+        std::fs::write(self.0.join(file), bytes).expect("write");
+    }
+
+    fn read_bytes(&self, file: &str) -> Vec<u8> {
+        std::fs::read(self.0.join(file)).expect("read")
+    }
+
     fn read(&self, file: &str) -> String {
         std::fs::read_to_string(self.0.join(file)).expect("read")
     }
@@ -37,7 +46,13 @@ impl Project {
     fn run(&self, args: &[&str], stdin: Option<&str>) -> String {
         let mut cmd = Command::cargo_bin("kubelint").expect("binary is built");
         cmd.current_dir(&self.0)
-            .args(["check", "--color", "never", "--select", "KL1009,KL1102"])
+            .args([
+                "check",
+                "--color",
+                "never",
+                "--select",
+                "KL0004,KL1009,KL1102",
+            ])
             .args(args);
         if let Some(stdin) = stdin {
             cmd.write_stdin(stdin);
@@ -184,4 +199,81 @@ fn check_marks_findings_with_a_fix_but_not_on_an_alias() {
     let project = Project::new("mark");
     project.write("aliased.yaml", ALIASED);
     insta::assert_snapshot!(project.run(&["fixable.yaml", "aliased.yaml"], None));
+}
+
+/// `text` in UTF-16 after a byte order mark.
+fn utf16(text: &str, big_endian: bool) -> Vec<u8> {
+    std::iter::once('\u{feff}')
+        .chain(text.chars())
+        .collect::<String>()
+        .encode_utf16()
+        .flat_map(|unit| {
+            if big_endian {
+                unit.to_be_bytes()
+            } else {
+                unit.to_le_bytes()
+            }
+        })
+        .collect()
+}
+
+/// The standard output of `kubelint check --fix -` with `stdin`.
+fn fix_stdin(stdin: Vec<u8>) -> Vec<u8> {
+    let output = Command::cargo_bin("kubelint")
+        .expect("binary is built")
+        .args(["check", "--select", "KL1009,KL1102", "--fix", "-"])
+        .write_stdin(stdin)
+        .output()
+        .expect("binary runs");
+    output.stdout
+}
+
+#[test]
+fn a_file_that_is_not_utf8_gets_findings_and_the_others_are_checked() {
+    let project = Project::new("latin1");
+    project.write_bytes(
+        "latin1.yaml",
+        b"kind: ConfigMap\ndata:\n  dessert: caf\xe9\n",
+    );
+    insta::assert_snapshot!(project.run(&["."], None));
+}
+
+#[test]
+fn fix_leaves_a_file_that_is_not_utf8_unchanged() {
+    let project = Project::new("latin1-fix");
+    let bytes = [FIXABLE.as_bytes(), b"# caf\xe9\n"].concat();
+    project.write_bytes("fixable.yaml", &bytes);
+    insta::assert_snapshot!(project.run(&["--fix", "fixable.yaml"], None));
+    assert_eq!(project.read_bytes("fixable.yaml"), bytes);
+    assert_eq!(fix_stdin(bytes.clone()), bytes);
+}
+
+#[test]
+fn fix_writes_a_utf16_file_back_in_utf16() {
+    let utf8 = Project::new("utf16-reference");
+    utf8.run(&["--fix", "fixable.yaml"], None);
+    let fixed = utf8.read("fixable.yaml");
+    for big_endian in [false, true] {
+        let project = Project::new(&format!("utf16-{big_endian}"));
+        project.write_bytes("fixable.yaml", &utf16(FIXABLE, big_endian));
+        insta::assert_snapshot!(project.run(&["--fix", "fixable.yaml"], None));
+        assert_eq!(
+            project.read_bytes("fixable.yaml"),
+            utf16(&fixed, big_endian)
+        );
+        assert_eq!(
+            fix_stdin(utf16(FIXABLE, big_endian)),
+            utf16(&fixed, big_endian)
+        );
+    }
+}
+
+#[test]
+fn a_lone_surrogate_in_utf16_is_reported_and_blocks_fixes() {
+    let project = Project::new("surrogate");
+    let mut bytes = utf16(FIXABLE, false);
+    bytes.extend([b'#', 0, 0x00, 0xd8, b'\n', 0]);
+    project.write_bytes("fixable.yaml", &bytes);
+    insta::assert_snapshot!(project.run(&["--fix", "fixable.yaml"], None));
+    assert_eq!(project.read_bytes("fixable.yaml"), bytes);
 }

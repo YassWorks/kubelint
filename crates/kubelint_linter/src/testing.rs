@@ -39,14 +39,22 @@ pub(crate) fn check_fixture_at(rule: &'static dyn Rule, version: KubernetesVersi
     let relative = fixture_path(rule.meta());
     // The display path uses `/` on every platform so snapshots match on Windows.
     let display = relative.trim_start_matches("resources/test/fixtures/");
-    check_source_at(rule, &SourceFile::new(display, read(&relative)), version)
+    check_source_at(rule, &read_fixture(display, &relative), version)
 }
 
 /// Reads a test file given relative to the crate root. Panics when it is missing.
 pub(crate) fn read(relative: &str) -> String {
+    String::from_utf8(read_bytes(relative)).unwrap_or_else(|err| panic!("{relative}: {err}"))
+}
+
+/// Reads a fixture as the CLI reads a file, so it may hold bytes that are not UTF-8.
+pub(crate) fn read_fixture(display: &str, relative: &str) -> SourceFile {
+    SourceFile::decode(display, read_bytes(relative))
+}
+
+fn read_bytes(relative: &str) -> Vec<u8> {
     let path: PathBuf = [env!("CARGO_MANIFEST_DIR"), relative].iter().collect();
-    std::fs::read_to_string(&path)
-        .unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()))
+    std::fs::read(&path).unwrap_or_else(|err| panic!("cannot read {}: {err}", path.display()))
 }
 
 /// Lints one file with only `rule` enabled and renders the findings.

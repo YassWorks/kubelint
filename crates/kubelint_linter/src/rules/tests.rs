@@ -1,9 +1,7 @@
 use std::collections::HashSet;
 
-use kubelint_source::SourceFile;
-
 use super::ALL;
-use crate::testing::{check_fixture, fixture_path, read};
+use crate::testing::{check_fixture, fixture_path, read_fixture};
 use crate::{EnabledRule, Linter};
 
 #[test]
@@ -50,7 +48,7 @@ fn registry_is_in_code_order() {
 fn every_rule_declares_the_fixes_its_fixture_offers() {
     for &rule in ALL {
         let meta = rule.meta();
-        let file = SourceFile::new("fixture.yaml", read(&fixture_path(meta)));
+        let file = read_fixture("fixture.yaml", &fixture_path(meta));
         let result = Linter::new(vec![EnabledRule::new(rule)]).lint(&[file]);
         let offered: Vec<_> = result
             .diagnostics

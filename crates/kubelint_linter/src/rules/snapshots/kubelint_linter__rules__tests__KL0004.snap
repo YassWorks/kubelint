@@ -1,0 +1,61 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+ --> syntax/KL0004.yaml:7:15
+  |
+7 |   dessert: caf�
+  |               ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:15:9
+   |
+15 |   word: ��t�
+   |         ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:15:10
+   |
+15 |   word: ��t�
+   |          ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:15:12
+   |
+15 |   word: ��t�
+   |            ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:23:17
+   |
+23 |   emoji: "smile �"
+   |                 ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:25:42
+   |
+25 | # Reported: an invalid byte in a comment � (a Windows-1252 dash).
+   |                                          ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:34:71
+   |
+34 | {apiVersion: v1, kind: ConfigMap, metadata: {name: flow}, data: {k: "a�b"}}
+   |                                                                       ^
+  = help: save the file as UTF-8
+
+error[KL0004]: invalid UTF-8: kubectl reads these bytes as `�` (U+FFFD)
+  --> syntax/KL0004.yaml:42:6
+   |
+42 |   caf�: dessert
+   |      ^
+  = help: save the file as UTF-8
+
+8 finding(s) in 9 object(s)

@@ -166,7 +166,7 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
     for check in selected {
         let rule = e2e::rule(check.code).ok_or_else(|| format!("no rule {}", check.code))?;
         let path = e2e::fixture_path(rule);
-        let cases = e2e::cases(rule, &std::fs::read_to_string(root.join(&path))?, version)
+        let cases = e2e::cases(rule, &std::fs::read(root.join(&path))?, version)
             .map_err(|error| format!("{path}: {error}"))?;
         let mut files = Vec::new();
         for case in &cases {
@@ -176,7 +176,7 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
                 continue;
             }
             let file = dir.join(format!("{}-{}.yaml", check.code, case.line));
-            std::fs::write(&file, &case.text)?;
+            std::fs::write(&file, &case.bytes)?;
             files.push((case, place, file.to_string_lossy().into_owned()));
         }
         let stored: Vec<&str> = files.iter().map(|(.., file)| file.as_str()).collect();

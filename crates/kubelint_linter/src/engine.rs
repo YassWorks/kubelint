@@ -7,7 +7,7 @@ use kubelint_yaml::Parse;
 use rayon::prelude::*;
 
 use crate::context::{CheckedObject, LintObject, ObjectContext, RunContext};
-use crate::rules::syntax::{InvalidSuppression, InvalidYaml};
+use crate::rules::syntax::{InvalidEncoding, InvalidSuppression, InvalidYaml};
 use crate::suppression::Suppressions;
 use crate::{Rule, rules};
 
@@ -150,16 +150,20 @@ impl Linter {
             .chain(cross_object)
             .collect();
         for diagnostic in &mut diagnostics {
-            let Some(parse) = parses.get(diagnostic.primary.file.0 as usize) else {
+            let index = diagnostic.primary.file.0 as usize;
+            let (Some(parse), Some(file)) = (parses.get(index), files.get(index)) else {
                 continue;
             };
+            // Writing the text back would replace the invalid bytes with U+FFFD.
+            let invalid = !file.replaced().is_empty();
             diagnostic.fix = diagnostic.fix.take().filter(|fix| {
-                !fix.edits.iter().any(|edit| {
-                    parse
-                        .aliased
-                        .iter()
-                        .any(|&range| touches(edit.range, range))
-                })
+                !invalid
+                    && !fix.edits.iter().any(|edit| {
+                        parse
+                            .aliased
+                            .iter()
+                            .any(|&range| touches(edit.range, range))
+                    })
             });
         }
         diagnostics.sort_by(|a, b| {
@@ -173,6 +177,12 @@ impl Linter {
             diagnostics,
             objects_checked: objects.len(),
         }
+    }
+
+    fn enabled(&self, code: &str) -> Option<&EnabledRule> {
+        self.rules
+            .iter()
+            .find(|enabled| enabled.rule.meta().code == code)
     }
 
     /// Everything that needs only one file: its objects, its syntax errors, its invalid
@@ -190,12 +200,10 @@ impl Linter {
             .iter()
             .map(|error| InvalidYaml::diagnostic(id, error))
             .collect();
-        let invalid_suppression = InvalidSuppression.meta().code;
-        if let Some(enabled) = self
-            .rules
-            .iter()
-            .find(|enabled| enabled.rule.meta().code == invalid_suppression)
-        {
+        if let Some(enabled) = self.enabled(InvalidEncoding.meta().code) {
+            diagnostics.extend(InvalidEncoding::diagnostics(id, file, enabled.severity));
+        }
+        if let Some(enabled) = self.enabled(InvalidSuppression.meta().code) {
             diagnostics.extend(InvalidSuppression::diagnostics(
                 id,
                 &parse.comments,

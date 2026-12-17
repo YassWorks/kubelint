@@ -94,8 +94,9 @@ Backlog).
   `--kubernetes-version`)
 - [x] KL1012 `empty-selector`: an empty selector (`selector: {}`) on an `apps/v1`
   workload, which the API server rejects
-- [ ] A file that is not valid UTF-8, including UTF-16 with a byte order mark, becomes a
-  finding of a new syntax rule instead of stopping the run with exit code 2 (known gap)
+- [x] KL0004 `invalid-encoding`: a file that is not valid UTF-8 is read as kubectl reads
+  it, with a finding for each invalid sequence, and UTF-16 with a byte order mark is
+  read and fixed in UTF-16, instead of stopping the run with exit code 2
 - [ ] The language server reloads `kubelint.toml` when it changes on disk, through
   `workspace/didChangeWatchedFiles` (known gap: clients do not send `didSave` for it)
 - [ ] A "fix all" code action (`source.fixAll.kubelint`) that applies every safe fix of
@@ -105,12 +106,9 @@ Backlog).
 
 Small problems found along the way. Fix one when it fits a milestone, or schedule it.
 
-- A file that is not valid UTF-8 stops the run with exit code 2. A per-file finding
-  would be friendlier, but needs a new rule code. This includes UTF-16 with a byte order
-  mark, which Windows PowerShell 5.1 writes with `>` and kubectl accepts, and it
-  contradicts "invalid YAML is a finding" in `architecture.md`. In a directory search,
-  one such file stops the whole run, so no result comes out for any other file.
-  Scheduled in M6.
+- Positions in a UTF-16 file, or after a sequence KL0004 reports, are offsets into the
+  decoded text, so JSON `offset` and byte columns do not match the file's bytes there.
+  `--diff` on a UTF-16 file prints a UTF-8 diff, which `patch` cannot apply to the file.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
 - A string written with an explicit `!!str` tag that looks like a number (`host: !!str 42`)
   is skipped as a schema problem by KL2013, KL2014 and KL2016 (`written_string` in
