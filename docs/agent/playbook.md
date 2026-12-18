@@ -621,6 +621,21 @@ Traps earlier runs fell into. Add new ones as you find them.
   `cargo xtask e2e` read fixtures with `SourceFile::decode`. `* text=auto eol=lf`
   normalizes the line endings of such a file, so name a fixture that needs CR bytes
   `*.crlf.yaml`.
+- To see what an editor really sends to `kubelint server`, put a script named `kubelint`
+  first on `PATH` that runs `tee -a <log> | <real kubelint> "$@" | tee -a <out log>`,
+  and read the framed JSON from the logs. VS Code sends a code action request without
+  `only` and with `triggerKind: 2` after every edit and cursor move, and names the kind
+  (`only: ["source.fixAll.kubelint"]`) on save only when the server lists its
+  `codeActionKinds`. Reading the protocol or the client library did not show either.
+- Under `xvfb-run`, VS Code 1.151 sometimes skips the save participant that runs
+  `editor.codeActionsOnSave` (no request at all between `didChange` and `didSave`), in
+  about half the runs, while 1.91 always runs it. A test of fix on save was flaky for
+  that reason. Test a code action through `vscode.executeCodeActionProvider` with its
+  kind, and check save behavior once by hand with the logging script above.
+- A rule change that reports more objects can break the CLI tests in `crates/kubelint`,
+  whose fixtures hold small objects (a Deployment without `spec` was labelled valid).
+  Run `cargo test --workspace`, not only the linter's tests, before trusting a rule
+  change, and fix such a fixture so the test keeps testing its subject.
 
 ## Keeping this playbook healthy
 
