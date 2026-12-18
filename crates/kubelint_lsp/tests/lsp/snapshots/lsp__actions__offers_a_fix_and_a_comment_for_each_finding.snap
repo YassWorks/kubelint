@@ -38,7 +38,12 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
-      "codeActionProvider": true,
+      "codeActionProvider": {
+        "codeActionKinds": [
+          "quickfix",
+          "source.fixAll.kubelint"
+        ]
+      },
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,
@@ -663,6 +668,29 @@ expression: client.finish()
       "isPreferred": true,
       "kind": "quickfix",
       "title": "Fix non-string-env-value (KL1009)"
+    },
+    {
+      "edit": {
+        "changes": {
+          "file:///[ROOT]/pod.yaml": [
+            {
+              "newText": "\"8080\"\n        - {name: \"é1\", value: \"1\"}\n---\n# Flow style, with two KL1009 findings on one line.\n{apiVersion: v1, kind: Pod, metadata: {name: b}, spec: {containers: [{name: b, image: \"nginx:1.29\", securityContext: {allowPrivilegeEscalation: false}, env: [{name: P, value: \"1\"}, {name: Q, value: \"2\"",
+              "range": {
+                "end": {
+                  "character": 197,
+                  "line": 15
+                },
+                "start": {
+                  "character": 17,
+                  "line": 11
+                }
+              }
+            }
+          ]
+        }
+      },
+      "kind": "source.fixAll.kubelint",
+      "title": "Fix every finding with a safe fix (kubelint)"
     }
   ]
 }

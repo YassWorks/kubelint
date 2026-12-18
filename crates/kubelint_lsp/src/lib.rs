@@ -13,8 +13,9 @@ use kubelint_diagnostics::Diagnostic;
 use kubelint_source::SourceFile;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
-    ClientCapabilities, CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
-    DidChangeTextDocumentParams, DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
+    ClientCapabilities, CodeActionOptions, CodeActionParams, CodeActionProvider, CodeActionRequest,
+    DidChangeTextDocumentNotification, DidChangeTextDocumentParams,
+    DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
     DidChangeWatchedFilesRegistrationOptions, DidCloseTextDocumentNotification,
     DidCloseTextDocumentParams, DidOpenTextDocumentNotification, DidOpenTextDocumentParams,
     DidSaveTextDocumentNotification, DidSaveTextDocumentParams, ExitNotification,
@@ -72,7 +73,7 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
                 }
                 .into(),
             ),
-            code_action_provider: Some(literal_code_actions(&params.capabilities).into()),
+            code_action_provider: Some(code_action_provider(&params.capabilities)),
             ..ServerCapabilities::default()
         },
         server_info: Some(ServerInfo {
@@ -367,11 +368,20 @@ fn lint(
     Ok(found)
 }
 
-/// Whether the client takes code action literals, the only kind the server answers.
-fn literal_code_actions(capabilities: &ClientCapabilities) -> bool {
-    (capabilities.text_document.as_ref())
+/// The kinds of code actions the server answers with, for a client that takes code
+/// action literals, the only form the server answers in. The protocol allows naming the
+/// kinds only to such a client.
+fn code_action_provider(capabilities: &ClientCapabilities) -> CodeActionProvider {
+    let literals = (capabilities.text_document.as_ref())
         .and_then(|text| text.code_action.as_ref())
-        .is_some_and(|actions| actions.code_action_literal_support.is_some())
+        .is_some_and(|actions| actions.code_action_literal_support.is_some());
+    if !literals {
+        return false.into();
+    }
+    CodeActionProvider::CodeActionOptions(CodeActionOptions {
+        code_action_kinds: Some(actions::KINDS.to_vec()),
+        ..CodeActionOptions::default()
+    })
 }
 
 /// Why a notification was not handled.

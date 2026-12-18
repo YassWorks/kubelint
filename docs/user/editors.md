@@ -14,8 +14,8 @@ apply the change (in VS Code, **Developer: Reload Window**; in Neovim 0.12 or la
 
 The server comes with the `kubelint` binary, so
 [install kubelint](getting-started.md#install) first, then set up your editor. The
-server is in kubelint v0.30.0 and later, and its quick fixes in the releases after
-v0.30.0.
+server is in kubelint v0.30.0 and later, its quick fixes in the releases after v0.30.0,
+and its [fix all](#fix-all) action in the releases after v0.34.0.
 
 ## VS Code
 
@@ -91,3 +91,26 @@ For each finding, the editor offers:
   `# kubelint-disable-next-line KL1009` above it ([suppressions](suppressions.md)). It
   is not offered where the comment would not work, such as KL0001 or a line that
   continues a string of several lines.
+
+## Fix all
+
+The source action `source.fixAll.kubelint`, titled
+`Fix every finding with a safe fix (kubelint)`, applies every safe fix of the file at
+once, as `kubelint check --fix` does ([autofix](autofix.md)). Unsafe fixes stay quick
+fixes, one at a time. The action is offered when at least one finding has a safe fix,
+and not for a file whose fixes fail.
+
+In VS Code, run **Source Action...** from the command palette, or apply it on every save
+in `settings.json`:
+
+```json
+"[yaml]": {
+  "editor.codeActionsOnSave": { "source.fixAll.kubelint": "explicit" }
+}
+```
+
+In Neovim:
+
+```lua
+vim.lsp.buf.code_action({ context = { only = { "source.fixAll" } }, apply = true })
+```

@@ -48,6 +48,31 @@ describe("kubelint server", () => {
     await vscode.commands.executeCommand("workbench.action.files.revert");
   });
 
+  it("applies every safe fix with source.fixAll.kubelint", async () => {
+    const uri = workspaceFile("pod.yaml");
+    const document = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(document);
+    await waitForCodes(uri, ["KL1009"]);
+
+    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+      "vscode.executeCodeActionProvider",
+      uri,
+      new vscode.Range(0, 0, 0, 0),
+      vscode.CodeActionKind.SourceFixAll.value,
+    );
+    assert.deepStrictEqual(
+      actions.map((action) => action.kind?.value),
+      ["source.fixAll.kubelint"],
+    );
+    const [fixAll] = actions;
+    assert.ok(fixAll.edit);
+    assert.ok(await vscode.workspace.applyEdit(fixAll.edit));
+
+    assert.strictEqual(document.lineAt(10).text, '          value: "8080"');
+    await waitForCodes(uri, []);
+    await vscode.commands.executeCommand("workbench.action.files.revert");
+  });
+
   it("restarts the server with the executable kubelint.path names", async () => {
     const uri = workspaceFile("pod.yaml");
     await vscode.window.showTextDocument(uri);

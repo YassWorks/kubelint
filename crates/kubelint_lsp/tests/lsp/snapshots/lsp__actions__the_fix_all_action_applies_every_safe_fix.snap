@@ -1,0 +1,20 @@
+---
+source: crates/kubelint_lsp/tests/lsp/actions.rs
+expression: fixed
+---
+# KL1009 (safe fix), KL2002 (unsafe fix) and KL3003 (no fix) in a list item.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app
+spec:
+  containers:
+    - name: app
+      image: nginx:latest
+      env:
+        - name: PORT
+          value: "8080"
+        - {name: "é1", value: "1"}
+---
+# Flow style, with two KL1009 findings on one line.
+{apiVersion: v1, kind: Pod, metadata: {name: b}, spec: {containers: [{name: b, image: "nginx:1.29", securityContext: {allowPrivilegeEscalation: false}, env: [{name: P, value: "1"}, {name: Q, value: "2"}]}]}}
