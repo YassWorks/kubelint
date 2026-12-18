@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.34.0] - 2026-12-18
+
+### Features
+
+- reload kubelint.toml when it changes on disk (#220)
+- add KL0004 invalid-encoding (#219)
+- add KL1012 empty-selector (#218)
+
 ## [0.33.0] - 2026-12-17
 
 ### Features
