@@ -663,8 +663,10 @@ All are `quickfix` actions, and a safe fix is the preferred one. An unsafe fix s
 in its title (`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor
 applies it on a click. A request whose `only` names kinds gets the actions of those
 kinds and of the kinds below them (`source` holds `source.fixAll.kubelint`), as the
-protocol defines kinds, and a request without `only` gets every kind. The server offers code actions only to a client that declares `codeActionLiteralSupport`,
-since it answers with code action literals.
+protocol defines kinds, and a request without `only` gets every kind. The server offers
+code actions only to a client that declares `codeActionLiteralSupport`, since it
+answers with code action literals, and to such a client it names the kinds it answers
+with (`codeActionKinds`: `quickfix` and `source.fixAll.kubelint`).
 
 **Why:** the requested range is compared with each finding's range in the protocol's
 positions, which the diagnostics already carry, so no position is turned back into a
@@ -688,26 +690,29 @@ fix of the document, whatever the requested range: `Linter::fix` with `Safe`, as
 `kubelint check --fix` runs it, so both give the same text. It is one edit that replaces
 the text between the first and the last byte that differ. It is offered only when a
 stored finding has a safe fix and `Linter::fix` returns a changed text, so a document
-whose fixes fail (a `FixError`) gets none. The action is built on the first request that
-asks for it after a lint and kept with the findings until the next lint.
+whose fixes fail (a `FixError`) gets none. A request that the client sent on its own
+(`triggerKind` `Automatic`) without `only` does not get it.
 
 **Why:** `source.fixAll` is the kind editors run on save (VS Code's
 `editor.codeActionsOnSave`), and naming the server under it, as ESLint
 (`source.fixAll.eslint`) and Ruff (`source.fixAll.ruff`) do, lets a user turn on kubelint
 alone. Calling `Linter::fix` keeps one fix loop for the CLI and the editor. One edit
-around the changed bytes leaves the rest of the document untouched. A request without
-`only` gets the action too, since that asks for every kind. On a 960 object file of
-20,460 lines with one safe fix, the first request took 57 ms and the next ones 0.1 ms
-with the kept action, against 47 to 86 ms each without it.
+around the changed bytes leaves the rest of the document untouched. Building the action
+runs the whole fix loop, about 50 ms for a 960 object file of 20,460 lines with one
+safe fix, and VS Code 1.151 sends an automatic request without `only` after each edit
+and cursor move. On save it sends `only: ["source.fixAll.kubelint"]` once the server
+names its kinds, while with a capability of only `true` its save request looked like
+the automatic ones, so naming the kinds is what lets the server tell them apart. A request the user made without `only`
+(Neovim's `vim.lsp.buf.code_action()`) still gets the action. ESLint's server also
+builds its fix all action only for a request that names it.
 
 **Rejected:** replacing the whole document (an edit of every line for a change of a
 few); one edit per applied fix (a later pass edits the text of an earlier one, so the
-edits would need to be rebased onto the original text); computing the edit in
-`codeAction/resolve` (a second request to handle, while keeping the action already makes
-every request after the first cheap); including unsafe fixes (a save must not change
-what a container may do); declaring `codeActionKinds` in the capabilities (the boolean already lets VS Code and
-Neovim ask for every kind, and it would change the `initialize` answer for no client
-that needs it).
+edits would need to be rebased onto the original text); building the action for every
+request and keeping it until the next lint (each keystroke lints again, so it adds a fix
+loop to every edit while the user types); computing the edit in `codeAction/resolve` (a
+second request to handle, for a cost that only explicit requests pay now); including
+unsafe fixes (a save must not change what a container may do).
 
 **Robustness.** Notification params that do not parse are logged to stderr and dropped,
 since a notification gets no reply, and a change that is not the whole document is
@@ -745,6 +750,8 @@ extension, unpacks the `.vsix` and runs `src/test/` with `@vscode/test-electron`
 
 - open `test-workspace/pod.yaml`, whose `kubelint.toml` selects only KL1009, wait for
   that single finding, apply its preferred quick fix and wait for the finding to go;
+- ask for the `source.fixAll` actions of the same file, check that the only one is
+  `source.fixAll.kubelint`, apply it and wait for the finding to go;
 - set `kubelint.path` to a missing command, then to the absolute path of the kubelint
   the job built, then to the missing command again, and wait each time for the
   diagnostics to be cleared or the finding to come back;

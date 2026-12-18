@@ -44,6 +44,15 @@ fn titles(response: &Value) -> Vec<&str> {
     .collect()
 }
 
+fn published_codes(published: &Value) -> Vec<String> {
+    (published["params"]["diagnostics"]
+        .as_array()
+        .expect("a list")
+        .iter())
+    .map(|diagnostic| diagnostic["code"].as_str().expect("a code").to_owned())
+    .collect()
+}
+
 /// `text` with `edits` applied, their positions in UTF-16 code units.
 fn apply(text: &str, edits: &[Value]) -> String {
     let offset = |position: &Value| {
@@ -138,14 +147,7 @@ fn the_fix_and_the_comment_remove_their_findings() {
             "contentChanges": [{"text": text}],
         }),
     );
-    let published = client.receive();
-    let codes: Vec<&str> = (published["params"]["diagnostics"]
-        .as_array()
-        .expect("a list"))
-    .iter()
-    .map(|diagnostic| diagnostic["code"].as_str().expect("a code"))
-    .collect();
-    assert_eq!(codes, ["KL2002"]);
+    assert_eq!(published_codes(&client.receive()), ["KL2002"]);
     insta::assert_snapshot!(text);
     client.finish();
 }
@@ -171,13 +173,7 @@ fn fix_all(name: &str, text: &str) -> (String, Vec<String>) {
             "contentChanges": [{"text": fixed}],
         }),
     );
-    let published = client.receive();
-    let codes = (published["params"]["diagnostics"]
-        .as_array()
-        .expect("a list"))
-    .iter()
-    .map(|diagnostic| diagnostic["code"].as_str().expect("a code").to_owned())
-    .collect();
+    let codes = published_codes(&client.receive());
     let again = actions(&mut client, &everything(), Some(&["source.fixAll"]));
     assert!(titles(&again).is_empty(), "{again}");
     client.finish();
@@ -194,7 +190,7 @@ fn the_fix_all_action_applies_every_safe_fix() {
 }
 
 #[test]
-fn offers_the_fix_all_action_to_the_kinds_that_hold_it() {
+fn offers_the_fix_all_action_to_the_kinds_that_hold_it_unless_automatic() {
     let mut client = opened("fix-all-kinds", ACTIONS);
     let cases: [(&[&str], bool); 7] = [
         (&["source"], true),
@@ -208,6 +204,15 @@ fn offers_the_fix_all_action_to_the_kinds_that_hold_it() {
     for (only, offered) in cases {
         let response = actions(&mut client, &everything(), Some(only));
         assert_eq!(titles(&response).contains(&FIX_ALL), offered, "{only:?}");
+    }
+    let uri = client.uri("pod.yaml");
+    for (trigger, offered) in [(1, true), (2, false)] {
+        let context = json!({"diagnostics": [], "triggerKind": trigger});
+        let params =
+            json!({"textDocument": {"uri": uri}, "range": everything(), "context": context});
+        client.request("textDocument/codeAction", params);
+        let response = client.receive();
+        assert_eq!(titles(&response).contains(&FIX_ALL), offered, "{trigger}");
     }
     client.finish();
 }

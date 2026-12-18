@@ -38,7 +38,12 @@ expression: "std::mem::take(&mut client.transcript)"
   "id": 1,
   "result": {
     "capabilities": {
-      "codeActionProvider": true,
+      "codeActionProvider": {
+        "codeActionKinds": [
+          "quickfix",
+          "source.fixAll.kubelint"
+        ]
+      },
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,

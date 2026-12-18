@@ -5,7 +5,6 @@ mod actions;
 mod convert;
 mod workspace;
 
-use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
@@ -14,7 +13,7 @@ use kubelint_diagnostics::Diagnostic;
 use kubelint_source::SourceFile;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
-    ClientCapabilities, CodeActionParams, CodeActionRequest, CodeActionResponse,
+    ClientCapabilities, CodeActionOptions, CodeActionParams, CodeActionProvider, CodeActionRequest,
     DidChangeTextDocumentNotification, DidChangeTextDocumentParams,
     DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
     DidChangeWatchedFilesRegistrationOptions, DidCloseTextDocumentNotification,
@@ -74,7 +73,7 @@ pub fn run(connection: &Connection) -> Result<bool, ServerError> {
                 }
                 .into(),
             ),
-            code_action_provider: Some(literal_code_actions(&params.capabilities).into()),
+            code_action_provider: Some(code_action_provider(&params.capabilities)),
             ..ServerCapabilities::default()
         },
         server_info: Some(ServerInfo {
@@ -143,15 +142,6 @@ struct Document {
     /// The findings of the last lint, each with its published form, which code actions
     /// offer to fix.
     found: Vec<(Diagnostic, lsp_types::Diagnostic)>,
-    /// The fix all action for `found`, once a request asked for it.
-    fix_all: OnceCell<Option<CodeActionResponse>>,
-}
-
-impl Document {
-    fn linted(&mut self, found: Vec<(Diagnostic, lsp_types::Diagnostic)>) {
-        self.found = found;
-        self.fix_all = OnceCell::new();
-    }
 }
 
 struct Server<'a> {
@@ -180,7 +170,6 @@ impl Server<'_> {
                 &params,
                 &document.file,
                 &document.found,
-                &document.fix_all,
                 linter,
                 self.encoding,
             ),
@@ -193,14 +182,13 @@ impl Server<'_> {
     fn reload(&mut self) -> Result<(), Handled> {
         self.workspace.reload();
         self.documents.iter_mut().try_for_each(|(uri, document)| {
-            let found = lint(
+            document.found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 uri,
                 document,
             )?;
-            document.linted(found);
             Ok(())
         })
     }
@@ -228,7 +216,6 @@ impl Server<'_> {
                 version: document.version,
                 is_yaml: document.language_id == LanguageKind::YAML,
                 found: Vec::new(),
-                fix_all: OnceCell::new(),
             };
             let opened = self.documents.entry(document.uri).insert_entry(opened);
             let found = lint(
@@ -238,7 +225,7 @@ impl Server<'_> {
                 opened.key(),
                 opened.get(),
             )?;
-            opened.into_mut().linted(found);
+            opened.into_mut().found = found;
             Ok(())
         } else if method == DidChangeTextDocumentNotification::METHOD.as_str() {
             let params: DidChangeTextDocumentParams = extract(notification)?;
@@ -263,14 +250,13 @@ impl Server<'_> {
             };
             document.file = source_file(&uri, text);
             document.version = identifier.version;
-            let found = lint(
+            document.found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 &uri,
                 document,
             )?;
-            document.linted(found);
             Ok(())
         } else if method == DidSaveTextDocumentNotification::METHOD.as_str() {
             let params: DidSaveTextDocumentParams = extract(notification)?;
@@ -279,14 +265,13 @@ impl Server<'_> {
                 return self.reload();
             }
             if let Some(document) = self.documents.get_mut(&uri) {
-                let found = lint(
+                document.found = lint(
                     &self.client,
                     &mut self.workspace,
                     self.encoding,
                     &uri,
                     document,
                 )?;
-                document.linted(found);
             }
             Ok(())
         } else if method == DidChangeWatchedFilesNotification::METHOD.as_str() {
@@ -383,11 +368,20 @@ fn lint(
     Ok(found)
 }
 
-/// Whether the client takes code action literals, the only kind the server answers.
-fn literal_code_actions(capabilities: &ClientCapabilities) -> bool {
-    (capabilities.text_document.as_ref())
+/// The kinds of code actions the server answers with, for a client that takes code
+/// action literals, the only form the server answers in. The protocol allows naming the
+/// kinds only to such a client.
+fn code_action_provider(capabilities: &ClientCapabilities) -> CodeActionProvider {
+    let literals = (capabilities.text_document.as_ref())
         .and_then(|text| text.code_action.as_ref())
-        .is_some_and(|actions| actions.code_action_literal_support.is_some())
+        .is_some_and(|actions| actions.code_action_literal_support.is_some());
+    if !literals {
+        return false.into();
+    }
+    CodeActionProvider::CodeActionOptions(CodeActionOptions {
+        code_action_kinds: Some(actions::KINDS.to_vec()),
+        ..CodeActionOptions::default()
+    })
 }
 
 /// Why a notification was not handled.

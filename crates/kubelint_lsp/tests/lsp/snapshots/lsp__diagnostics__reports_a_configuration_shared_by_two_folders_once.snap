@@ -42,7 +42,12 @@ expression: client.finish()
   "id": 1,
   "result": {
     "capabilities": {
-      "codeActionProvider": true,
+      "codeActionProvider": {
+        "codeActionKinds": [
+          "quickfix",
+          "source.fixAll.kubelint"
+        ]
+      },
       "positionEncoding": "utf-16",
       "textDocumentSync": {
         "change": 1,

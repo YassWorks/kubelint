@@ -1,7 +1,6 @@
 //! Quick fixes (each finding's fix, and a comment that silences the finding's line) and
 //! the `source.fixAll.kubelint` action, which applies every safe fix of a document.
 
-use std::cell::OnceCell;
 use std::collections::{HashMap, HashSet};
 
 use kubelint_diagnostics::{Applicability, Diagnostic};
@@ -10,24 +9,24 @@ use kubelint_linter::Rule as _;
 use kubelint_linter::rules::{self, syntax::InvalidYaml};
 use kubelint_source::{SourceFile, TextRange, TextSize};
 use lsp_types::{
-    CodeAction, CodeActionKind, CodeActionParams, CodeActionResponse, Range, TextEdit, Uri,
-    WorkspaceEdit,
+    CodeAction, CodeActionKind, CodeActionParams, CodeActionResponse, CodeActionTriggerKind, Range,
+    TextEdit, Uri, WorkspaceEdit,
 };
 
 use crate::convert::{self, Encoding};
 
-/// The kind of the action that applies every safe fix of a document.
 const FIX_ALL: CodeActionKind = CodeActionKind::new("source.fixAll.kubelint");
+
+pub(crate) const KINDS: [CodeActionKind; 2] = [CodeActionKind::QuickFix, FIX_ALL];
 
 /// The actions `params` asks for: the quick fixes of the findings whose range touches the
 /// requested one, then the action that applies every safe fix. `found` pairs each
-/// finding with its published form, and `fixed_all` keeps the fix all action of `found`
-/// for the next request.
+/// finding with its published form. A request that the client sent on its own without
+/// naming a kind gets no fix all action, since building it runs the whole fix loop.
 pub(crate) fn code_actions(
     params: &CodeActionParams,
     file: &SourceFile,
     found: &[(Diagnostic, lsp_types::Diagnostic)],
-    fixed_all: &OnceCell<Option<CodeActionResponse>>,
     linter: &Linter,
     encoding: Encoding,
 ) -> Vec<CodeActionResponse> {
@@ -35,10 +34,10 @@ pub(crate) fn code_actions(
     if wanted(params, &CodeActionKind::QuickFix) {
         actions = quick_fixes(params, file, found, linter, encoding);
     }
-    if wanted(params, &FIX_ALL) {
+    let automatic = params.context.trigger_kind == Some(CodeActionTriggerKind::Automatic);
+    if wanted(params, &FIX_ALL) && (params.context.only.is_some() || !automatic) {
         let uri = &params.text_document.uri;
-        let action = fixed_all.get_or_init(|| fix_all(uri, file, found, linter, encoding));
-        actions.extend(action.clone());
+        actions.extend(fix_all(uri, file, found, linter, encoding));
     }
     actions
 }
