@@ -14,8 +14,9 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// `selector` of a Deployment or the `name` of a container. Only the fields in
 /// `REJECTED_WHEN_MISSING` are reported: the OpenAPI `required` lists also name fields
 /// the server fills in or accepts as missing. The `spec` of the kinds in
-/// `SPEC_REQUIRED` is reported too, which no OpenAPI schema requires. A mapping with a key that holds a template
-/// placeholder is skipped, as the key may become the missing field.
+/// `SPEC_REQUIRED` is reported too, which no OpenAPI schema requires. A mapping with a
+/// key that holds a template placeholder is skipped, as the key may become the missing
+/// field.
 pub struct MissingRequiredField;
 
 static META: RuleMeta = RuleMeta {
@@ -187,7 +188,7 @@ impl Rule for MissingRequiredField {
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
-        let spec_help = (object.builtin_kind()).and_then(|kind| {
+        let spec_help = object.builtin_kind().and_then(|kind| {
             SPEC_REQUIRED
                 .iter()
                 .find(|&&(required, _)| required == kind)
@@ -195,7 +196,7 @@ impl Rule for MissingRequiredField {
         let node = object.node();
         if let Some(&(_, help)) = spec_help
             && node.get("spec").is_none_or(Node::is_kubernetes_null)
-            && !(node.entries()).any(|entry| entry.key.as_str().is_some_and(has_placeholder))
+            && !has_placeholder_key(node)
         {
             let message = format!("{} has no `spec`", object_subject(object));
             cx.report(cx.diagnostic(range(node, "spec"), message).with_help(help));
@@ -212,10 +213,7 @@ impl Rule for MissingRequiredField {
             let Some(help) = help(definition, field) else {
                 continue;
             };
-            if mapping
-                .entries()
-                .any(|entry| entry.key.as_str().is_some_and(has_placeholder))
-            {
+            if has_placeholder_key(mapping) {
                 continue;
             }
             let message = format!("{} has no `{}`", object_subject(object), problem.path);
@@ -225,6 +223,12 @@ impl Rule for MissingRequiredField {
             );
         }
     }
+}
+
+fn has_placeholder_key(mapping: &Node) -> bool {
+    mapping
+        .entries()
+        .any(|entry| entry.key.as_str().is_some_and(has_placeholder))
 }
 
 fn help(definition: &str, field: &str) -> Option<&'static str> {

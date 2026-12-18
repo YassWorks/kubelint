@@ -76,7 +76,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 
 - [x] KL1103 reports a missing or null `spec` on a Pod, workload, Job, CronJob or
   HorizontalPodAutoscaler, which the server requires although the schema does not, and
-  on every other built-in kind the server rejects without one (Service,
+  on every other kind of `BuiltinKind` the server rejects without one (Service,
   PersistentVolumeClaim, PersistentVolume, Ingress, IngressClass, VolumeAttachment,
   CustomResourceDefinition)
 - [ ] KL1103 reports the nested fields the server requires beyond the schema: a
@@ -257,7 +257,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `template`, a Job `template` or CronJob `jobTemplate` without `spec`, a Service that is
   not headless without `ports`, and a `scaleTargetRef` without `apiVersion`. It also
   passes values that are present but empty, which the server answers with `Required
-  value`: a container `name: ""`, `containers: []` and `schedule: ""`.
+  value`: a container `name: ""`, `containers: []` and `schedule: ""`. It reports a
+  missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also rejects
+  a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
+  ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
+  PriorityLevelConfiguration without one.
 - KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server
   accepts only `Always` in a workload template and only `OnFailure` or `Never` in a Job
   template. It does not check other fields with a fixed set of values yet, such as the
