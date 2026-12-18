@@ -253,6 +253,101 @@ metadata:
 spec:
   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}
 ---
+# Reported: a Pod without `spec`.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-spec
+---
+# Reported: a Deployment with a null `spec`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: null-spec
+spec: ~
+---
+# Reported: a StatefulSet with an empty `spec` value, in flow style.
+{apiVersion: apps/v1, kind: StatefulSet, metadata: {name: empty-spec}, spec: }
+---
+# Reported: a DaemonSet with `spec: null`.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: null-spec
+spec: null
+---
+# Reported: a ReplicaSet and a ReplicationController without `spec`.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: no-spec
+---
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: no-spec
+---
+# Reported: a Job and a CronJob without `spec`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: no-spec
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: no-spec
+---
+# Reported: an autoscaling/v2 and an autoscaling/v1 HorizontalPodAutoscaler without
+# `spec`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-spec
+---
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-spec-v1
+---
+# Reported: a Service, a PersistentVolumeClaim and a PersistentVolume without `spec`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: no-spec
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: no-spec
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: no-spec
+---
+# Reported: an Ingress, an IngressClass and a VolumeAttachment without `spec`.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: no-spec
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: no-spec
+---
+apiVersion: storage.k8s.io/v1
+kind: VolumeAttachment
+metadata:
+  name: no-spec
+---
+# Reported: a CustomResourceDefinition without `spec`, whose name is otherwise valid.
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.example.com
+---
 # Not reported: a valid Deployment, StatefulSet and Pod.
 apiVersion: apps/v1
 kind: Deployment
@@ -431,3 +526,50 @@ spec:
   template:
     metadata:
       labels: {app: report}
+---
+# Not reported: kinds the server accepts without `spec`: a ConfigMap, a
+# PodDisruptionBudget, a NetworkPolicy and a ResourceQuota.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: no-spec
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: no-spec
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: no-spec
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: no-spec
+---
+# Not reported: a Pod without `spec` whose mapping has a key that holds a template
+# placeholder, which may become `spec`.
+# e2e-skip: the server reads the placeholder as an unknown field
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated-spec
+"{{ .Values.specKey }}": {containers: [{name: web, image: "nginx:1.27"}]}
+---
+# Not reported: a custom resource called Pod, without `spec`.
+# e2e-skip: the API server does not know the kind
+apiVersion: example.com/v1
+kind: Pod
+metadata:
+  name: custom
+---
+# Not reported: an empty `spec` mapping, whose required fields the rule checks one by
+# one.
+# e2e-skip: the server rejects the missing ports, which the rule does not report yet
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-spec
+spec: {}

@@ -1,6 +1,7 @@
 //! KL1103 `missing-required-field`.
 
 use kubelint_diagnostics::Severity;
+use kubelint_k8s::BuiltinKind;
 use kubelint_schema::ProblemKind;
 use kubelint_source::TextRange;
 use kubelint_yaml::{Entry, Node};
@@ -12,7 +13,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// Reports a field that the API server rejects an object without, such as the
 /// `selector` of a Deployment or the `name` of a container. Only the fields in
 /// `REJECTED_WHEN_MISSING` are reported: the OpenAPI `required` lists also name fields
-/// the server fills in or accepts as missing. A mapping with a key that holds a template
+/// the server fills in or accepts as missing. The `spec` of the kinds in
+/// `SPEC_REQUIRED` is reported too, which no OpenAPI schema requires. A mapping with a key that holds a template
 /// placeholder is skipped, as the key may become the missing field.
 pub struct MissingRequiredField;
 
@@ -116,6 +118,59 @@ const REJECTED_WHEN_MISSING: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
+/// The kinds the server rejects without `spec`, or with a null one, each with the help
+/// for adding it. Each kind has an end to end case in the rule's fixture.
+const SPEC_REQUIRED: &[(BuiltinKind, &str)] = &[
+    (BuiltinKind::Pod, "add a `spec` with at least one container"),
+    (BuiltinKind::Deployment, WORKLOAD_SPEC),
+    (BuiltinKind::StatefulSet, WORKLOAD_SPEC),
+    (BuiltinKind::DaemonSet, WORKLOAD_SPEC),
+    (BuiltinKind::ReplicaSet, WORKLOAD_SPEC),
+    (BuiltinKind::ReplicationController, WORKLOAD_SPEC),
+    (
+        BuiltinKind::Job,
+        "add a `spec` with the pod `template` of the Job",
+    ),
+    (
+        BuiltinKind::CronJob,
+        "add a `spec` with a `schedule` and the `jobTemplate` of the Jobs to run",
+    ),
+    (
+        BuiltinKind::HorizontalPodAutoscaler,
+        "add a `spec` with the `scaleTargetRef` of the workload to scale and `maxReplicas`",
+    ),
+    (
+        BuiltinKind::Service,
+        "add a `spec` with the `ports` the Service exposes",
+    ),
+    (
+        BuiltinKind::PersistentVolumeClaim,
+        "add a `spec` with the `accessModes` and the storage `resources` the claim requests",
+    ),
+    (
+        BuiltinKind::PersistentVolume,
+        "add a `spec` with the `capacity`, the `accessModes` and the volume's source",
+    ),
+    (
+        BuiltinKind::Ingress,
+        "add a `spec` with `rules` or a `defaultBackend`",
+    ),
+    (
+        BuiltinKind::IngressClass,
+        "add a `spec` with the `controller` that implements the class",
+    ),
+    (
+        BuiltinKind::VolumeAttachment,
+        "add a `spec` with the `attacher`, the `nodeName` and the volume `source`",
+    ),
+    (
+        BuiltinKind::CustomResourceDefinition,
+        "add a `spec` with the `group`, `names`, `scope` and `versions` of the resource",
+    ),
+];
+
+const WORKLOAD_SPEC: &str =
+    "add a `spec` with a `selector` and a pod `template` whose labels it matches";
 const SELECTOR: &str = "add a `selector` with `matchLabels` that the pod template's labels match";
 const SCALE_TARGET: &str =
     "add a `scaleTargetRef` with the `apiVersion`, `kind` and `name` of the workload to scale";
@@ -132,6 +187,16 @@ impl Rule for MissingRequiredField {
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
+        let spec_help = (object.builtin_kind())
+            .and_then(|kind| SPEC_REQUIRED.iter().find(|&&(required, _)| required == kind));
+        let node = object.node();
+        if let Some(&(_, help)) = spec_help
+            && node.get("spec").is_none_or(Node::is_kubernetes_null)
+            && !(node.entries()).any(|entry| entry.key.as_str().is_some_and(has_placeholder))
+        {
+            let message = format!("{} has no `spec`", object_subject(object));
+            cx.report(cx.diagnostic(range(node, "spec"), message).with_help(help));
+        }
         for problem in cx.schema_problems() {
             let ProblemKind::MissingField {
                 object: mapping,

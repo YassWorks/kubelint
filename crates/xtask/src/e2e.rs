@@ -266,6 +266,12 @@ pub const CHECKS: &[Check] = &[
             "Containers[].name: Required value",
             "ports[].containerPort: Required value",
             "Invalid value: {*}: `selector` does not match template `labels`",
+            "spec.ports: Required value",
+            "spec.accessModes: Required value",
+            "spec: Invalid value: null: either `defaultBackend` or `rules` must be specified",
+            "spec.controller: Required value",
+            "spec.source: Required value",
+            "spec.group: Required value",
         ],
     },
     Check {
