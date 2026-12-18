@@ -5,6 +5,7 @@ mod actions;
 mod convert;
 mod workspace;
 
+use std::cell::OnceCell;
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
@@ -13,8 +14,9 @@ use kubelint_diagnostics::Diagnostic;
 use kubelint_source::SourceFile;
 use lsp_server::{Connection, ErrorCode, Message, Notification, Request, RequestId, Response};
 use lsp_types::{
-    ClientCapabilities, CodeActionParams, CodeActionRequest, DidChangeTextDocumentNotification,
-    DidChangeTextDocumentParams, DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
+    ClientCapabilities, CodeActionParams, CodeActionRequest, CodeActionResponse,
+    DidChangeTextDocumentNotification, DidChangeTextDocumentParams,
+    DidChangeWatchedFilesNotification, DidChangeWatchedFilesParams,
     DidChangeWatchedFilesRegistrationOptions, DidCloseTextDocumentNotification,
     DidCloseTextDocumentParams, DidOpenTextDocumentNotification, DidOpenTextDocumentParams,
     DidSaveTextDocumentNotification, DidSaveTextDocumentParams, ExitNotification,
@@ -141,6 +143,15 @@ struct Document {
     /// The findings of the last lint, each with its published form, which code actions
     /// offer to fix.
     found: Vec<(Diagnostic, lsp_types::Diagnostic)>,
+    /// The fix all action for `found`, once a request asked for it.
+    fix_all: OnceCell<Option<CodeActionResponse>>,
+}
+
+impl Document {
+    fn linted(&mut self, found: Vec<(Diagnostic, lsp_types::Diagnostic)>) {
+        self.found = found;
+        self.fix_all = OnceCell::new();
+    }
 }
 
 struct Server<'a> {
@@ -169,6 +180,7 @@ impl Server<'_> {
                 &params,
                 &document.file,
                 &document.found,
+                &document.fix_all,
                 linter,
                 self.encoding,
             ),
@@ -181,13 +193,14 @@ impl Server<'_> {
     fn reload(&mut self) -> Result<(), Handled> {
         self.workspace.reload();
         self.documents.iter_mut().try_for_each(|(uri, document)| {
-            document.found = lint(
+            let found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 uri,
                 document,
             )?;
+            document.linted(found);
             Ok(())
         })
     }
@@ -215,6 +228,7 @@ impl Server<'_> {
                 version: document.version,
                 is_yaml: document.language_id == LanguageKind::YAML,
                 found: Vec::new(),
+                fix_all: OnceCell::new(),
             };
             let opened = self.documents.entry(document.uri).insert_entry(opened);
             let found = lint(
@@ -224,7 +238,7 @@ impl Server<'_> {
                 opened.key(),
                 opened.get(),
             )?;
-            opened.into_mut().found = found;
+            opened.into_mut().linted(found);
             Ok(())
         } else if method == DidChangeTextDocumentNotification::METHOD.as_str() {
             let params: DidChangeTextDocumentParams = extract(notification)?;
@@ -249,13 +263,14 @@ impl Server<'_> {
             };
             document.file = source_file(&uri, text);
             document.version = identifier.version;
-            document.found = lint(
+            let found = lint(
                 &self.client,
                 &mut self.workspace,
                 self.encoding,
                 &uri,
                 document,
             )?;
+            document.linted(found);
             Ok(())
         } else if method == DidSaveTextDocumentNotification::METHOD.as_str() {
             let params: DidSaveTextDocumentParams = extract(notification)?;
@@ -264,13 +279,14 @@ impl Server<'_> {
                 return self.reload();
             }
             if let Some(document) = self.documents.get_mut(&uri) {
-                document.found = lint(
+                let found = lint(
                     &self.client,
                     &mut self.workspace,
                     self.encoding,
                     &uri,
                     document,
                 )?;
+                document.linted(found);
             }
             Ok(())
         } else if method == DidChangeWatchedFilesNotification::METHOD.as_str() {

@@ -661,8 +661,9 @@ YAML), for a line that holds only a comment (`next-line` skips it), or for a val
 anchor or tag is on the line above (the value's range would then start at the comment).
 All are `quickfix` actions, and a safe fix is the preferred one. An unsafe fix says so
 in its title (`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor
-applies it on a click. A request whose `only` leaves out `quickfix` gets none. The
-server offers code actions only to a client that declares `codeActionLiteralSupport`,
+applies it on a click. A request whose `only` names kinds gets the actions of those
+kinds and of the kinds below them (`source` holds `source.fixAll.kubelint`), as the
+protocol defines kinds, and a request without `only` gets every kind. The server offers code actions only to a client that declares `codeActionLiteralSupport`,
 since it answers with code action literals.
 
 **Why:** the requested range is compared with each finding's range in the protocol's
@@ -681,6 +682,32 @@ suppression detail); rebuilding the fixes from the `context.diagnostics` the cli
 sends back (the fix would have to travel in each diagnostic's `data`, while the stored
 findings already hold it); offering unsafe fixes only behind a setting (the title
 already warns, and `--fix --unsafe-fixes` is one flag away in the CLI).
+
+**Fix all.** After the quick fixes, a `source.fixAll.kubelint` action applies every safe
+fix of the document, whatever the requested range: `Linter::fix` with `Safe`, as
+`kubelint check --fix` runs it, so both give the same text. It is one edit that replaces
+the text between the first and the last byte that differ. It is offered only when a
+stored finding has a safe fix and `Linter::fix` returns a changed text, so a document
+whose fixes fail (a `FixError`) gets none. The action is built on the first request that
+asks for it after a lint and kept with the findings until the next lint.
+
+**Why:** `source.fixAll` is the kind editors run on save (VS Code's
+`editor.codeActionsOnSave`), and naming the server under it, as ESLint
+(`source.fixAll.eslint`) and Ruff (`source.fixAll.ruff`) do, lets a user turn on kubelint
+alone. Calling `Linter::fix` keeps one fix loop for the CLI and the editor. One edit
+around the changed bytes leaves the rest of the document untouched. A request without
+`only` gets the action too, since that asks for every kind. On a 960 object file of
+20,460 lines with one safe fix, the first request took 57 ms and the next ones 0.1 ms
+with the kept action, against 47 to 86 ms each without it.
+
+**Rejected:** replacing the whole document (an edit of every line for a change of a
+few); one edit per applied fix (a later pass edits the text of an earlier one, so the
+edits would need to be rebased onto the original text); computing the edit in
+`codeAction/resolve` (a second request to handle, while keeping the action already makes
+every request after the first cheap); including unsafe fixes (a save must not change
+what a container may do); declaring `codeActionKinds` in the capabilities (the boolean already lets VS Code and
+Neovim ask for every kind, and it would change the `initialize` answer for no client
+that needs it).
 
 **Robustness.** Notification params that do not parse are logged to stderr and dropped,
 since a notification gets no reply, and a change that is not the whole document is

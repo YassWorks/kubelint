@@ -11,9 +11,8 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M6: The whole `baseline` standard, and fewer blind spots.** A rule for every check
-of the `baseline` Pod Security Standard, then the correctness and editor gaps found
-along the way.
+**M7: Beyond the schemas.** The checks the API server's validation code makes beyond
+the OpenAPI schemas, so kubelint passes no object the server refuses.
 
 ## Done
 
@@ -52,55 +51,11 @@ along the way.
   `kubelint server` with diagnostics, each fix as a quick fix and a suppression comment
   action, the VS Code extension tested in CI and attached to each release, and the user
   docs on autofix and editors.
-
-## M6: The whole `baseline` standard, and fewer blind spots (target: 2027-02-15)
-
-Every check of the `baseline` Pod Security Standard gets a rule, so the default security
-rules agree with a cluster that enforces `baseline`. Then the correctness gaps that the
-API server rejects but kubelint passes, and the editor gaps found in M5. Each new
-`baseline` rule gets a `PodSecurity(Level::Baseline)` end to end check
-(`crates/xtask/src/e2e.rs`) whose needle is the Pod Security check's name, as KL2001 and
-KL2004 to KL2007 have.
-
-**Why:** the vision's three problem areas are broken manifests, security risks and
-reliability. M4 covers what the server rejects, while the default security rules still
-check only part of `baseline`, the standard Kubernetes defines as the minimum that
-prevents known privilege escalations, so a manifest kubelint passes can still be refused
-by Pod Security admission. Each `baseline` check is small, has a server that can judge
-it end to end, and fires rarely, which fits the low-noise pillar.
-
-**Rejected:** a milestone of YAML layer gaps first (each is rare, and most are kubectl's
-own parsing behavior); more reliability rules first (opinionated, so they ship off and
-help fewer users); publishing the extension to the marketplace (needs an account, see
-Backlog).
-
-- [x] Catalog: add `planned` rows in `docs/rules/README.md` for the eight `baseline`
-  checks that no rule covers, one rule per Pod Security check (KL2010 to KL2017), with
-  each check's fields and allowed values read from the Pod Security admission source of
-  1.37 and the versions where they differ
-- [x] KL2010 `host-port`
-- [x] KL2011 `unconfined-seccomp-profile`: `seccompProfile.type: Unconfined` on the pod
-  or a container
-- [x] KL2012 `unconfined-apparmor-profile`: an `appArmorProfile.type: Unconfined` field,
-  or a `container.apparmor.security.beta.kubernetes.io/*` annotation other than
-  `runtime/default`, `localhost/*` or empty
-- [x] KL2013 `unsafe-sysctl`, with the allowed list of the selected
-  `--kubernetes-version` (1.37 allows two more than 1.34 to 1.36)
-- [x] KL2014 `custom-selinux-options`
-- [x] KL2015 `windows-host-process`
-- [x] KL2016 `probe-or-lifecycle-host` (`hostProbesAndHostLifecycle`, a `baseline` check from 1.34)
-- [x] KL2017 `unmasked-proc-mount`: a `procMount` other than `Default` is rejected by
-  validation unless `hostUsers: false`, and by `baseline` on 1.34 even then (through
-  `--kubernetes-version`)
-- [x] KL1012 `empty-selector`: an empty selector (`selector: {}`) on an `apps/v1`
-  workload, which the API server rejects
-- [x] KL0004 `invalid-encoding`: a file that is not valid UTF-8 is read as kubectl reads
-  it, with a finding for each invalid sequence, and UTF-16 with a byte order mark is
-  read and fixed in UTF-16, instead of stopping the run with exit code 2
-- [x] The language server reloads `kubelint.toml` when it changes on disk, through
-  `workspace/didChangeWatchedFiles`
-- [ ] A "fix all" code action (`source.fixAll.kubelint`) that applies every safe fix of
-  a document, as `kubelint check --fix` does
+- **M6: The whole `baseline` standard, and fewer blind spots** (2026-12-18). KL2010 to
+  KL2017, one rule per `baseline` Pod Security check that no rule covered, each with a
+  Pod Security end to end check; KL1012 for empty selectors; KL0004 for files that are
+  not valid UTF-8; the language server reloading `kubelint.toml` when it changes on
+  disk; and the `source.fixAll.kubelint` action.
 
 ## M7: Beyond the schemas (target: 2027-03-31)
 
@@ -204,8 +159,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   removed after start (`workspace/didChangeWorkspaceFolders`), so such documents use
   the settings found from their own directory. Its comment quick fix adds a second
   comment line when a `kubelint-disable-next-line` comment already sits above the line,
-  instead of adding the rule to it, and there is no "fix all" (`source.fixAll`) action
-  (scheduled in M6).
+  instead of adding the rule to it.
   Where a comment would not work (a line inside a scalar of several lines, a value whose
   anchor or tag is on the line above) no comment is offered, and nothing else silences
   that one line.

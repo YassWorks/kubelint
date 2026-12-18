@@ -109,7 +109,8 @@ path does not.
 
 `kubelint server` offers each fix as a quick fix, next to a comment that silences the
 rule on that line. An unsafe fix says so in its title. See
-[editors](editors.md#quick-fixes).
+[editors](editors.md#quick-fixes). Its `source.fixAll.kubelint` action applies every
+safe fix of the file, as `--fix` does ([fix all](editors.md#fix-all)).
 
 ## Standard input
 

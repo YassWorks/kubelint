@@ -1,4 +1,5 @@
-//! Code actions: each finding's fix and a suppression comment, as quick fixes.
+//! Code actions: each finding's fix and a suppression comment, as quick fixes, and the
+//! action that applies every safe fix.
 
 use serde_json::{Value, json};
 
@@ -7,6 +8,8 @@ use crate::client::Client;
 const ACTIONS: &str = include_str!("../fixtures/actions.yaml");
 const COMMENTS: &str = include_str!("../fixtures/comments.yaml");
 const SELECT: &str = include_str!("../fixtures/actions.toml");
+
+const FIX_ALL: &str = "Fix every finding with a safe fix (kubelint)";
 
 /// Every line of the fixtures.
 fn everything() -> Value {
@@ -90,11 +93,12 @@ fn offers_only_the_actions_of_findings_in_the_range() {
         [
             "Fix non-string-env-value (KL1009)",
             "Disable non-string-env-value (KL1009) for this line",
+            FIX_ALL,
         ]
     );
     let no_findings =
         json!({"start": {"line": 1, "character": 0}, "end": {"line": 1, "character": 3}});
-    assert!(titles(&actions(&mut client, &no_findings, None)).is_empty());
+    assert_eq!(titles(&actions(&mut client, &no_findings, None)), [FIX_ALL]);
     client.finish();
 }
 
@@ -146,6 +150,68 @@ fn the_fix_and_the_comment_remove_their_findings() {
     client.finish();
 }
 
+/// `text` after the fix all action, and the codes the server then publishes. The new
+/// text gets no fix all action.
+fn fix_all(name: &str, text: &str) -> (String, Vec<String>) {
+    let mut client = opened(name, text);
+    let response = actions(&mut client, &everything(), Some(&["source.fixAll"]));
+    let [action] = response["result"].as_array().expect("actions").as_slice() else {
+        panic!("one action: {response}");
+    };
+    assert_eq!(action["title"], FIX_ALL);
+    assert_eq!(action["kind"], "source.fixAll.kubelint");
+    let uri = client.uri("pod.yaml").to_string();
+    let edits = action["edit"]["changes"][&uri].as_array().expect("edits");
+    assert_eq!(edits.len(), 1);
+    let fixed = apply(text, edits);
+    client.notify(
+        "textDocument/didChange",
+        json!({
+            "textDocument": {"uri": uri, "version": 2},
+            "contentChanges": [{"text": fixed}],
+        }),
+    );
+    let published = client.receive();
+    let codes = (published["params"]["diagnostics"]
+        .as_array()
+        .expect("a list"))
+    .iter()
+    .map(|diagnostic| diagnostic["code"].as_str().expect("a code").to_owned())
+    .collect();
+    let again = actions(&mut client, &everything(), Some(&["source.fixAll"]));
+    assert!(titles(&again).is_empty(), "{again}");
+    client.finish();
+    (fixed, codes)
+}
+
+#[test]
+fn the_fix_all_action_applies_every_safe_fix() {
+    let (fixed, codes) = fix_all("fix-all", ACTIONS);
+    assert_eq!(codes, ["KL2002", "KL3003"]);
+    insta::assert_snapshot!(fixed);
+    let (crlf, _) = fix_all("fix-all-crlf", &ACTIONS.replace('\n', "\r\n"));
+    assert_eq!(crlf, fixed.replace('\n', "\r\n"));
+}
+
+#[test]
+fn offers_the_fix_all_action_to_the_kinds_that_hold_it() {
+    let mut client = opened("fix-all-kinds", ACTIONS);
+    let cases: [(&[&str], bool); 7] = [
+        (&["source"], true),
+        (&["source.fixAll"], true),
+        (&["source.fixAll.kubelint"], true),
+        (&["refactor", "source"], true),
+        (&["source.fix"], false),
+        (&["source.organizeImports"], false),
+        (&["source.fixAll.kubelint.more"], false),
+    ];
+    for (only, offered) in cases {
+        let response = actions(&mut client, &everything(), Some(only));
+        assert_eq!(titles(&response).contains(&FIX_ALL), offered, "{only:?}");
+    }
+    client.finish();
+}
+
 #[test]
 fn writes_the_comment_with_the_file_line_ending() {
     let mut client = opened("crlf", &ACTIONS.replace('\n', "\r\n"));
@@ -187,6 +253,7 @@ fn offers_one_comment_per_rule_and_line() {
             "Fix non-string-env-value (KL1009)",
             "Disable non-string-env-value (KL1009) for this line",
             "Fix non-string-env-value (KL1009)",
+            FIX_ALL,
         ]
     );
     client.finish();
@@ -197,7 +264,7 @@ fn offers_no_comment_where_it_would_not_silence_the_finding() {
     let mut client = opened("comments", COMMENTS);
     assert_eq!(
         titles(&actions(&mut client, &everything(), None)),
-        ["Fix non-string-env-value (KL1009)"]
+        ["Fix non-string-env-value (KL1009)", FIX_ALL]
     );
     client.finish();
 }
