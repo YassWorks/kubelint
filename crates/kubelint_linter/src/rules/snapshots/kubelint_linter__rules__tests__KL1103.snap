@@ -219,4 +219,123 @@ error[KL1103]: HorizontalPodAutoscaler `v1-no-max` has no `spec.maxReplicas`
     |   ^^^^^^^^^^^^^^
   = help: add a `maxReplicas` of at least `minReplicas`, which defaults to 1
 
-31 finding(s) in 39 object(s)
+error[KL1103]: Pod `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:257:1
+    |
+257 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with at least one container
+
+error[KL1103]: Deployment `null-spec` has no `spec`
+   --> correctness/KL1103.yaml:267:1
+    |
+267 | spec: ~
+    | ^^^^
+  = help: add a `spec` with a `selector` and a pod `template` whose labels it matches
+
+error[KL1103]: StatefulSet `empty-spec` has no `spec`
+   --> correctness/KL1103.yaml:270:72
+    |
+270 | {apiVersion: apps/v1, kind: StatefulSet, metadata: {name: empty-spec}, spec: }
+    |                                                                        ^^^^
+  = help: add a `spec` with a `selector` and a pod `template` whose labels it matches
+
+error[KL1103]: DaemonSet `null-spec` has no `spec`
+   --> correctness/KL1103.yaml:277:1
+    |
+277 | spec: null
+    | ^^^^
+  = help: add a `spec` with a `selector` and a pod `template` whose labels it matches
+
+error[KL1103]: ReplicaSet `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:280:1
+    |
+280 | apiVersion: apps/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with a `selector` and a pod `template` whose labels it matches
+
+error[KL1103]: ReplicationController `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:285:1
+    |
+285 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with a `selector` and a pod `template` whose labels it matches
+
+error[KL1103]: Job `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:291:1
+    |
+291 | apiVersion: batch/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the pod `template` of the Job
+
+error[KL1103]: CronJob `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:296:1
+    |
+296 | apiVersion: batch/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with a `schedule` and the `jobTemplate` of the Jobs to run
+
+error[KL1103]: HorizontalPodAutoscaler `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:303:1
+    |
+303 | apiVersion: autoscaling/v2
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `scaleTargetRef` of the workload to scale and `maxReplicas`
+
+error[KL1103]: HorizontalPodAutoscaler `no-spec-v1` has no `spec`
+   --> correctness/KL1103.yaml:308:1
+    |
+308 | apiVersion: autoscaling/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `scaleTargetRef` of the workload to scale and `maxReplicas`
+
+error[KL1103]: Service `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:314:1
+    |
+314 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `ports` the Service exposes
+
+error[KL1103]: PersistentVolumeClaim `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:319:1
+    |
+319 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `accessModes` and the storage `resources` the claim requests
+
+error[KL1103]: PersistentVolume `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:324:1
+    |
+324 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `capacity`, the `accessModes` and the volume's source
+
+error[KL1103]: Ingress `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:330:1
+    |
+330 | apiVersion: networking.k8s.io/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with `rules` or a `defaultBackend`
+
+error[KL1103]: IngressClass `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:335:1
+    |
+335 | apiVersion: networking.k8s.io/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `controller` that implements the class
+
+error[KL1103]: VolumeAttachment `no-spec` has no `spec`
+   --> correctness/KL1103.yaml:340:1
+    |
+340 | apiVersion: storage.k8s.io/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `attacher`, the `nodeName` and the volume `source`
+
+error[KL1103]: CustomResourceDefinition `widgets.example.com` has no `spec`
+   --> correctness/KL1103.yaml:346:1
+    |
+346 | apiVersion: apiextensions.k8s.io/v1
+    | ^^^^^^^^^^
+  = help: add a `spec` with the `group`, `names`, `scope` and `versions` of the resource
+
+48 finding(s) in 63 object(s)

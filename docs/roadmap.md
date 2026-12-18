@@ -74,8 +74,11 @@ leave its settings out, so its rules would ship off like KL2002 and KL2003 and h
 fewer users); more reliability rules (opinionated, so they ship off too); the YAML layer
 gaps first (each is rare, and most are kubectl's own parsing behavior).
 
-- [ ] KL1103 reports a missing or null `spec` on a Pod, workload, Job, CronJob or
-  HorizontalPodAutoscaler, which the server requires although the schema does not
+- [x] KL1103 reports a missing or null `spec` on a Pod, workload, Job, CronJob or
+  HorizontalPodAutoscaler, which the server requires although the schema does not, and
+  on every other kind of `BuiltinKind` the server rejects without one (Service,
+  PersistentVolumeClaim, PersistentVolume, Ingress, IngressClass, VolumeAttachment,
+  CustomResourceDefinition)
 - [ ] KL1103 reports the nested fields the server requires beyond the schema: a
   ReplicaSet `template`, a Job `template.spec` or CronJob `jobTemplate.spec`, `ports` on
   a Service that is not headless, and `scaleTargetRef.apiVersion`
@@ -250,12 +253,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
   `int32`), which the server rejects, because the stripped schema drops `format`.
 - KL1103 follows the OpenAPI `required` lists, so it misses what the server requires
-  beyond them (all rejected by a v1.37.3 server): a Pod, workload, Job, CronJob or
-  HorizontalPodAutoscaler without `spec` or with `spec: ~`, a ReplicaSet without a
+  beyond them (all rejected by a v1.37.3 server): a ReplicaSet without a
   `template`, a Job `template` or CronJob `jobTemplate` without `spec`, a Service that is
   not headless without `ports`, and a `scaleTargetRef` without `apiVersion`. It also
   passes values that are present but empty, which the server answers with `Required
-  value`: a container `name: ""`, `containers: []` and `schedule: ""`.
+  value`: a container `name: ""`, `containers: []` and `schedule: ""`. It reports a
+  missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also rejects
+  a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
+  ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
+  PriorityLevelConfiguration without one.
 - KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server
   accepts only `Always` in a workload template and only `OnFailure` or `Never` in a Job
   template. It does not check other fields with a fixed set of values yet, such as the

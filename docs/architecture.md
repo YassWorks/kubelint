@@ -1197,6 +1197,23 @@ written out for every workload and the CronJob, where one definition row covers 
 all); pointing at the whole mapping (a finding on a `spec` mapping would highlight the
 rest of the object).
 
+No schema requires `spec`, and the validator never visits an object that is absent or
+null, so a missing or null `spec` gives no `MissingField` problem at all. KL1103 checks
+it itself for the built-in kinds on a second list (`SPEC_REQUIRED`): the kinds that a
+1.34 and a 1.37 server reject without `spec`, each with a fixture case. A ConfigMap,
+PodDisruptionBudget, NetworkPolicy or ResourceQuota without `spec` is accepted, and has
+a "Not reported" case. The finding points at the `spec` key when it is null, else at
+the first key of the object, like the others.
+
+**Why:** the server answers a missing `spec` with the fields inside it
+(`spec.containers: Required value` for a Pod), which reach the user one `kubectl apply`
+at a time. One finding on `spec` says what is wrong in one place.
+
+**Rejected:** reporting each field the `spec` would need (several findings for one
+mistake, and a row per kind for fields the `spec` rows already cover); giving the
+validator a `required` for `spec` (the schema importer would then add a field Kubernetes
+does not mark, for every version).
+
 ### Self update
 
 `kubelint self update` runs the latest release's installer again, the way a user
