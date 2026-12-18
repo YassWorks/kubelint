@@ -30,6 +30,28 @@ exit: 1
       "related": []
     },
     {
+      "code": "KL1103",
+      "name": "missing-required-field",
+      "severity": "error",
+      "message": "Service `café` has no `spec`",
+      "help": "add a `spec` with the `ports` the Service exposes",
+      "location": {
+        "path": "deploy/broken.yml",
+        "start": {
+          "line": 1,
+          "column": 1,
+          "offset": 0
+        },
+        "end": {
+          "line": 1,
+          "column": 5,
+          "offset": 4
+        },
+        "message": null
+      },
+      "related": []
+    },
+    {
       "code": "KL1008",
       "name": "invalid-object-name",
       "severity": "error",
@@ -76,7 +98,7 @@ exit: 1
   ],
   "summary": {
     "by_severity": {
-      "error": 3,
+      "error": 4,
       "warning": 0,
       "info": 0
     },

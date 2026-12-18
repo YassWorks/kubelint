@@ -100,7 +100,8 @@ more than that, and some of it is out of reach for a static tool.
   pod template (KL1005).
 - **Required fields beyond a checked list.** KL1103 reports only the fields the server
   is known to reject when missing, because the schema's list of required fields is not
-  what the server enforces.
+  what the server enforces. It also reports a missing or null `spec` on the built-in
+  kinds that need one, which no schema marks as required.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
   `imagePullPolicy`, a pod `restartPolicy`, port `protocol` and the Service `type`.
   Other fields with a fixed set of values are not checked yet.

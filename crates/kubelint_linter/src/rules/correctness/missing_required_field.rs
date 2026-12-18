@@ -187,8 +187,11 @@ impl Rule for MissingRequiredField {
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
-        let spec_help = (object.builtin_kind())
-            .and_then(|kind| SPEC_REQUIRED.iter().find(|&&(required, _)| required == kind));
+        let spec_help = (object.builtin_kind()).and_then(|kind| {
+            SPEC_REQUIRED
+                .iter()
+                .find(|&&(required, _)| required == kind)
+        });
         let node = object.node();
         if let Some(&(_, help)) = spec_help
             && node.get("spec").is_none_or(Node::is_kubernetes_null)

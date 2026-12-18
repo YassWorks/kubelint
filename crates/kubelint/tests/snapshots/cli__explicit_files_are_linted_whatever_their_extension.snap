@@ -13,6 +13,15 @@ error[KL1001]: `Service` object has no `apiVersion`
   = help: add `apiVersion: v1`
   = note: rule `missing-api-version`
 
+error[KL1103]: Service `café` has no `spec`
+ --> deploy/broken.yml:1:1
+  |
+1 | kind: Service
+  | ^^^^
+  |
+  = help: add a `spec` with the `ports` the Service exposes
+  = note: rule `missing-required-field`
+
 error[KL1008]: `café` is not a valid `Service` name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
  --> deploy/broken.yml:3:9
   |
@@ -31,5 +40,5 @@ error[KL0001]: invalid YAML: while parsing a block mapping, did not find expecte
   = help: fix the YAML syntax; kubelint skips this document until it parses
   = note: rule `invalid-yaml`
 
-Found 3 errors. Checked 3 files and 2 objects in [TIME].
+Found 4 errors. Checked 3 files and 2 objects in [TIME].
 --- stderr
