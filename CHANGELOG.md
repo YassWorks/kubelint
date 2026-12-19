@@ -4,6 +4,13 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.35.0] - 2026-12-19
+
+### Features
+
+- report a missing or null spec in KL1103 (#225)
+- add a source.fixAll.kubelint code action (#223)
+
 ## [0.34.0] - 2026-12-18
 
 ### Features
