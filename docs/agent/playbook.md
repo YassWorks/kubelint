@@ -649,6 +649,16 @@ Traps earlier runs fell into. Add new ones as you find them.
   showed in 200 runs on Linux. Make each folder unique (the language server client adds
   the process id and a counter), and reproduce such a race with a test that makes it
   happen every time instead of rerunning.
+- Save the output of `e2e-apiserver.sh` once per version in the scratchpad
+  (`exports="$(bash .github/scripts/e2e-apiserver.sh 1.37)"`, then write `$exports` to
+  `env137`) and run `eval "$(cat <file>)"` in each later call, instead of running the
+  script again. A run of the script for another version replaces the server, so check
+  `kubectl version` after the `eval`.
+- A finding that points at a value instead of a key lands on another object's lines
+  when an alias or a `<<` merge key brought the value in, where a suppression comment
+  next to the field does not silence it. Point at the value only when the mapping's
+  range contains it, else at the key (`range` in `missing_required_field.rs`), and add
+  an alias and a merge key case. Self-review found this for empty values in KL1103.
 
 ## Keeping this playbook healthy
 
