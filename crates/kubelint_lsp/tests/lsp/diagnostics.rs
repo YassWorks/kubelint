@@ -1,6 +1,6 @@
 //! Publishing diagnostics.
 
-use crate::client::Client;
+use crate::client::{Client, published_codes};
 use serde_json::{Value, json};
 
 const POD: &str = include_str!("../fixtures/pod.yaml");
@@ -115,6 +115,15 @@ fn keeps_crlf_positions_on_their_lines() {
     client.open("pod.yaml", "yaml", &POD.replace('\n', "\r\n"));
     client.receive();
     insta::assert_snapshot!(client.finish());
+}
+
+#[test]
+fn clients_with_one_name_keep_their_own_folders() {
+    let first = Client::start("same", &[("kubelint.toml", CONFIG)], &[]);
+    let mut second = Client::start("same", &[("kubelint.toml", CONFIG)], &[]);
+    drop(first);
+    second.open("pod.yaml", "yaml", POD);
+    assert_eq!(published_codes(&second.receive()), ["KL3003"]);
 }
 
 #[test]
