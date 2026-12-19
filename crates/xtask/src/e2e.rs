@@ -272,6 +272,8 @@ pub const CHECKS: &[Check] = &[
             "spec.controller: Required value",
             "spec.source: Required value",
             "spec.group: Required value",
+            "spec.template: Required value",
+            "spec.scaleTargetRef.apiVersion: Invalid value: \"\": apiVersion must specify API group",
         ],
     },
     Check {

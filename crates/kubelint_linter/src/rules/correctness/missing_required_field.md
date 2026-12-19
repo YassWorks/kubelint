@@ -14,11 +14,17 @@ validation rejects when they are missing or null:
 - the `spec` of a Pod, Deployment, StatefulSet, DaemonSet, ReplicaSet,
   ReplicationController, Job, CronJob, HorizontalPodAutoscaler, Service,
   PersistentVolumeClaim, PersistentVolume, Ingress, IngressClass, VolumeAttachment or
-  CustomResourceDefinition, which no schema marks as required.
+  CustomResourceDefinition, which no schema marks as required;
+- the other fields the server requires and no schema marks as required: the pod
+  `template` of a ReplicaSet, ReplicationController or PodTemplate, the pod `spec` of
+  every pod template, the `spec` of a CronJob's `jobTemplate`, the `apiVersion` of a
+  HorizontalPodAutoscaler's `scaleTargetRef`, and the `ports` of a Service that is not
+  headless (`clusterIP: None`) or of type `ExternalName`.
 
 A null list item counts as an empty mapping, as the API server reads it, so
-`containers: [~]` has a container without a name. A null `spec` (`spec: ~`, `spec:`)
-counts as a missing one.
+`containers: [~]` has a container without a name. A null field (`spec: ~`, `spec:`)
+counts as a missing one. A nested field is checked only when the mappings that hold it
+are written, so a missing pod `template` is reported once, not again for its `spec`.
 
 The schema also marks fields as required that the server accepts when they are missing,
 such as the `served` flag of a CustomResourceDefinition version, which then reads as

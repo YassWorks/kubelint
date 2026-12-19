@@ -100,9 +100,12 @@ more than that, and some of it is out of reach for a static tool.
   pod template (KL1005).
 - **Required fields beyond a checked list.** KL1103 reports only the fields the server
   is known to reject when missing, because the schema's list of required fields is not
-  what the server enforces. It also reports a missing or null `spec` on the workload,
-  Service, storage, Ingress and CustomResourceDefinition kinds that the
-  [rule page](../rules/KL1103.md) lists, which no schema marks as required.
+  what the server enforces. It also reports fields that no schema marks as required
+  but the server does: a missing or null `spec` on the workload, Service, storage,
+  Ingress and CustomResourceDefinition kinds, the pod `template` of a ReplicaSet and the
+  pod `spec` of every pod template, the CronJob `jobTemplate.spec`, the
+  `scaleTargetRef.apiVersion` of a HorizontalPodAutoscaler and the `ports` of a Service
+  that is not headless. The [rule page](../rules/KL1103.md) lists them all.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
   `imagePullPolicy`, a pod `restartPolicy`, port `protocol` and the Service `type`.
   Other fields with a fixed set of values are not checked yet.
