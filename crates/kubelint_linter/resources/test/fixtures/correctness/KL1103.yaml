@@ -445,9 +445,8 @@ spec:
       schema:
         openAPIV3Schema: {type: object}
 ---
-# Not reported: a ReplicaSet without a pod template, which the OpenAPI schema does not
+# Reported: a ReplicaSet without a pod template, which the OpenAPI schema does not
 # require.
-# e2e-skip: the server rejects the missing template, which the rule does not report yet
 apiVersion: apps/v1
 kind: ReplicaSet
 metadata:
@@ -491,14 +490,28 @@ spec:
       image: nginx:1.27
       ports: [{containerPort: 0}]
 ---
-# Not reported: an empty selector and an empty pod template.
-# e2e-skip: the server rejects both, which the rule does not report yet
+# Not reported: an empty selector, which KL1012 reports.
+# e2e-skip: the server rejects the empty selector, which the rule does not report
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: empty-mappings
+  name: empty-selector
 spec:
   selector: {}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers: [{name: web, image: "nginx:1.27"}]
+---
+# Reported: an empty pod template, which has no pod `spec`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-template
+spec:
+  selector:
+    matchLabels: {app: web}
   template: {}
 ---
 # Not reported: an empty containers list and an empty schedule.
@@ -516,8 +529,7 @@ spec:
           restartPolicy: Never
           containers: []
 ---
-# Not reported: a Job pod template without `spec`.
-# e2e-skip: the server rejects the missing containers, which the rule does not report yet
+# Reported: a Job pod template without `spec`.
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -565,11 +577,226 @@ kind: Pod
 metadata:
   name: custom
 ---
-# Not reported: an empty `spec` mapping, whose required fields the rule checks one by
-# one.
-# e2e-skip: the server rejects the missing ports, which the rule does not report yet
+# Reported: a Service with an empty `spec` mapping, which has no `ports`.
 apiVersion: v1
 kind: Service
 metadata:
   name: empty-spec
 spec: {}
+---
+# Reported: a ReplicationController without a pod template.
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: no-template
+spec:
+  selector: {app: web}
+---
+# Reported: a PodTemplate without `template`, and one whose template has no `spec`.
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: no-template
+---
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: no-pod-spec
+template:
+  metadata:
+    labels: {app: web}
+---
+# Reported: a pod template without `spec` in a Deployment, a StatefulSet, a DaemonSet, a
+# ReplicaSet and a ReplicationController.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: no-pod-spec
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: no-pod-spec}
+spec: {serviceName: db, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}}}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: no-pod-spec
+spec:
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+    spec: ~
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: no-pod-spec
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+---
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: no-pod-spec
+spec:
+  selector: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+---
+# Reported: a CronJob whose `jobTemplate` has no `spec`.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: no-job-spec
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    metadata:
+      labels: {app: report}
+---
+# Reported: a CronJob whose Job pod template has no `spec`.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: no-pod-spec
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels: {app: report}
+---
+# Reported: an autoscaling/v2 and an autoscaling/v1 HorizontalPodAutoscaler whose
+# `scaleTargetRef` has no `apiVersion`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-target-api-version
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {kind: Deployment, name: web}
+---
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: no-target-api-version-v1
+spec:
+  maxReplicas: 5
+  scaleTargetRef:
+    apiVersion:
+    kind: Deployment
+    name: web
+---
+# Reported: a ClusterIP Service without `ports`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: no-ports
+spec:
+  selector: {app: web}
+---
+# Reported: a LoadBalancer Service with null `ports`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: null-ports
+spec:
+  type: LoadBalancer
+  selector: {app: web}
+  ports: ~
+---
+# Not reported: a headless Service and an ExternalName Service without `ports`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless
+spec:
+  clusterIP: None
+  selector: {app: web}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: external
+spec:
+  type: ExternalName
+  externalName: db.example.com
+---
+# Not reported: a Service without `ports` whose type holds a template placeholder,
+# which may become `ExternalName`.
+# e2e-skip: the server reads the placeholder as an unknown type
+apiVersion: v1
+kind: Service
+metadata:
+  name: templated-type
+spec:
+  type: "${SERVICE_TYPE}"
+  selector: {app: web}
+---
+# Not reported: a pod template whose mapping has a key that holds a template
+# placeholder, which may become `spec`.
+# e2e-skip: the server reads the placeholder as an unknown field
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: templated-pod-spec
+spec:
+  template:
+    "{{ .Values.specKey }}": {restartPolicy: Never, containers: [{name: report, image: "busybox:1.36"}]}
+---
+# Not reported: a Service without `ports` whose `clusterIP` holds a template placeholder,
+# which may become `None`.
+# e2e-skip: the server reads the placeholder as an invalid IP address
+apiVersion: v1
+kind: Service
+metadata:
+  name: templated-cluster-ip
+spec:
+  clusterIP: "{{ .Values.clusterIP }}"
+  selector: {app: web}
+---
+# Not reported: a pod template and a headless Service whose fields a `<<` merge key
+# supplies.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: merged-pod-spec
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    <<: {metadata: {labels: {app: web}}, spec: {containers: [{name: web, image: "nginx:1.27"}]}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: merged-headless
+spec:
+  <<: {clusterIP: None}
+  selector: {app: web}
+---
+# Not reported: a pod template that is a template placeholder, not a mapping.
+# e2e-skip: the server cannot decode the placeholder as a pod template
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: templated-template
+spec:
+  selector:
+    matchLabels: {app: web}
+  template: "{{ .Values.template }}"

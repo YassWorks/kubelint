@@ -13,8 +13,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// Reports a field that the API server rejects an object without, such as the
 /// `selector` of a Deployment or the `name` of a container. Only the fields in
 /// `REJECTED_WHEN_MISSING` are reported: the OpenAPI `required` lists also name fields
-/// the server fills in or accepts as missing. The `spec` of the kinds in
-/// `SPEC_REQUIRED` is reported too, which no OpenAPI schema requires. A mapping with a
+/// the server fills in or accepts as missing. The fields in `REQUIRED_BEYOND_SCHEMA` and the
+/// `ports` of a Service are reported too, which no OpenAPI schema requires. A mapping with a
 /// key that holds a template placeholder is skipped, as the key may become the missing
 /// field.
 pub struct MissingRequiredField;
@@ -119,57 +119,133 @@ const REJECTED_WHEN_MISSING: &[(&str, &[(&str, &str)])] = &[
     ),
 ];
 
-/// The kinds the server rejects without `spec`, or with a null one, each with the help
-/// for adding it. Each kind has an end to end case in the rule's fixture.
-const SPEC_REQUIRED: &[(BuiltinKind, &str)] = &[
-    (BuiltinKind::Pod, "add a `spec` with at least one container"),
-    (BuiltinKind::Deployment, WORKLOAD_SPEC),
-    (BuiltinKind::StatefulSet, WORKLOAD_SPEC),
-    (BuiltinKind::DaemonSet, WORKLOAD_SPEC),
-    (BuiltinKind::ReplicaSet, WORKLOAD_SPEC),
-    (BuiltinKind::ReplicationController, WORKLOAD_SPEC),
+/// The fields the server rejects an object without, or with a null one, that no OpenAPI
+/// schema requires: each kind, the path of the field and the help for adding it. A field
+/// is checked only when every mapping on its path is written. Each entry has an end to
+/// end case in the rule's fixture.
+const REQUIRED_BEYOND_SCHEMA: &[(BuiltinKind, &[&str], &str)] = &[
+    (
+        BuiltinKind::Pod,
+        &["spec"],
+        "add a `spec` with at least one container",
+    ),
+    (BuiltinKind::Deployment, &["spec"], WORKLOAD_SPEC),
+    (BuiltinKind::StatefulSet, &["spec"], WORKLOAD_SPEC),
+    (BuiltinKind::DaemonSet, &["spec"], WORKLOAD_SPEC),
+    (BuiltinKind::ReplicaSet, &["spec"], WORKLOAD_SPEC),
+    (BuiltinKind::ReplicationController, &["spec"], WORKLOAD_SPEC),
     (
         BuiltinKind::Job,
+        &["spec"],
         "add a `spec` with the pod `template` of the Job",
     ),
     (
         BuiltinKind::CronJob,
+        &["spec"],
         "add a `spec` with a `schedule` and the `jobTemplate` of the Jobs to run",
     ),
     (
         BuiltinKind::HorizontalPodAutoscaler,
+        &["spec"],
         "add a `spec` with the `scaleTargetRef` of the workload to scale and `maxReplicas`",
     ),
     (
         BuiltinKind::Service,
+        &["spec"],
         "add a `spec` with the `ports` the Service exposes",
     ),
     (
         BuiltinKind::PersistentVolumeClaim,
+        &["spec"],
         "add a `spec` with the `accessModes` and the storage `resources` the claim requests",
     ),
     (
         BuiltinKind::PersistentVolume,
+        &["spec"],
         "add a `spec` with the `capacity`, the `accessModes` and the volume's source",
     ),
     (
         BuiltinKind::Ingress,
+        &["spec"],
         "add a `spec` with `rules` or a `defaultBackend`",
     ),
     (
         BuiltinKind::IngressClass,
+        &["spec"],
         "add a `spec` with the `controller` that implements the class",
     ),
     (
         BuiltinKind::VolumeAttachment,
+        &["spec"],
         "add a `spec` with the `attacher`, the `nodeName` and the volume `source`",
     ),
     (
         BuiltinKind::CustomResourceDefinition,
+        &["spec"],
         "add a `spec` with the `group`, `names`, `scope` and `versions` of the resource",
+    ),
+    (
+        BuiltinKind::PodTemplate,
+        &["template"],
+        "add a pod `template` with at least one container",
+    ),
+    (BuiltinKind::ReplicaSet, &["spec", "template"], TEMPLATE),
+    (
+        BuiltinKind::ReplicationController,
+        &["spec", "template"],
+        TEMPLATE,
+    ),
+    (BuiltinKind::PodTemplate, &["template", "spec"], POD_SPEC),
+    (
+        BuiltinKind::Deployment,
+        &["spec", "template", "spec"],
+        POD_SPEC,
+    ),
+    (
+        BuiltinKind::StatefulSet,
+        &["spec", "template", "spec"],
+        POD_SPEC,
+    ),
+    (
+        BuiltinKind::DaemonSet,
+        &["spec", "template", "spec"],
+        POD_SPEC,
+    ),
+    (
+        BuiltinKind::ReplicaSet,
+        &["spec", "template", "spec"],
+        POD_SPEC,
+    ),
+    (
+        BuiltinKind::ReplicationController,
+        &["spec", "template", "spec"],
+        POD_SPEC,
+    ),
+    (
+        BuiltinKind::Job,
+        &["spec", "template", "spec"],
+        JOB_POD_SPEC,
+    ),
+    (
+        BuiltinKind::CronJob,
+        &["spec", "jobTemplate", "spec"],
+        "add a `spec` with the pod `template` of the Jobs",
+    ),
+    (
+        BuiltinKind::CronJob,
+        &["spec", "jobTemplate", "spec", "template", "spec"],
+        JOB_POD_SPEC,
+    ),
+    (
+        BuiltinKind::HorizontalPodAutoscaler,
+        &["spec", "scaleTargetRef", "apiVersion"],
+        "add the `apiVersion` of the workload to scale, such as `apps/v1`",
     ),
 ];
 
+const POD_SPEC: &str = "add a pod `spec` with at least one container";
+const JOB_POD_SPEC: &str = "add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or \
+     `Never`";
 const WORKLOAD_SPEC: &str =
     "add a `spec` with a `selector` and a pod `template` whose labels it matches";
 const SELECTOR: &str = "add a `selector` with `matchLabels` that the pod template's labels match";
@@ -188,18 +264,16 @@ impl Rule for MissingRequiredField {
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
         let object = cx.object();
-        let spec_help = object.builtin_kind().and_then(|kind| {
-            SPEC_REQUIRED
+        if let Some(kind) = object.builtin_kind() {
+            for &(_, path, help) in REQUIRED_BEYOND_SCHEMA
                 .iter()
-                .find(|&&(required, _)| required == kind)
-        });
-        let node = object.node();
-        if let Some(&(_, help)) = spec_help
-            && node.get("spec").is_none_or(Node::is_kubernetes_null)
-            && !has_placeholder_key(node)
-        {
-            let message = format!("{} has no `spec`", object_subject(object));
-            cx.report(cx.diagnostic(range(node, "spec"), message).with_help(help));
+                .filter(|&&(required, ..)| required == kind)
+            {
+                report_missing(cx, path, help);
+            }
+            if kind == BuiltinKind::Service {
+                check_service_ports(cx);
+            }
         }
         for problem in cx.schema_problems() {
             let ProblemKind::MissingField {
@@ -222,6 +296,57 @@ impl Rule for MissingRequiredField {
                     .with_help(help),
             );
         }
+    }
+}
+
+/// Reports the field at `path` when its mapping lacks it or holds a null one. A parent
+/// that is not a mapping or has a placeholder key is skipped.
+fn report_missing(cx: &mut ObjectContext<'_>, path: &[&str], help: &str) {
+    let Some((field, parent)) = path.split_last() else {
+        return;
+    };
+    let Some(mapping) = cx.object().node().get_path(parent) else {
+        return;
+    };
+    if mapping.as_mapping().is_none()
+        || has_placeholder_key(mapping)
+        || !mapping.get(field).is_none_or(Node::is_kubernetes_null)
+    {
+        return;
+    }
+    let message = format!(
+        "{} has no `{}`",
+        object_subject(cx.object()),
+        path.join(".")
+    );
+    cx.report(
+        cx.diagnostic(range(mapping, field), message)
+            .with_help(help),
+    );
+}
+
+/// Reports a Service without `ports`, unless it is headless (`clusterIP: None`) or of
+/// type `ExternalName`, which the server accepts without ports. The server reads a
+/// headless Service from `clusterIPs`, which must start with `clusterIP`, so checking
+/// `clusterIP` is enough:
+/// <https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/apis/core/validation/validation.go#L9643>
+fn check_service_ports(cx: &mut ObjectContext<'_>) {
+    let spec = cx.object().node().get("spec");
+    let value = |field| spec?.get(field)?.as_str();
+    let (cluster_ip, kind) = (value("clusterIP"), value("type"));
+    let exempt = cluster_ip == Some("None")
+        || kind == Some("ExternalName")
+        || [cluster_ip, kind]
+            .into_iter()
+            .flatten()
+            .any(has_placeholder);
+    if !exempt {
+        report_missing(
+            cx,
+            &["spec", "ports"],
+            "add the `ports` the Service exposes, or set `clusterIP: None` for a headless \
+             Service",
+        );
     }
 }
 

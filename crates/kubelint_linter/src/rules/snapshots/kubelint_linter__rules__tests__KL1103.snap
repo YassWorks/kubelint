@@ -338,4 +338,130 @@ error[KL1103]: CustomResourceDefinition `widgets.example.com` has no `spec`
     | ^^^^^^^^^^
   = help: add a `spec` with the `group`, `names`, `scope` and `versions` of the resource
 
-48 finding(s) in 63 object(s)
+error[KL1103]: ReplicaSet `no-template` has no `spec.template`
+   --> correctness/KL1103.yaml:455:3
+    |
+455 |   selector:
+    |   ^^^^^^^^
+  = help: add a pod `template` with the labels of the selector and at least one container
+
+error[KL1103]: Deployment `empty-template` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:515:13
+    |
+515 |   template: {}
+    |             ^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: Job `template-without-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:539:5
+    |
+539 |     metadata:
+    |     ^^^^^^^^
+  = help: add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or `Never`
+
+error[KL1103]: Service `empty-spec` has no `spec.ports`
+   --> correctness/KL1103.yaml:585:7
+    |
+585 | spec: {}
+    |       ^^
+  = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
+
+error[KL1103]: ReplicationController `no-template` has no `spec.template`
+   --> correctness/KL1103.yaml:593:3
+    |
+593 |   selector: {app: web}
+    |   ^^^^^^^^
+  = help: add a pod `template` with the labels of the selector and at least one container
+
+error[KL1103]: PodTemplate `no-template` has no `template`
+   --> correctness/KL1103.yaml:596:1
+    |
+596 | apiVersion: v1
+    | ^^^^^^^^^^
+  = help: add a pod `template` with at least one container
+
+error[KL1103]: PodTemplate `no-pod-spec` has no `template.spec`
+   --> correctness/KL1103.yaml:606:3
+    |
+606 |   metadata:
+    |   ^^^^^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: Deployment `no-pod-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:619:5
+    |
+619 |     metadata:
+    |     ^^^^^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: StatefulSet `no-pod-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:625:72
+    |
+625 | spec: {serviceName: db, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}}}
+    |                                                                        ^^^^^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: DaemonSet `no-pod-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:637:5
+    |
+637 |     spec: ~
+    |     ^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: ReplicaSet `no-pod-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:647:5
+    |
+647 |     metadata:
+    |     ^^^^^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: ReplicationController `no-pod-spec` has no `spec.template.spec`
+   --> correctness/KL1103.yaml:657:5
+    |
+657 |     metadata:
+    |     ^^^^^^^^
+  = help: add a pod `spec` with at least one container
+
+error[KL1103]: CronJob `no-job-spec` has no `spec.jobTemplate.spec`
+   --> correctness/KL1103.yaml:668:5
+    |
+668 |     metadata:
+    |     ^^^^^^^^
+  = help: add a `spec` with the pod `template` of the Jobs
+
+error[KL1103]: CronJob `no-pod-spec` has no `spec.jobTemplate.spec.template.spec`
+   --> correctness/KL1103.yaml:681:9
+    |
+681 |         metadata:
+    |         ^^^^^^^^
+  = help: add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or `Never`
+
+error[KL1103]: HorizontalPodAutoscaler `no-target-api-version` has no `spec.scaleTargetRef.apiVersion`
+   --> correctness/KL1103.yaml:692:20
+    |
+692 |   scaleTargetRef: {kind: Deployment, name: web}
+    |                    ^^^^
+  = help: add the `apiVersion` of the workload to scale, such as `apps/v1`
+
+error[KL1103]: HorizontalPodAutoscaler `no-target-api-version-v1` has no `spec.scaleTargetRef.apiVersion`
+   --> correctness/KL1103.yaml:701:5
+    |
+701 |     apiVersion:
+    |     ^^^^^^^^^^
+  = help: add the `apiVersion` of the workload to scale, such as `apps/v1`
+
+error[KL1103]: Service `no-ports` has no `spec.ports`
+   --> correctness/KL1103.yaml:711:3
+    |
+711 |   selector: {app: web}
+    |   ^^^^^^^^
+  = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
+
+error[KL1103]: Service `null-ports` has no `spec.ports`
+   --> correctness/KL1103.yaml:721:3
+    |
+721 |   ports: ~
+    |   ^^^^^
+  = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
+
+66 finding(s) in 86 object(s)
