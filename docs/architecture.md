@@ -1074,9 +1074,13 @@ the definition up only for a field whose name is in the table. A value of anothe
 stays a `WrongType` problem for KL1102, and a null or an empty string is not reported,
 as the server replaces both with the default before it validates. Each field has a
 reported fixture case that the end to end check sends to the server, which answers
-`Unsupported value`. The table holds one set per field, so a value that is allowed in a
-pod but not in its context (`restartPolicy: Never` in a Deployment template, where only
-`Always` is accepted) is not reported.
+`Unsupported value`. The table holds one set per field. The one field whose values
+depend on where it is, a pod template's `restartPolicy`, is checked by KL1106 itself:
+`TEMPLATE_RESTART_POLICIES` in `invalid_enum_value.rs` lists the kinds whose template
+accepts fewer values than a pod (only `Always` in a workload, `OnFailure` or `Never` in
+a Job or CronJob), and the rule finds the template through `Object::pod_spec`. An
+`UnsupportedValue` problem on that same value is reported by that check instead, so
+the help lists only the values the template accepts.
 
 **Why:** the published OpenAPI documents carry no `enum`, so the values have to be
 written down. Checking them in the validator walk reuses its field paths and its
@@ -1086,8 +1090,15 @@ its definition appears.
 **Rejected:** reading the values out of the field descriptions (prose, see the schema
 source above); a rule that finds each field through the `kubelint_k8s` views (a
 separate walk per field, which misses a definition reached from a kind the views do not
-know); one table per kind for the context dependent values (more rows for each kind,
-left for a follow-up).
+know).
+
+**Why:** the template restriction is by kind, not by definition, since every template
+holds the same `PodSpec`, and `pod_spec` already knows where each kind keeps its
+template and which API groups serve it.
+
+**Rejected:** rows keyed by kind in `ALLOWED_VALUES` (the validator walks definitions
+and does not know which object a `PodSpec` belongs to); a second set of template paths
+in the rule (a copy of the `kubelint_k8s` workload table that could drift from it).
 
 KL1104 reads `REMOVED` in `kubelint_schema/src/lifecycle.rs`: each `apiVersion` and
 kind that the [Kubernetes deprecation guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/)

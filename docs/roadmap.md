@@ -85,8 +85,11 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1103 reports a required value that is present but empty: a container
   `name: ""`, `containers: []`, a CronJob `schedule: ""`, a Service `ports: []` and a
   `scaleTargetRef` `apiVersion: ""`
-- [ ] KL1106 checks a pod template's `restartPolicy` by where it is (only `Always` in a
+- [x] KL1106 checks a pod template's `restartPolicy` by where it is (only `Always` in a
   workload, `OnFailure` or `Never` in a Job)
+- [ ] KL1103 reports a Job or CronJob pod template without a `restartPolicy`, or with a
+  null or empty one, which a v1.37.4 server rejects with `Required value: valid values:
+  "OnFailure", "Never"`
 - [ ] KL1106 checks a container's `restartPolicy`, through `--kubernetes-version`: 1.34
   drops an unknown value on a regular container, while 1.37 rejects it
 - [ ] KL1106 checks more fields with a fixed set of values: a Service
@@ -259,9 +262,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
   ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
   PriorityLevelConfiguration without one.
-- KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server
-  accepts only `Always` in a workload template and only `OnFailure` or `Never` in a Job
-  template. It does not check other fields with a fixed set of values yet, such as the
+- KL1106 does not check other fields with a fixed set of values yet, such as the
   `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy`, a volume
   mount's `mountPropagation` or the `restartPolicy` of a container.
 - KL1104 follows the deprecation guide, which lists only versions a default server
