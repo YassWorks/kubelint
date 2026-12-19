@@ -2,7 +2,7 @@
 
 Reports a field that the Kubernetes API server rejects an object without. It checks a
 list of fields that the API schema marks as required and that the server's own
-validation rejects when they are missing or null:
+validation rejects when they are missing, null or empty:
 
 - the `selector` of a Deployment, ReplicaSet, StatefulSet or DaemonSet;
 - the pod `template` of a Deployment, StatefulSet, DaemonSet or Job;
@@ -23,8 +23,11 @@ validation rejects when they are missing or null:
 
 A null list item counts as an empty mapping, as the API server reads it, so
 `containers: [~]` has a container without a name. A null field (`spec: ~`, `spec:`)
-counts as a missing one. A nested field is checked only when the mappings that hold it
-are written, so a missing pod `template` is reported once, not again for its `spec`.
+counts as a missing one. An empty string or list (`name: ""`, `containers: []`,
+`ports: []`) is reported too, as the server reads it like a missing value. An empty
+value of the wrong type, such as `spec: ""`, is left to KL1102. A nested field is
+checked only when the mappings that hold it are written, so a missing pod `template` is
+reported once, not again for its `spec`.
 
 The schema also marks fields as required that the server accepts when they are missing,
 such as the `served` flag of a CustomResourceDefinition version, which then reads as

@@ -82,7 +82,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1103 reports the nested fields the server requires beyond the schema: a
   ReplicaSet `template`, a Job `template.spec` or CronJob `jobTemplate.spec`, `ports` on
   a Service that is not headless, and `scaleTargetRef.apiVersion`
-- [ ] KL1103 reports a required value that is present but empty: a container
+- [x] KL1103 reports a required value that is present but empty: a container
   `name: ""`, `containers: []`, a CronJob `schedule: ""`, a Service `ports: []` and a
   `scaleTargetRef` `apiVersion: ""`
 - [ ] KL1106 checks a pod template's `restartPolicy` by where it is (only `Always` in a
@@ -253,11 +253,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (apply drops them, create keeps them as `""`).
 - KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
   `int32`), which the server rejects, because the stripped schema drops `format`.
-- KL1103 passes values that are present but empty, which the server answers with
-  `Required value` or `Invalid value`: a container `name: ""`, `containers: []`,
-  `schedule: ""`, a Service `ports: []` and a `scaleTargetRef` `apiVersion: ""`. It
-  reports a missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also
-  rejects a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
+- KL1103 passes a `containerPort: 0`, which a v1.37.4 server answers with `Required
+  value`. The rule checks empty strings and lists, not a zero number. It reports a
+  missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also rejects
+  a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
   ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
   PriorityLevelConfiguration without one.
 - KL1106 checks a `restartPolicy` against the values a pod accepts, but a v1.37.3 server

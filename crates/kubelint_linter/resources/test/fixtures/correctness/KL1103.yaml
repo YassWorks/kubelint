@@ -477,16 +477,25 @@ spec:
   containers:
     - image: nginx:1.27
 ---
-# Not reported: a container name and a container port that are written but empty, which
-# the rule leaves to a later rule.
-# e2e-skip: the server answers `Required value` for both, which the rule does not report yet
+# Reported: a container with an empty name.
 apiVersion: v1
 kind: Pod
 metadata:
-  name: empty-values
+  name: empty-name
 spec:
   containers:
     - name: ""
+      image: nginx:1.27
+---
+# Not reported: a container port of 0, which the rule does not check.
+# e2e-skip: the server answers `Required value`, which the rule does not report yet
+apiVersion: v1
+kind: Pod
+metadata:
+  name: zero-port
+spec:
+  containers:
+    - name: web
       image: nginx:1.27
       ports: [{containerPort: 0}]
 ---
@@ -514,14 +523,27 @@ spec:
     matchLabels: {app: web}
   template: {}
 ---
-# Not reported: an empty containers list and an empty schedule.
-# e2e-skip: the server answers `Required value` for both, which the rule does not report yet
+# Reported: a CronJob with an empty schedule.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: empty-values
+  name: empty-schedule
 spec:
-  schedule: ""
+  schedule: ''
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers: [{name: report, image: "busybox:1.36"}]
+---
+# Reported: a CronJob with an empty containers list.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: empty-containers
+spec:
+  schedule: "0 * * * *"
   jobTemplate:
     spec:
       template:
@@ -800,3 +822,138 @@ spec:
   selector:
     matchLabels: {app: web}
   template: "{{ .Values.template }}"
+---
+# Reported: an init container with an empty name.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-init-name
+spec:
+  initContainers: [{name: "", image: "busybox:1.36"}]
+  containers: [{name: web, image: "nginx:1.27"}]
+---
+# Reported: a Service with an empty `ports` list.
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-ports
+spec:
+  selector: {app: web}
+  ports: []
+---
+# Reported: a HorizontalPodAutoscaler whose `scaleTargetRef` has an empty `apiVersion`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: empty-target-api-version
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: "", kind: Deployment, name: web}
+---
+# Reported: a HorizontalPodAutoscaler whose `scaleTargetRef` has an empty `kind`.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: empty-target-kind
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: apps/v1, kind: "", name: web}
+---
+# Reported: a HorizontalPodAutoscaler whose `scaleTargetRef` has an empty `name`.
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: empty-target-name
+spec:
+  maxReplicas: 5
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ""}
+---
+# Not reported: a pod template written as an empty string, which KL1102 reports as the
+# wrong type.
+# e2e-skip: the server cannot decode the string as a pod template
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-string-template
+spec:
+  selector:
+    matchLabels: {app: web}
+  template: ""
+---
+# Not reported: a Service `spec` written as an empty list, which KL1102 reports as the
+# wrong type.
+# e2e-skip: the server cannot decode the list as a Service spec
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-list-spec
+spec: []
+---
+# Not reported: a container name of one space, which is not empty.
+# e2e-skip: the server answers that the name is not a valid label, which the rule does not report
+apiVersion: v1
+kind: Pod
+metadata:
+  name: blank-name
+spec:
+  containers: [{name: " ", image: "nginx:1.27"}]
+---
+# Reported: an empty container name that an alias brings in, at the container's key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: aliased-empty-name
+  annotations: {note: &empty ""}
+spec:
+  containers: [{name: *empty, image: "nginx:1.27"}]
+---
+# Reported: an empty container name that a merge key brings in, at the container.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: merged-empty-name
+spec:
+  initContainers: [&base {name: "", image: "busybox:1.36"}]
+  containers: [{<<: *base, image: "nginx:1.27"}]
+---
+# Reported: a container name written as an empty block scalar, at its key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: block-empty-name
+spec:
+  containers:
+    - name: |
+      image: nginx:1.27
+---
+# Not reported: a headless Service and an ExternalName Service with an empty `ports`
+# list.
+apiVersion: v1
+kind: Service
+metadata:
+  name: headless-empty-ports
+spec:
+  clusterIP: None
+  selector: {app: web}
+  ports: []
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-empty-ports
+spec:
+  type: ExternalName
+  externalName: db.example.com
+  ports: []
+---
+# Not reported: an empty container name written before the name that reaches the
+# server.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: duplicate-name
+spec:
+  containers:
+    - name: ""
+      name: web
+      image: nginx:1.27

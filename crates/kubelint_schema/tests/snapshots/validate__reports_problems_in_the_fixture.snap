@@ -34,3 +34,6 @@ expression: render(FIXTURE)
 218:45 spec.containers[0].ports[0].protocol: wrong type, expected string: `6`
 226:22 metadata.creationTimestamp: wrong type, expected date-time string: `2024`
 229:11 binaryData[number]: wrong type, expected base64 string: `12`
+243:20 spec.template.spec.containers[0].name: empty field `name` of io.k8s.api.core.v1.Container: `{name: "", image: "nginx:1.27", ports: [{containerPort: 0}]}`
+250:13 spec.selector: wrong type, expected mapping: `""`
+253:7 spec.template.spec.containers: empty field `containers` of io.k8s.api.core.v1.PodSpec: `containers: []`

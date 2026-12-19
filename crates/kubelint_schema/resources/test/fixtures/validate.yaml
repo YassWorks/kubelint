@@ -228,3 +228,26 @@ metadata:
 binaryData:
   number: 12
   text: "not base64"
+---
+# Empty required fields: an empty container `name` and an empty `containers` list. An
+# empty `selector` mapping and a `containerPort` of 0 are not empty fields, and a
+# `selector` written as an empty string is a wrong type.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty
+spec:
+  selector: {}
+  template:
+    spec:
+      containers: [{name: "", image: "nginx:1.27", ports: [{containerPort: 0}]}]
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: empty
+spec:
+  selector: ""
+  template:
+    spec:
+      containers: []
