@@ -994,6 +994,11 @@ problem with the `TextRange` of the offending key or value. Its rules:
   the API server treats it as unset. A required field that is null or missing is a
   missing required field. A null list item is the exception: the server decodes it as
   an empty object, so `ports: [~]` lacks `containerPort`.
+- A required field written as an empty string or list of its own type (`name: ""`,
+  `containers: []`, `Node::is_kubernetes_empty`) is also a `MissingField`, with the
+  value in `empty`. The API server's validation reads such a value like a missing one
+  for some fields and accepts it for others, as for missing fields, so a consumer
+  decides. An empty value of the wrong type (`selector: ""`) is a `WrongType` only.
 - Scalars are typed with `Node::resolve_kubernetes`, the YAML 1.1 rules `kubectl` uses,
   so the validator agrees with what would be sent. An integer field also takes an
   integral float such as `1.0` or `1e2`, which `kubectl` sends as a JSON integer. A
@@ -1183,7 +1188,10 @@ field and the field are on its hand-written list (`REJECTED_WHEN_MISSING` in
 check sends to the API server. `MissingField` names that definition
 (`io.k8s.api.core.v1.Container`), so a row matches one type wherever it appears: in a
 Pod, a workload template or a CronJob. The finding points at the field's key when it is
-written with a null value, else at the first key of the mapping that lacks it.
+written with a null value, at the value when it is empty (`name: ""`), else at the
+first key of the mapping that lacks it. An empty value that an alias or a merge key
+brings in, or that has no text, is reported at the key like a missing one, so the
+finding stays on the object's own lines.
 
 **Why:** the OpenAPI `required` lists are not what the server enforces. A v1.37.3
 server accepts a CRD version without `served` (it decodes as `false`) and a RoleBinding
@@ -1197,10 +1205,31 @@ written out for every workload and the CronJob, where one definition row covers 
 all); pointing at the whole mapping (a finding on a `spec` mapping would highlight the
 rest of the object).
 
+An empty required value is reported by the same rows, with the message "has an empty"
+instead of "has no", because the server answers `name: ""` and a missing `name` with
+the same `Required value`.
+
+**Why:** an empty value is where the server's Go types meet YAML: `""` and `[]` decode
+to the zero value that the validation code checks, exactly as an absent field does. The
+rows already list the fields the server rejects that way, and the end to end check
+proves each case.
+
+**Rejected:** a separate `ProblemKind` variant (every consumer would match two variants
+for one condition, and the definition and path are the same); checking empty values
+inside the rule only (the rule cannot tell which definition holds a value without
+walking the schema again); counting a zero number as empty (`containerPort: 0` is
+rejected, but `replicas: 0` and many other zeros are valid, so it needs its own
+evidence).
+
 No schema requires `spec`, and the validator never visits an object that is absent or
 null, so a missing or null `spec` gives no `MissingField` problem at all. KL1103 checks
-it itself for the built-in kinds on a second list (`SPEC_REQUIRED`): the kinds that a
-1.34 and a 1.37 server reject without `spec`, each with a fixture case. A ConfigMap,
+it itself for the built-in kinds on a second list (`REQUIRED_BEYOND_SCHEMA`): the kinds
+that a 1.34 and a 1.37 server reject without `spec`, each with a fixture case. The same
+list holds the other fields the server requires and no schema does, each as a path
+checked only when every mapping on it is written: the pod `template` of a ReplicaSet,
+ReplicationController or PodTemplate, every pod template's `spec`, a CronJob's
+`jobTemplate.spec` and an autoscaler's `scaleTargetRef.apiVersion`. A Service's `ports`
+is checked by code, as the server skips it for a headless or `ExternalName` Service. A ConfigMap,
 PodDisruptionBudget, NetworkPolicy or ResourceQuota without `spec` is accepted, and has
 a "Not reported" case. The finding points at the `spec` key when it is null, else at
 the first key of the object, like the others.

@@ -35,14 +35,17 @@ pub enum ProblemKind<'a> {
         value: &'a Node,
         allowed: &'static [&'static str],
     },
-    /// A required field that is missing or null in `object`: a mapping, or a null list
-    /// item, which the API server decodes as an empty object. `definition` names the
-    /// definition that requires it (`io.k8s.api.core.v1.Container`), or is `None` for
-    /// an object written inline in another definition.
+    /// A required field that is missing, null or empty in `object`: a mapping, or a null
+    /// list item, which the API server decodes as an empty object. `definition` names
+    /// the definition that requires it (`io.k8s.api.core.v1.Container`), or is `None`
+    /// for an object written inline in another definition. `empty` is the value when it
+    /// is an empty string or list of the field's type (`name: ""`). As for a missing
+    /// field, the API server's validation decides whether it rejects that.
     MissingField {
         object: &'a Node,
         field: &'a str,
         definition: Option<&'a str>,
+        empty: Option<&'a Node>,
     },
 }
 
@@ -135,7 +138,7 @@ impl Schema {
                 if let (Some(Segment::Index(_)), Shape::Object(fields)) =
                     (visit.segment, self.resolve(visit.shape))
                 {
-                    missing_fields(fields, definition, node, &path, &mut problems);
+                    self.missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 continue;
             }
@@ -197,7 +200,7 @@ impl Schema {
                             }),
                         }
                     }
-                    missing_fields(fields, definition, node, &path, &mut problems);
+                    self.missing_fields(fields, definition, node, &path, &mut problems);
                 }
                 _ => {}
             }
@@ -274,31 +277,41 @@ fn unsupported<'a>(
     (is_string && !text.is_empty() && !allowed.contains(&text)).then_some(allowed)
 }
 
-/// `definition` names the definition of `fields`, and runs only when one is missing.
-fn missing_fields<'a>(
-    fields: &'a crate::Object,
-    definition: impl FnOnce() -> Option<&'a str>,
-    object: &'a Node,
-    path: &[Segment<'a>],
-    problems: &mut Vec<Problem<'a>>,
-) {
-    let mut missing = fields
-        .required
-        .iter()
-        .filter(|field| object.get(field).is_none_or(Node::is_kubernetes_null))
-        .peekable();
-    if missing.peek().is_none() {
-        return;
+impl Schema {
+    /// `definition` names the definition of `fields`, and runs only when one is missing
+    /// or empty. An empty value of the wrong type is a wrong type, not an empty field.
+    fn missing_fields<'a>(
+        &self,
+        fields: &'a crate::Object,
+        definition: impl FnOnce() -> Option<&'a str>,
+        object: &'a Node,
+        path: &[Segment<'a>],
+        problems: &mut Vec<Problem<'a>>,
+    ) {
+        let mut missing = (fields.required.iter())
+            .filter_map(|field| match object.get(field) {
+                Some(value) if value.is_kubernetes_empty() => {
+                    let shape = fields.properties.get(field)?;
+                    let accepted = self.accepting(shape, value).is_some();
+                    accepted.then_some((field, Some(value)))
+                }
+                value => (value.is_none_or(Node::is_kubernetes_null)).then_some((field, None)),
+            })
+            .peekable();
+        if missing.peek().is_none() {
+            return;
+        }
+        let definition = definition();
+        problems.extend(missing.map(|(field, empty)| Problem {
+            kind: ProblemKind::MissingField {
+                object,
+                field,
+                definition,
+                empty,
+            },
+            path: FieldPath(with(path, Segment::Field(field))),
+        }));
     }
-    let definition = definition();
-    problems.extend(missing.map(|field| Problem {
-        kind: ProblemKind::MissingField {
-            object,
-            field,
-            definition,
-        },
-        path: FieldPath(with(path, Segment::Field(field))),
-    }));
 }
 
 fn with<'a>(path: &[Segment<'a>], last: Segment<'a>) -> Vec<Segment<'a>> {

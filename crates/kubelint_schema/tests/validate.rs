@@ -28,9 +28,13 @@ fn render(text: &str) -> String {
                     format!("unsupported value, allowed {}", allowed.join(", "))
                 }
                 ProblemKind::MissingField {
-                    field, definition, ..
+                    field,
+                    definition,
+                    empty,
+                    ..
                 } => format!(
-                    "missing field `{field}` of {}",
+                    "{} field `{field}` of {}",
+                    if empty.is_some() { "empty" } else { "missing" },
                     definition.unwrap_or("an inline object")
                 ),
             };

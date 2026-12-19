@@ -96,6 +96,26 @@ impl Node {
         }
     }
 
+    /// Whether Kubernetes decodes this node as an empty string or an empty list (`""`,
+    /// `[]`). The API server's validation rejects such a value for some required fields,
+    /// as it does a missing one.
+    ///
+    /// ```
+    /// let doc = &kubelint_yaml::parse("a: \"\"\nb: []\nc: {}\nd: 0").documents[0];
+    /// let root = doc.root.as_ref().unwrap();
+    /// let empty = |k| root.get(k).unwrap().is_kubernetes_empty();
+    /// assert_eq!((empty("a"), empty("b"), empty("c"), empty("d")), (true, true, false, false));
+    /// ```
+    pub fn is_kubernetes_empty(&self) -> bool {
+        match &self.kind {
+            NodeKind::Scalar(scalar) => {
+                scalar.value.is_empty() && scalar.resolve_kubernetes() == ResolvedScalar::String
+            }
+            NodeKind::Sequence(items) => items.is_empty(),
+            NodeKind::Null | NodeKind::Mapping(_) => false,
+        }
+    }
+
     /// Iterates over the entries of a mapping. Empty for any other node.
     ///
     /// ```

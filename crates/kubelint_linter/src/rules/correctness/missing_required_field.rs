@@ -1,5 +1,7 @@
 //! KL1103 `missing-required-field`.
 
+use std::fmt::Display;
+
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::BuiltinKind;
 use kubelint_schema::ProblemKind;
@@ -26,7 +28,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A field the Kubernetes API server requires is absent.",
+    summary: "A field the Kubernetes API server requires is absent or empty.",
     explanation: include_str!("missing_required_field.md"),
 };
 
@@ -280,27 +282,23 @@ impl Rule for MissingRequiredField {
                 object: mapping,
                 field,
                 definition: Some(definition),
+                empty,
             } = problem.kind
             else {
                 continue;
             };
-            let Some(help) = help(definition, field) else {
-                continue;
-            };
-            if has_placeholder_key(mapping) {
-                continue;
+            if let Some(help) = help(definition, field)
+                && !has_placeholder_key(mapping)
+            {
+                report(cx, mapping, field, empty, &problem.path, help);
             }
-            let message = format!("{} has no `{}`", object_subject(object), problem.path);
-            cx.report(
-                cx.diagnostic(range(mapping, field), message)
-                    .with_help(help),
-            );
         }
     }
 }
 
-/// Reports the field at `path` when its mapping lacks it or holds a null one. A parent
-/// that is not a mapping or has a placeholder key is skipped.
+/// Reports the field at `path` when its mapping lacks it or holds a null or empty one.
+/// A parent that is not a mapping or has a placeholder key is skipped, and an empty value
+/// of the wrong type, such as `spec: ""`, is left to KL1102.
 fn report_missing(cx: &mut ObjectContext<'_>, path: &[&str], help: &str) {
     let Some((field, parent)) = path.split_last() else {
         return;
@@ -308,21 +306,49 @@ fn report_missing(cx: &mut ObjectContext<'_>, path: &[&str], help: &str) {
     let Some(mapping) = cx.object().node().get_path(parent) else {
         return;
     };
-    if mapping.as_mapping().is_none()
-        || has_placeholder_key(mapping)
-        || !mapping.get(field).is_none_or(Node::is_kubernetes_null)
-    {
+    if mapping.as_mapping().is_none() || has_placeholder_key(mapping) {
         return;
     }
-    let message = format!(
-        "{} has no `{}`",
-        object_subject(cx.object()),
-        path.join(".")
-    );
-    cx.report(
-        cx.diagnostic(range(mapping, field), message)
-            .with_help(help),
-    );
+    match mapping.get(field) {
+        Some(value) if value.is_kubernetes_empty() => {
+            // The schema does not require these fields, so it never reports them empty.
+            let wrong_type = cx.schema_problems().iter().any(|problem| {
+                matches!(problem.kind, ProblemKind::WrongType { value: other, .. } if other.range == value.range)
+            });
+            if !wrong_type {
+                report(cx, mapping, field, Some(value), &path.join("."), help);
+            }
+        }
+        Some(value) if !value.is_kubernetes_null() => {}
+        _ => report(cx, mapping, field, None, &path.join("."), help),
+    }
+}
+
+/// Reports `field` of `mapping` as missing, or as `empty` when that value is written. An
+/// empty value is reported at the field's key when an alias or merge key brings it from
+/// elsewhere, or when it has no text (an empty block scalar).
+fn report(
+    cx: &mut ObjectContext<'_>,
+    mapping: &Node,
+    field: &str,
+    empty: Option<&Node>,
+    path: &dyn Display,
+    help: &str,
+) {
+    let subject = object_subject(cx.object());
+    let diagnostic = match empty {
+        Some(value) => {
+            let own = !value.range.is_empty() && mapping.range.contains_range(value.range);
+            let range = if own {
+                value.range
+            } else {
+                range(mapping, field)
+            };
+            cx.diagnostic(range, format!("{subject} has an empty `{path}`"))
+        }
+        None => cx.diagnostic(range(mapping, field), format!("{subject} has no `{path}`")),
+    };
+    cx.report(diagnostic.with_help(help));
 }
 
 /// Reports a Service without `ports`, unless it is headless (`clusterIP: None`) or of
