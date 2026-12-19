@@ -155,8 +155,7 @@ spec:
       image: nginx:1.27
       imagePullPolicy: ${PULL_POLICY}
 ---
-# Not reported: a restart policy that a pod accepts but a Deployment does not.
-# e2e-skip: the server allows only `Always` in a workload template, which the rule does not check yet
+# Reported: a restart policy that a pod accepts but a Deployment does not.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -181,3 +180,195 @@ metadata:
   name: widget
 spec:
   imagePullPolicy: always
+---
+# Reported: a StatefulSet, a DaemonSet, a ReplicaSet and a ReplicationController whose
+# pod template restarts on failure only, in flow style for the StatefulSet.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: on-failure}
+spec: {serviceName: web, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {restartPolicy: OnFailure, containers: [{name: web, image: "nginx:1.27"}]}}}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: on-failure
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: on-failure
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: on-failure
+spec:
+  selector: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: "OnFailure"
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a Job and a CronJob whose pod template restarts always.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: always
+spec:
+  template:
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: always
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Always
+          containers:
+            - name: report
+              image: busybox:1.36
+---
+# Not reported: the restart policies each kind accepts: `Always` in a workload, `Never`
+# in a Job and any of them in a PodTemplate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: always
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: never
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: never
+template:
+  spec:
+    restartPolicy: Never
+    containers:
+      - name: report
+        image: busybox:1.36
+---
+# Reported once: a restart policy that no pod accepts, in a Job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sometimes
+spec:
+  template:
+    spec:
+      restartPolicy: Sometimes
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a Deployment kind of another API group.
+# e2e-skip: the API server does not know the kind
+apiVersion: example.com/v1
+kind: Deployment
+metadata:
+  name: custom
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+---
+# Reported: a restart policy in the wrong case in a Deployment template, with the value
+# it accepts.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lowercase-restart
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      restartPolicy: always
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Not reported: `OnFailure` in a Job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: on-failure
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a Job restart policy with a template placeholder.
+# e2e-skip: the server reads the placeholder as the value
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: templated-restart
+spec:
+  template:
+    spec:
+      restartPolicy: ${RESTART_POLICY}
+      containers:
+        - name: report
+          image: busybox:1.36

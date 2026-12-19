@@ -303,7 +303,10 @@ pub const CHECKS: &[Check] = &[
         code: "KL1106",
         request: Request::Apply,
         stage: Stage::Validation,
-        needles: &["Unsupported value: \""],
+        needles: &[
+            "Unsupported value: \"",
+            "restartPolicy: Required value: valid values: \"OnFailure\", \"Never\"",
+        ],
     },
     Check {
         code: "KL2001",

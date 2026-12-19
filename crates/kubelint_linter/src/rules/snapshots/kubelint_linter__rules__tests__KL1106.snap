@@ -44,4 +44,67 @@ error[KL1106]: `spec.jobTemplate.spec.template.spec.initContainers[0].imagePullP
    |                                ^^^^^^^^
   = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
 
-6 finding(s) in 15 object(s)
+error[KL1106]: `restartPolicy` of the pod template of Deployment `never-restart` cannot be `Never`
+   --> correctness/KL1106.yaml:170:22
+    |
+170 |       restartPolicy: Never
+    |                      ^^^^^
+  = help: this pod template accepts only `Always`
+
+error[KL1106]: `restartPolicy` of the pod template of StatefulSet `on-failure` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:189:128
+    |
+189 | spec: {serviceName: web, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {restartPolicy: OnFailure, containers: [{name: web, image: "nginx:1.27"}]}}}
+    |                                                                                                                                ^^^^^^^^^
+  = help: this pod template accepts only `Always`
+
+error[KL1106]: `restartPolicy` of the pod template of DaemonSet `on-failure` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:202:22
+    |
+202 |       restartPolicy: OnFailure
+    |                      ^^^^^^^^^
+  = help: this pod template accepts only `Always`
+
+error[KL1106]: `restartPolicy` of the pod template of ReplicaSet `on-failure` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:218:22
+    |
+218 |       restartPolicy: OnFailure
+    |                      ^^^^^^^^^
+  = help: this pod template accepts only `Always`
+
+error[KL1106]: `restartPolicy` of the pod template of ReplicationController `on-failure` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:233:22
+    |
+233 |       restartPolicy: "OnFailure"
+    |                      ^^^^^^^^^^^
+  = help: this pod template accepts only `Always`
+
+error[KL1106]: `restartPolicy` of the pod template of Job `always` cannot be `Always`
+   --> correctness/KL1106.yaml:246:22
+    |
+246 |       restartPolicy: Always
+    |                      ^^^^^^
+  = help: this pod template accepts only `OnFailure` or `Never`
+
+error[KL1106]: `restartPolicy` of the pod template of CronJob `always` cannot be `Always`
+   --> correctness/KL1106.yaml:261:26
+    |
+261 |           restartPolicy: Always
+    |                          ^^^^^^
+  = help: this pod template accepts only `OnFailure` or `Never`
+
+error[KL1106]: `restartPolicy` of the pod template of Job `sometimes` cannot be `Sometimes`
+   --> correctness/KL1106.yaml:315:22
+    |
+315 |       restartPolicy: Sometimes
+    |                      ^^^^^^^^^
+  = help: this pod template accepts only `OnFailure` or `Never`
+
+error[KL1106]: `restartPolicy` of the pod template of Deployment `lowercase-restart` cannot be `always`
+   --> correctness/KL1106.yaml:344:22
+    |
+344 |       restartPolicy: always
+    |                      ^^^^^^
+  = help: did you mean `Always`? This pod template accepts only `Always`
+
+15 finding(s) in 29 object(s)
