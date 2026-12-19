@@ -642,6 +642,13 @@ Traps earlier runs fell into. Add new ones as you find them.
   whose fixtures hold small objects (a Deployment without `spec` was labelled valid).
   Run `cargo test --workspace`, not only the linter's tests, before trusting a rule
   change, and fix such a fixture so the test keeps testing its subject.
+- Tests in one test binary run in parallel threads. A helper that names its temporary
+  folder after the test (`kubelint-lsp-{name}`) lets two tests that pass the same name
+  remove each other's files: two language server tests both named `crlf`, and `main`
+  failed on Windows only, with `cannot read the configuration` (#226). The race never
+  showed in 200 runs on Linux. Make each folder unique (the language server client adds
+  the process id and a counter), and reproduce such a race with a test that makes it
+  happen every time instead of rerunning.
 
 ## Keeping this playbook healthy
 
