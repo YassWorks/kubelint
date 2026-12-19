@@ -90,6 +90,9 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [ ] KL1103 reports a Job or CronJob pod template without a `restartPolicy`, or with a
   null or empty one, which a v1.37.4 server rejects with `Required value: valid values:
   "OnFailure", "Never"`
+- [ ] KL1106 reports `restartPolicy: OnFailure` in a Job or CronJob that sets
+  `podFailurePolicy`, which a 1.34.13 and a 1.37.4 server reject with `only "Never" is
+  supported when podFailurePolicy is specified`
 - [ ] KL1106 checks a container's `restartPolicy`, through `--kubernetes-version`: 1.34
   drops an unknown value on a regular container, while 1.37 rejects it
 - [ ] KL1106 checks more fields with a fixed set of values: a Service
