@@ -2,6 +2,7 @@
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -51,7 +52,10 @@ impl Client {
         folders: &[&str],
         workspace: Option<Value>,
     ) -> Self {
-        let root = std::env::temp_dir().join(format!("kubelint-lsp-{name}"));
+        static CLIENTS: AtomicUsize = AtomicUsize::new(0);
+        let id = CLIENTS.fetch_add(1, Ordering::Relaxed);
+        let root =
+            std::env::temp_dir().join(format!("kubelint-lsp-{}-{id}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).expect("mkdir");
         let (server, connection) = Connection::memory();
@@ -176,4 +180,14 @@ impl Drop for Client {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.root);
     }
+}
+
+/// The rule codes of a `textDocument/publishDiagnostics` notification.
+pub(crate) fn published_codes(published: &Value) -> Vec<String> {
+    (published["params"]["diagnostics"]
+        .as_array()
+        .expect("a list")
+        .iter())
+    .map(|diagnostic| diagnostic["code"].as_str().expect("a code").to_owned())
+    .collect()
 }

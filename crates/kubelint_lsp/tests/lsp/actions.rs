@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use crate::client::Client;
+use crate::client::{Client, published_codes};
 
 const ACTIONS: &str = include_str!("../fixtures/actions.yaml");
 const COMMENTS: &str = include_str!("../fixtures/comments.yaml");
@@ -41,15 +41,6 @@ fn titles(response: &Value) -> Vec<&str> {
         .expect("a list of actions")
         .iter())
     .map(|action| action["title"].as_str().expect("a title"))
-    .collect()
-}
-
-fn published_codes(published: &Value) -> Vec<String> {
-    (published["params"]["diagnostics"]
-        .as_array()
-        .expect("a list")
-        .iter())
-    .map(|diagnostic| diagnostic["code"].as_str().expect("a code").to_owned())
     .collect()
 }
 
