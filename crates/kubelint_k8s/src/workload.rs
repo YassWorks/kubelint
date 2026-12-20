@@ -67,13 +67,7 @@ impl<'a> Object<'a> {
     /// assert!(object.pod_spec().is_some());
     /// ```
     pub fn pod_spec(self) -> Option<PodSpec<'a>> {
-        let kind = BuiltinKind::parse(self.kind()?.as_str()?)?;
-        let (_, groups, path) = WORKLOADS.iter().find(|(k, _, _)| *k == kind)?;
-        if let Some(gv) = self.group_version()
-            && !groups.contains(&gv.group)
-        {
-            return None;
-        }
+        let (_, path) = self.workload()?;
         let (field, parent) = path.split_last()?;
         let pod = self.node().get_path(parent)?;
         let node = pod.get(field)?;
@@ -81,6 +75,33 @@ impl<'a> Object<'a> {
             node,
             metadata: pod.get("metadata"),
         })
+    }
+
+    /// The Job spec of a Job, or of a CronJob's `jobTemplate`, when it is a mapping. As
+    /// for [`pod_spec`](Self::pod_spec), a kind of the same name in another API group
+    /// has none.
+    pub fn job_spec(self) -> Option<&'a Node> {
+        let (kind, path) = self.workload()?;
+        if !matches!(kind, BuiltinKind::Job | BuiltinKind::CronJob) {
+            return None;
+        }
+        let node = self
+            .node()
+            .get_path(path.strip_suffix(&["template", "spec"])?)?;
+        node.as_mapping().is_some().then_some(node)
+    }
+
+    /// The workload kind of the object and the path of its pod spec, unless the kind is
+    /// served from another API group.
+    fn workload(self) -> Option<(BuiltinKind, &'static [&'static str])> {
+        let kind = BuiltinKind::parse(self.kind()?.as_str()?)?;
+        let &(_, groups, path) = WORKLOADS.iter().find(|(k, _, _)| *k == kind)?;
+        if let Some(gv) = self.group_version()
+            && !groups.contains(&gv.group)
+        {
+            return None;
+        }
+        Some((kind, path))
     }
 }
 

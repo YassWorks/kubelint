@@ -39,7 +39,10 @@ impl Rule for InvalidEnumValue {
             let ProblemKind::UnsupportedValue { value, allowed } = problem.kind else {
                 continue;
             };
-            if template.is_some_and(|(policy, _)| policy.range == value.range) {
+            if template
+                .as_ref()
+                .is_some_and(|template| template.policy.range == value.range)
+            {
                 template_unsupported = true;
                 continue;
             }
@@ -62,7 +65,11 @@ impl Rule for InvalidEnumValue {
             };
             cx.report(cx.diagnostic(value.range, message).with_help(help));
         }
-        if let Some((policy, allowed)) = template
+        if let Some(TemplatePolicy {
+            policy,
+            allowed,
+            failure_policy,
+        }) = template
             && let Some(text) = policy.as_str()
             && (template_unsupported || POD_RESTART_POLICIES.contains(&text))
             && !allowed.contains(&text)
@@ -74,11 +81,18 @@ impl Rule for InvalidEnumValue {
                 shown(text)
             );
             let list = values(allowed, " or ");
-            let help = match did_you_mean(text, allowed.iter().copied()) {
-                Some(value) => {
+            let help = match (did_you_mean(text, allowed.iter().copied()), failure_policy) {
+                (Some(value), true) => format!(
+                    "did you mean `{value}`? Only {list} is accepted when the Job has a \
+                     `podFailurePolicy`"
+                ),
+                (None, true) => {
+                    format!("only {list} is accepted when the Job has a `podFailurePolicy`")
+                }
+                (Some(value), false) => {
                     format!("did you mean `{value}`? This pod template accepts only {list}")
                 }
-                None => format!("this pod template accepts only {list}"),
+                (None, false) => format!("this pod template accepts only {list}"),
             };
             cx.report(cx.diagnostic(policy.range, message).with_help(help));
         }
@@ -100,13 +114,31 @@ const ALWAYS: &[&str] = &["Always"];
 const TERMINATING: &[&str] = &["OnFailure", "Never"];
 const POD_RESTART_POLICIES: &[&str] = &["Always", "OnFailure", "Never"];
 
-fn template_restart_policy(object: Object<'_>) -> Option<(&Node, &'static [&'static str])> {
+const NEVER: &[&str] = &["Never"];
+
+struct TemplatePolicy<'a> {
+    policy: &'a Node,
+    allowed: &'static [&'static str],
+    failure_policy: bool,
+}
+
+fn template_restart_policy(object: Object<'_>) -> Option<TemplatePolicy<'_>> {
     let policy = object.pod_spec()?.node().get("restartPolicy")?;
     let kind = BuiltinKind::parse(object.kind()?.as_str()?)?;
     let &(_, allowed) = TEMPLATE_RESTART_POLICIES
         .iter()
         .find(|&&(listed, _)| listed == kind)?;
-    Some((policy, allowed))
+    // A Job whose spec has a `podFailurePolicy`, even an empty one, accepts only `Never`:
+    // https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/apis/batch/validation/validation.go#L308
+    let failure_policy = object
+        .job_spec()
+        .and_then(|job| job.get("podFailurePolicy"))
+        .is_some_and(|value| value.as_mapping().is_some());
+    Some(TemplatePolicy {
+        policy,
+        allowed: if failure_policy { NEVER } else { allowed },
+        failure_policy,
+    })
 }
 
 fn values(values: &[&str], separator: &str) -> String {
