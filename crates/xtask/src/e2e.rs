@@ -274,6 +274,7 @@ pub const CHECKS: &[Check] = &[
             "spec.group: Required value",
             "spec.template: Required value",
             "spec.scaleTargetRef.apiVersion: Invalid value: \"\": apiVersion must specify API group",
+            "template.spec.restartPolicy: Required value: valid values: \"OnFailure\", \"Never\"",
         ],
     },
     Check {

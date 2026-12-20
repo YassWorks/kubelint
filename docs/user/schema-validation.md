@@ -103,9 +103,9 @@ more than that, and some of it is out of reach for a static tool.
   what the server enforces. It also reports fields that no schema marks as required
   but the server does: a missing or null `spec` on the workload, Service, storage,
   Ingress and CustomResourceDefinition kinds, the pod `template` of a ReplicaSet and the
-  pod `spec` of every pod template, the CronJob `jobTemplate.spec`, the
-  `scaleTargetRef.apiVersion` of a HorizontalPodAutoscaler and the `ports` of a Service
-  that is not headless. The [rule page](../rules/KL1103.md) lists them all. An empty
+  pod `spec` of every pod template, the CronJob `jobTemplate.spec`, the `restartPolicy`
+  of a Job or CronJob pod template, the `scaleTargetRef.apiVersion` of a
+  HorizontalPodAutoscaler and the `ports` of a Service that is not headless. The [rule page](../rules/KL1103.md) lists them all. An empty
   string or list in one of these fields, such as `name: ""`, counts as missing.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
   `imagePullPolicy`, a pod `restartPolicy` (by kind for a pod template), port

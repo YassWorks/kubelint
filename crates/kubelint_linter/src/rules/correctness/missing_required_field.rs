@@ -239,6 +239,23 @@ const REQUIRED_BEYOND_SCHEMA: &[(BuiltinKind, &[&str], &str)] = &[
         JOB_POD_SPEC,
     ),
     (
+        BuiltinKind::Job,
+        &["spec", "template", "spec", "restartPolicy"],
+        JOB_RESTART_POLICY,
+    ),
+    (
+        BuiltinKind::CronJob,
+        &[
+            "spec",
+            "jobTemplate",
+            "spec",
+            "template",
+            "spec",
+            "restartPolicy",
+        ],
+        JOB_RESTART_POLICY,
+    ),
+    (
         BuiltinKind::HorizontalPodAutoscaler,
         &["spec", "scaleTargetRef", "apiVersion"],
         "add the `apiVersion` of the workload to scale, such as `apps/v1`",
@@ -248,6 +265,8 @@ const REQUIRED_BEYOND_SCHEMA: &[(BuiltinKind, &[&str], &str)] = &[
 const POD_SPEC: &str = "add a pod `spec` with at least one container";
 const JOB_POD_SPEC: &str = "add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or \
      `Never`";
+const JOB_RESTART_POLICY: &str =
+    "add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept";
 const WORKLOAD_SPEC: &str =
     "add a `spec` with a `selector` and a pod `template` whose labels it matches";
 const SELECTOR: &str = "add a `selector` with `matchLabels` that the pod template's labels match";

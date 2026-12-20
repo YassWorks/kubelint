@@ -957,3 +957,62 @@ spec:
     - name: ""
       name: web
       image: nginx:1.27
+---
+# Reported: a Job pod template without `restartPolicy`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: no-restart-policy
+spec:
+  template:
+    spec:
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Reported: a CronJob pod template with a null `restartPolicy`, in flow style.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: null-restart-policy}
+spec: {schedule: "0 * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: ~, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+---
+# Reported: a Job pod template with an empty `restartPolicy`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: empty-restart-policy
+spec:
+  template:
+    spec:
+      restartPolicy: ""
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a Job pod template whose `restartPolicy` a `<<` merge key supplies.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: merged-restart-policy
+spec:
+  template:
+    spec:
+      <<: {restartPolicy: Never}
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a Job pod spec without `restartPolicy` whose mapping has a key that holds
+# a template placeholder, which may become `restartPolicy`.
+# e2e-skip: the server reads the placeholder as an unknown field
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: placeholder-restart-policy
+spec:
+  template:
+    spec:
+      "{{ .Values.policyKey }}": Never
+      containers:
+        - name: report
+          image: busybox:1.36
