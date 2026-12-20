@@ -5,6 +5,8 @@ It checks:
 
 - the `imagePullPolicy` of a container: `Always`, `IfNotPresent` or `Never`;
 - the `restartPolicy` of a pod: `Always`, `OnFailure` or `Never`;
+- the `restartPolicy` of a container or an init container, from Kubernetes 1.35:
+  `Always`, `OnFailure` or `Never`;
 - the `protocol` of a container port or a Service port: `TCP`, `UDP` or `SCTP`;
 - the `type` of a Service: `ClusterIP`, `NodePort`, `LoadBalancer` or `ExternalName`.
 
@@ -15,6 +17,12 @@ ReplicationController, only `OnFailure` or `Never` in a Job or a CronJob, and on
 one (`podFailurePolicy: {}`). A PodTemplate accepts all three. An empty value is not
 reported, as the API server replaces it with the default. In a Job or a CronJob that
 default, `Always`, is rejected, which KL1103 reports.
+
+A container's `restartPolicy` is checked only with `--kubernetes-version` 1.35 or
+later. A 1.34 server drops the field from a regular container and every value but
+`Always` from an init container, so nothing is rejected. From 1.35 the server rejects
+any other value, an empty one included. An ephemeral container is skipped: the server
+refuses ephemeral containers on create, and forbids a `restartPolicy` on one.
 
 The values are case sensitive, so `always` and `Tcp` are reported, with the value
 that was probably meant. The API schema does not list these values, so the rule reads

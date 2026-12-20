@@ -38,11 +38,11 @@ pub use writable_root_filesystem::WritableRootFilesystem;
 
 use kubelint_k8s::{Container, PodSpec};
 use kubelint_source::TextRange;
-use kubelint_yaml::{Entry, Node, ResolvedScalar};
+use kubelint_yaml::{Entry, Node};
 
 use crate::rules::correctness::has_placeholder;
 
-use super::{container_range, container_subject};
+use super::{container_range, container_subject, string_value};
 
 /// File names of the container runtime sockets: Docker, cri-dockerd, containerd, CRI-O
 /// and Podman.
@@ -131,11 +131,7 @@ fn security_contexts(
 /// The text of `value` when it is a non-empty string written in full, without a template
 /// placeholder. A number or boolean there is a schema problem that other rules own.
 fn written_string(value: &Node) -> Option<&str> {
-    value
-        .as_scalar()
-        .filter(|scalar| matches!(scalar.resolve_kubernetes(), ResolvedScalar::String))
-        .map(|scalar| scalar.value.as_str())
-        .filter(|text| !text.is_empty() && !has_placeholder(text))
+    string_value(value).filter(|text| !text.is_empty() && !has_placeholder(text))
 }
 
 /// "container `web`", or "the pod" for a pod-level setting.

@@ -13,7 +13,7 @@ mod tests;
 
 use kubelint_k8s::{Container, Object};
 use kubelint_source::TextRange;
-use kubelint_yaml::Node;
+use kubelint_yaml::{Node, ResolvedScalar};
 
 use crate::{Rule, RuleMeta};
 
@@ -97,4 +97,13 @@ fn container_range(container: Container<'_>) -> TextRange {
         .name()
         .or_else(|| container.node().entries().next().map(|entry| &entry.key))
         .map_or(container.node().range, |node| node.range)
+}
+
+/// The text of `value` when the API server reads it as a string. A number or boolean
+/// there is a schema problem that KL1102 owns.
+fn string_value(value: &Node) -> Option<&str> {
+    value
+        .as_scalar()
+        .filter(|scalar| scalar.resolve_kubernetes() == ResolvedScalar::String)
+        .map(|scalar| scalar.value.as_str())
 }

@@ -135,4 +135,32 @@ error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-lowerc
     |                      ^^^^^
   = help: did you mean `Never`? Only `Never` is accepted when the Job has a `podFailurePolicy`
 
-19 finding(s) in 41 object(s)
+error[KL1106]: `restartPolicy` of container `web` of Pod `container-restart-policy` cannot be `Sometimes`
+   --> correctness/KL1106.yaml:566:22
+    |
+566 |       restartPolicy: Sometimes
+    |                      ^^^^^^^^^
+  = help: use one of `Always`, `OnFailure`, `Never`, or leave it out
+
+error[KL1106]: `restartPolicy` of container `proxy` of Deployment `init-restart-policy` cannot be `always`
+   --> correctness/KL1106.yaml:572:164
+    |
+572 | spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {initContainers: [{name: proxy, image: "busybox:1.36", restartPolicy: always}], containers: [{name: web, image: "nginx:1.27"}]}}}
+    |                                                                                                                                                                    ^^^^^^
+  = help: did you mean `Always`? The values are `Always`, `OnFailure`, `Never`
+
+error[KL1106]: `restartPolicy` of container `report` of Job `empty-container-restart-policy` cannot be empty
+   --> correctness/KL1106.yaml:586:26
+    |
+586 |           restartPolicy: ""
+    |                          ^^
+  = help: use one of `Always`, `OnFailure`, `Never`, or leave it out
+
+error[KL1106]: `restartPolicy` of container `web` of StatefulSet `non-ascii-container-restart-policy` cannot be `nevér`
+   --> correctness/KL1106.yaml:657:26
+    |
+657 |           restartPolicy: nevér
+    |                          ^^^^^
+  = help: did you mean `Never`? The values are `Always`, `OnFailure`, `Never`
+
+23 finding(s) in 50 object(s)

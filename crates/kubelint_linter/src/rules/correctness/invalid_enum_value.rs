@@ -1,12 +1,12 @@
 //! KL1106 `invalid-enum-value`.
 
 use kubelint_diagnostics::Severity;
-use kubelint_k8s::{BuiltinKind, Object};
+use kubelint_k8s::{BuiltinKind, ContainerKind, Object};
 use kubelint_schema::ProblemKind;
 use kubelint_yaml::Node;
 
 use super::{has_placeholder, shown};
-use crate::rules::object_subject;
+use crate::rules::{container_subject, object_subject, string_value};
 use crate::{Category, ObjectContext, Rule, RuleMeta, did_you_mean};
 
 /// Reports a string outside the values the API server accepts for its field, such as
@@ -96,6 +96,56 @@ impl Rule for InvalidEnumValue {
             };
             cx.report(cx.diagnostic(policy.range, message).with_help(help));
         }
+        if cx.kubernetes_version().minor() >= CONTAINER_RESTART_POLICY_CHECKED {
+            check_container_restart_policies(cx);
+        }
+    }
+}
+
+/// The first minor version whose server validates a container `restartPolicy`. Before
+/// it, the server drops the field:
+/// <https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/api/pod/util.go#L2087>
+const CONTAINER_RESTART_POLICY_CHECKED: u32 = 35;
+
+/// Reports a container `restartPolicy` outside [`POD_RESTART_POLICIES`], an empty one
+/// included:
+/// <https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/apis/core/validation/validation.go#L3796>.
+/// Ephemeral containers are skipped: the server refuses them on create
+/// (<https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/apis/core/validation/validation.go#L5770>)
+/// and forbids a `restartPolicy` on one.
+fn check_container_restart_policies(cx: &mut ObjectContext<'_>) {
+    let object = cx.object();
+    let Some(pod) = object.pod_spec() else {
+        return;
+    };
+    for container in pod
+        .containers()
+        .filter(|container| container.kind() != ContainerKind::Ephemeral)
+    {
+        let Some(value) = container.node().get("restartPolicy") else {
+            continue;
+        };
+        let Some(text) = string_value(value)
+            .filter(|text| !POD_RESTART_POLICIES.contains(text) && !has_placeholder(text))
+        else {
+            continue;
+        };
+        let written = if text.is_empty() {
+            "empty".to_owned()
+        } else {
+            format!("`{}`", shown(text))
+        };
+        let message = format!(
+            "`restartPolicy` of {} of {} cannot be {written}",
+            container_subject(container),
+            object_subject(object),
+        );
+        let list = values(POD_RESTART_POLICIES, ", ");
+        let help = match did_you_mean(text, POD_RESTART_POLICIES.iter().copied()) {
+            Some(value) => format!("did you mean `{value}`? The values are {list}"),
+            None => format!("use one of {list}, or leave it out"),
+        };
+        cx.report(cx.diagnostic(value.range, message).with_help(help));
     }
 }
 
@@ -148,3 +198,6 @@ fn values(values: &[&str], separator: &str) -> String {
         .collect::<Vec<_>>()
         .join(separator)
 }
+
+#[cfg(test)]
+mod tests;
