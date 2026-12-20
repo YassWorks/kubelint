@@ -53,10 +53,10 @@ impl Rule for InvalidEnumValue {
                 continue;
             }
             let message = format!(
-                "`{}` of {} cannot be `{}`",
+                "`{}` of {} cannot be {}",
                 problem.path,
                 object_subject(object),
-                shown(text)
+                written(text)
             );
             let list = values(allowed, ", ");
             let help = match did_you_mean(text, allowed.iter().copied()) {
@@ -130,15 +130,11 @@ fn check_container_restart_policies(cx: &mut ObjectContext<'_>) {
         else {
             continue;
         };
-        let written = if text.is_empty() {
-            "empty".to_owned()
-        } else {
-            format!("`{}`", shown(text))
-        };
         let message = format!(
-            "`restartPolicy` of {} of {} cannot be {written}",
+            "`restartPolicy` of {} of {} cannot be {}",
             container_subject(container),
             object_subject(object),
+            written(text)
         );
         let list = values(POD_RESTART_POLICIES, ", ");
         let help = match did_you_mean(text, POD_RESTART_POLICIES.iter().copied()) {
@@ -189,6 +185,15 @@ fn template_restart_policy(object: Object<'_>) -> Option<TemplatePolicy<'_>> {
         allowed: if failure_policy { NEVER } else { allowed },
         failure_policy,
     })
+}
+
+/// The value as a message shows it: quoted, or "empty".
+fn written(text: &str) -> String {
+    if text.is_empty() {
+        "empty".to_owned()
+    } else {
+        format!("`{}`", shown(text))
+    }
 }
 
 fn values(values: &[&str], separator: &str) -> String {

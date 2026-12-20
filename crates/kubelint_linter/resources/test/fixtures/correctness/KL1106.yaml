@@ -685,3 +685,232 @@ spec:
   containers:
     - name: web
       image: nginx:1.27
+---
+# Reported: an external traffic policy in the wrong case.
+apiVersion: v1
+kind: Service
+metadata:
+  name: external-traffic-policy
+spec:
+  type: NodePort
+  externalTrafficPolicy: local
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+# Reported: an internal traffic policy in the wrong case.
+apiVersion: v1
+kind: Service
+metadata:
+  name: internal-traffic-policy
+spec:
+  internalTrafficPolicy: cluster
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+# Reported: an IP family policy in the wrong case.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ip-family-policy
+spec:
+  ipFamilyPolicy: singleStack
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+# Reported: a session affinity in the wrong case, in flow style.
+apiVersion: v1
+kind: Service
+metadata: {name: session-affinity}
+spec: {sessionAffinity: clientip, selector: {app: web}, ports: [{port: 80}]}
+---
+# Reported: a mount propagation in the wrong case.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mount-propagation
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      volumeMounts:
+        - name: cache
+          mountPath: /cache
+          mountPropagation: hostToContainer
+  volumes:
+    - name: cache
+      emptyDir: {}
+---
+# Reported: an EndpointSlice port protocol in the wrong case.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: endpoint-protocol
+addressType: IPv4
+endpoints:
+  - addresses: ["10.0.0.1"]
+ports:
+  - port: 80
+    protocol: tcp
+---
+# Reported: an ephemeral container pull policy in the wrong case.
+# e2e-skip: the server refuses ephemeral containers on create
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-pull-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+  ephemeralContainers:
+    - name: debug
+      image: busybox:1.36
+      imagePullPolicy: always
+---
+# Reported: an empty internal traffic policy, which has no default.
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-internal-traffic-policy
+spec:
+  internalTrafficPolicy: ""
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+# Reported: an empty IP family policy, which has no default.
+apiVersion: v1
+kind: Service
+metadata:
+  name: empty-ip-family-policy
+spec:
+  ipFamilyPolicy: ""
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+# Reported: an empty mount propagation, which has no default.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-mount-propagation
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      volumeMounts:
+        - name: cache
+          mountPath: /cache
+          mountPropagation: ""
+  volumes:
+    - name: cache
+      emptyDir: {}
+---
+# Reported: an empty EndpointSlice port protocol, which has no default.
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: empty-endpoint-protocol
+addressType: IPv4
+endpoints:
+  - addresses: ["10.0.0.1"]
+ports:
+  - port: 80
+    protocol: ""
+---
+# Not reported: allowed values of the Service, mount and EndpointSlice fields, and the
+# empty traffic policy and session affinity, which the server replaces with the default.
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-policies
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  internalTrafficPolicy: Cluster
+  ipFamilyPolicy: SingleStack
+  sessionAffinity: ClientIP
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: other-service-policies
+spec:
+  type: NodePort
+  externalTrafficPolicy: ""
+  internalTrafficPolicy: Local
+  ipFamilyPolicy: PreferDualStack
+  sessionAffinity: ""
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mount-propagations
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      volumeMounts:
+        - {name: cache, mountPath: /a, mountPropagation: None}
+        - {name: cache, mountPath: /b, mountPropagation: HostToContainer}
+        - {name: cache, mountPath: /c, mountPropagation: ~}
+  volumes:
+    - name: cache
+      emptyDir: {}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: endpoint-protocols
+addressType: IPv4
+endpoints:
+  - addresses: ["10.0.0.1"]
+ports:
+  - {name: tcp, port: 80, protocol: TCP}
+  - {name: udp, port: 53, protocol: UDP}
+  - {name: sctp, port: 9, protocol: SCTP}
+---
+# Reported: an Endpoints port protocol in the wrong case.
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: endpoints-protocol
+subsets:
+  - addresses: [{ip: "10.0.0.1"}]
+    ports:
+      - port: 80
+        protocol: tcp
+---
+# Not reported: an empty Endpoints port protocol, which the server replaces with `TCP`,
+# null Service policies, and an empty external traffic policy on a ClusterIP Service.
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: empty-endpoints-protocol
+subsets:
+  - addresses: [{ip: "10.0.0.1"}]
+    ports:
+      - port: 80
+        protocol: ""
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: null-service-policies
+spec:
+  type: NodePort
+  internalTrafficPolicy: ~
+  ipFamilyPolicy: ~
+  selector: {app: web}
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cluster-ip-external-policy
+spec:
+  externalTrafficPolicy: ""
+  selector: {app: web}
+  ports: [{port: 80}]

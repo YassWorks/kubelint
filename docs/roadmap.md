@@ -95,11 +95,12 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
   supported when podFailurePolicy is specified`
 - [x] KL1106 checks a container's `restartPolicy`, through `--kubernetes-version`: 1.34
   drops an unknown value on a regular container, while 1.37 rejects it
-- [ ] KL1106 checks more fields with a fixed set of values: a Service
-  `externalTrafficPolicy`, a volume mount's `mountPropagation`, an EndpointSlice port's
-  `protocol`, and the `imagePullPolicy` of an ephemeral container (checked against the
-  upstream validation source only, since the server refuses ephemeral containers on
-  create)
+- [x] KL1106 checks more fields with a fixed set of values: a Service
+  `externalTrafficPolicy`, `internalTrafficPolicy`, `ipFamilyPolicy` and
+  `sessionAffinity`, a volume mount's `mountPropagation`, the `protocol` of an Endpoints
+  or EndpointSlice port, and the `imagePullPolicy` of an ephemeral container (checked
+  through the `ephemeralcontainers` subresource, since the server refuses ephemeral
+  containers on create). An empty string is reported for the fields without a default
 - [ ] KL1102 reports an integer outside the range of its field (`replicas: 3000000000`
   for an `int32`). This keeps `format` in the embedded schemas, so it edits the decision
   in `architecture.md` that drops every `format` but `byte` and `date-time`
@@ -265,9 +266,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
   ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
   PriorityLevelConfiguration without one.
-- KL1106 does not check other fields with a fixed set of values yet, such as the
-  `protocol` of an EndpointSlice port, a Service `externalTrafficPolicy` or a volume
-  mount's `mountPropagation`.
+- KL1106 does not check other fields with a fixed set of values yet, such as a pod's
+  `dnsPolicy` or a container's `terminationMessagePolicy`, which a v1.37.4 server
+  rejects in the wrong case (`clusterfirst`, `file`).
+- KL1106's help for a Service `externalTrafficPolicy` on a Service that is not
+  reachable from outside the cluster (ClusterIP without `externalIPs`), or an
+  `ipFamilyPolicy` on an ExternalName Service, suggests a value that the server also
+  rejects (`may only be set for externally-accessible services`, `may not be set for
+  ExternalName services`). The finding is right, the help should say to remove the
+  field.
 - KL1104 follows the deprecation guide, which lists only versions a default server
   served. Older removals of alpha versions (`batch/v2alpha1` `CronJob`,
   `settings.k8s.io/v1alpha1` `PodPreset`) and `apps/v1beta1` and `apps/v1beta2`
@@ -286,8 +293,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1104 and KL1105 check the items of a `kind: List` but not those of a typed list:
   a `kind: EndpointsList` with a `v1` `Endpoints` item gets no finding, although the
   server warns about it.
-- KL1106 does not check the `imagePullPolicy` of an ephemeral container
-  (`EphemeralContainer` is not in `ALLOWED_VALUES`), so `always` there gets no finding.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
 - KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
