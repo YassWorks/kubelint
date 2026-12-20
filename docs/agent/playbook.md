@@ -436,7 +436,9 @@ Traps earlier runs fell into. Add new ones as you find them.
   that branch onto `origin/main` once the reviewed PR is merged.
   To run several self-reviews at once, give each its own worktree: `e2e-apiserver.sh`
   keeps one server per checkout (state under `<checkout>/target/e2e`), so none replaces
-  another's. Each new worktree downloads the Kubernetes binaries again.
+  another's. Each new worktree downloads the Kubernetes binaries again. `cargo xtask
+  e2e` refuses a `KUBECONFIG` that names another checkout's server (`KUBECONFIG must
+  name the server of .github/scripts/e2e-apiserver.sh`), so start the worktree's own.
 - An end to end needle with `*` matches any text, so `no matches for kind "*"` also
   matches a misspelled kind or a missing CRD, which the rule does not report. Write the
   exact answer for each case (`no matches for kind "  "` for a kind of two spaces), and
@@ -473,10 +475,12 @@ Traps earlier runs fell into. Add new ones as you find them.
   newest. The server's answer for the same mistake can differ between versions: a
   missing HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
   `must be greater than 0` on 1.34.
-- An empty string is not a value outside a field's allowed set: the server replaces
-  `imagePullPolicy: ""` or `type: ""` with the default before it validates, so it
-  accepts them. Add an empty string case to every rule that checks a value against a
-  set, next to the null case.
+- Whether an empty string is a value outside a field's allowed set depends on the
+  field. The server replaces `imagePullPolicy: ""` or `type: ""` with the default
+  before it validates, so it accepts them, but a field without a default rejects `""`
+  (a container `restartPolicy` from 1.35, `mountPropagation`). Run the empty string
+  against the server for every field a rule checks against a set, and add a case for
+  it next to the null case.
 - The validator never visits an object that is absent or null, so the fields it
   requires get no `MissingField` problem: a Job without `spec` gets none for
   `spec.template`, although the server rejects it. Record such cases as known gaps
@@ -659,6 +663,18 @@ Traps earlier runs fell into. Add new ones as you find them.
   next to the field does not silence it. Point at the value only when the mapping's
   range contains it, else at the key (`range` in `missing_required_field.rs`), and add
   an alias and a merge key case. Self-review found this for empty values in KL1103.
+
+- A server version can drop a field without a word instead of rejecting it (a 1.34
+  server drops a regular container's `restartPolicy`). `kubectl apply --dry-run=server
+  -o jsonpath='{...}'` on the field shows whether it survived: an empty answer means
+  the server dropped it, so a rule must not report it for that version.
+- When the next item changes the same files as a PR still in CI (a fixture, a rule),
+  branch from that PR's head instead of `origin/main`. After the PR
+  is squash-merged or amended, move the stacked commit with
+  `git rebase --onto <new parent> <old parent>`. When both sides appended cases to the
+  same fixture, resolving the conflict by joining the two sides can cut a document in
+  half. Rebuild the fixture instead: the new parent's file plus the cases the stacked
+  commit added after its old parent's file, then accept the snapshots again.
 
 ## Keeping this playbook healthy
 
