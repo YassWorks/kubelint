@@ -1071,8 +1071,12 @@ KL1106 reads the allowed values of a field from `ALLOWED_VALUES` in
 `kubelint_schema/src/enums.rs`, keyed by definition and field like the KL1103 list, and
 the validator reports a string outside them as an `UnsupportedValue` problem. It looks
 the definition up only for a field whose name is in the table. A value of another type
-stays a `WrongType` problem for KL1102, and a null or an empty string is not reported,
-as the server replaces both with the default before it validates. Each field has a
+stays a `WrongType` problem for KL1102, and a null is never reported. Each row also
+records what the server does with an empty string: `Empty::Defaulted` when it accepts
+`""` (defaulting replaces it, as for `imagePullPolicy`, or the field may stay unset),
+`Empty::Rejected` when it validates `""` like any other value (`mountPropagation`,
+`internalTrafficPolicy`, `ipFamilyPolicy`, an EndpointSlice port's `protocol`). Each
+field has a
 reported fixture case that the end to end check sends to the server, which answers
 `Unsupported value`. The table holds one set per field. The one field whose values
 depend on where it is, a pod template's `restartPolicy`, is checked by KL1106 itself:
@@ -1080,7 +1084,17 @@ depend on where it is, a pod template's `restartPolicy`, is checked by KL1106 it
 accepts fewer values than a pod (only `Always` in a workload, `OnFailure` or `Never` in
 a Job or CronJob), and the rule finds the template through `Object::pod_spec`. An
 `UnsupportedValue` problem on that same value is reported by that check instead, so
-the help lists only the values the template accepts.
+the help lists only the values the template accepts. A container's `restartPolicy`,
+which only 1.35 and later validate, is checked by KL1106 itself for the same reason.
+
+**Why** the empty string flag: these fields are pointers or have no default, so a
+written `""` reaches validation and the server answers `Unsupported value: ""`, while
+the server fills in `""` for the others. Each row's choice was run against a v1.37.4
+server.
+
+**Rejected:** skipping `""` everywhere (misses objects the server rejects); reporting
+`""` everywhere (false positives on `imagePullPolicy: ""` and the other defaulted
+fields).
 
 **Why:** the published OpenAPI documents carry no `enum`, so the values have to be
 written down. Checking them in the validator walk reuses its field paths and its

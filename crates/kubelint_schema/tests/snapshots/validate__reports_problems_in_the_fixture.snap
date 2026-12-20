@@ -29,11 +29,12 @@ expression: render(FIXTURE)
 126:5 tpye: unknown field (7 known): `tpye`
 155:11 revision: wrong type, expected integer: `9223372036854775808`
 169:5 spec.versions[0].served: missing field `served` of io.k8s.apiextensions-apiserver.pkg.apis.apiextensions.v1.CustomResourceDefinitionVersion: `name: v1`
-213:18 spec.restartPolicy: unsupported value, allowed Always, OnFailure, Never: `Sometimes`
-217:24 spec.containers[0].imagePullPolicy: unsupported value, allowed Always, IfNotPresent, Never: `always`
-218:45 spec.containers[0].ports[0].protocol: wrong type, expected string: `6`
-226:22 metadata.creationTimestamp: wrong type, expected date-time string: `2024`
-229:11 binaryData[number]: wrong type, expected base64 string: `12`
-243:20 spec.template.spec.containers[0].name: empty field `name` of io.k8s.api.core.v1.Container: `{name: "", image: "nginx:1.27", ports: [{containerPort: 0}]}`
-250:13 spec.selector: wrong type, expected mapping: `""`
-253:7 spec.template.spec.containers: empty field `containers` of io.k8s.api.core.v1.PodSpec: `containers: []`
+214:18 spec.restartPolicy: unsupported value, allowed Always, OnFailure, Never: `Sometimes`
+218:24 spec.containers[0].imagePullPolicy: unsupported value, allowed Always, IfNotPresent, Never: `always`
+219:45 spec.containers[0].ports[0].protocol: wrong type, expected string: `6`
+220:65 spec.containers[0].volumeMounts[0].mountPropagation: unsupported value, allowed Bidirectional, HostToContainer, None: `""`
+228:22 metadata.creationTimestamp: wrong type, expected date-time string: `2024`
+231:11 binaryData[number]: wrong type, expected base64 string: `12`
+245:20 spec.template.spec.containers[0].name: empty field `name` of io.k8s.api.core.v1.Container: `{name: "", image: "nginx:1.27", ports: [{containerPort: 0}]}`
+252:13 spec.selector: wrong type, expected mapping: `""`
+255:7 spec.template.spec.containers: empty field `containers` of io.k8s.api.core.v1.PodSpec: `containers: []`

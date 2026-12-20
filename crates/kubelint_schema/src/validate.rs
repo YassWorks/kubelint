@@ -260,8 +260,9 @@ fn last_entries(entries: &[Entry]) -> impl Iterator<Item = (&str, &Entry)> {
 }
 
 /// The values the API server accepts for `field` of the object that `definition` names,
-/// when `value` is a string outside them. A value of another type is a wrong type, and
-/// the server fills in an empty string like a null before it validates.
+/// when `value` is a string outside them. A value of another type is a wrong type. An
+/// empty string counts only for a field without a default, as the server fills in the
+/// others like a null before it validates.
 fn unsupported<'a>(
     definition: impl FnOnce() -> Option<&'a str>,
     field: &str,
@@ -270,11 +271,12 @@ fn unsupported<'a>(
     if !enums::has_allowed_values(field) {
         return None;
     }
-    let allowed = enums::allowed_values(definition()?, field)?;
+    let (allowed, empty) = enums::allowed_values(definition()?, field)?;
     let scalar = value.as_scalar()?;
     let is_string = scalar.resolve_kubernetes() == ResolvedScalar::String;
     let text = scalar.value.as_str();
-    (is_string && !text.is_empty() && !allowed.contains(&text)).then_some(allowed)
+    (is_string && (empty == enums::Empty::Rejected || !text.is_empty()) && !allowed.contains(&text))
+        .then_some(allowed)
 }
 
 impl Schema {
