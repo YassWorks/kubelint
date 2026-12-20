@@ -110,7 +110,8 @@ more than that, and some of it is out of reach for a static tool.
   these fields, such as `name: ""`, counts as missing.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
   `imagePullPolicy`, a pod `restartPolicy` (by kind for a pod template, and by
-  `podFailurePolicy` in a Job or CronJob), port `protocol` and the Service `type`.
+  `podFailurePolicy` in a Job or CronJob), a container `restartPolicy` from 1.35 (1.34
+  drops an unknown one), port `protocol` and the Service `type`.
   Other fields with a fixed set of values are not checked yet.
 - **Whether a group version is served.** An alpha or beta API that a cluster must enable
   is checked like any other, although a default API server does not serve it.

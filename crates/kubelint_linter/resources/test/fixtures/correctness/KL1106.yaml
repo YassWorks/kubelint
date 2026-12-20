@@ -553,3 +553,135 @@ spec:
       containers:
         - name: report
           image: busybox:1.36
+---
+# Reported from 1.35: a container restart policy that does not exist.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: container-restart-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      restartPolicy: Sometimes
+---
+# Reported from 1.35: an init container restart policy in the wrong case, in flow style.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: init-restart-policy}
+spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {initContainers: [{name: proxy, image: "busybox:1.36", restartPolicy: always}], containers: [{name: web, image: "nginx:1.27"}]}}}
+---
+# Reported from 1.35: an empty container restart policy, in a Job.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: empty-container-restart-policy
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+          restartPolicy: ""
+---
+# Not reported: the container restart policies a server accepts, a sidecar init
+# container and a null value.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: container-restart-policies
+spec:
+  initContainers:
+    - name: proxy
+      image: busybox:1.36
+      restartPolicy: Always
+  containers:
+    - name: always
+      image: busybox:1.36
+      restartPolicy: Always
+    - name: on-failure
+      image: busybox:1.36
+      restartPolicy: OnFailure
+    - name: never
+      image: busybox:1.36
+      restartPolicy: Never
+    - name: "null"
+      image: busybox:1.36
+      restartPolicy: ~
+---
+# Not reported: a container restart policy that holds a template placeholder.
+# e2e-skip: the server reads the placeholder as the value
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placeholder-container-restart-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      restartPolicy: ${RESTART_POLICY}
+---
+# Not reported: an ephemeral container restart policy, which the server forbids for any
+# value.
+# e2e-skip: the server refuses ephemeral containers on create
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-restart-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+  ephemeralContainers:
+    - name: debug
+      image: busybox:1.36
+      restartPolicy: Sometimes
+---
+# Reported from 1.35: a container restart policy with non-ASCII text, in a StatefulSet.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: non-ascii-container-restart-policy
+spec:
+  serviceName: web
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+          restartPolicy: nevér
+---
+# Not reported: a container restart policy that is a number, a wrong type (KL1102).
+# e2e-skip: the server rejects the number while decoding, before it checks the values
+apiVersion: v1
+kind: Pod
+metadata:
+  name: number-container-restart-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+      restartPolicy: 1
+---
+# Not reported: a sidecar init container with restart rules.
+# e2e-skip 1.34: the server rejects `restartPolicyRules`, which the rule does not report
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sidecar-restart-rules
+spec:
+  initContainers:
+    - name: proxy
+      image: busybox:1.36
+      restartPolicy: Always
+      restartPolicyRules:
+        - action: Restart
+          exitCodes: {operator: In, values: [42]}
+  containers:
+    - name: web
+      image: nginx:1.27
