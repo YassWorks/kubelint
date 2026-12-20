@@ -4,6 +4,18 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.36.0] - 2026-12-20
+
+### Features
+
+- check a pod template's restartPolicy by kind in KL1106 (#230)
+- report empty required values in KL1103 (#229)
+- report the nested fields KL1103 misses beyond the schema (#228)
+
+### Other changes
+
+- give each test client its own folder (#226)
+
 ## [0.35.0] - 2026-12-19
 
 ### Features
