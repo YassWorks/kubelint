@@ -87,7 +87,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
   `scaleTargetRef` `apiVersion: ""`
 - [x] KL1106 checks a pod template's `restartPolicy` by where it is (only `Always` in a
   workload, `OnFailure` or `Never` in a Job)
-- [ ] KL1103 reports a Job or CronJob pod template without a `restartPolicy`, or with a
+- [x] KL1103 reports a Job or CronJob pod template without a `restartPolicy`, or with a
   null or empty one, which a v1.37.4 server rejects with `Required value: valid values:
   "OnFailure", "Never"`
 - [ ] KL1106 reports `restartPolicy: OnFailure` in a Job or CronJob that sets

@@ -548,4 +548,25 @@ error[KL1103]: Pod `block-empty-name` has an empty `spec.containers[0].name`
     |       ^^^^
   = help: add a `name` that no other container of the pod uses
 
-78 finding(s) in 102 object(s)
+error[KL1103]: Job `no-restart-policy` has no `spec.template.spec.restartPolicy`
+   --> correctness/KL1103.yaml:969:7
+    |
+969 |       containers:
+    |       ^^^^^^^^^^
+  = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
+
+error[KL1103]: CronJob `null-restart-policy` has no `spec.jobTemplate.spec.template.spec.restartPolicy`
+   --> correctness/KL1103.yaml:977:70
+    |
+977 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: ~, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+    |                                                                      ^^^^^^^^^^^^^
+  = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
+
+error[KL1103]: Job `empty-restart-policy` has an empty `spec.template.spec.restartPolicy`
+   --> correctness/KL1103.yaml:987:22
+    |
+987 |       restartPolicy: ""
+    |                      ^^
+  = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
+
+81 finding(s) in 107 object(s)

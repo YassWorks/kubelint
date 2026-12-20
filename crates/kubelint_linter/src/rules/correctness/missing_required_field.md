@@ -18,8 +18,9 @@ validation rejects when they are missing, null or empty:
 - the other fields the server requires and no schema marks as required: the pod
   `template` of a ReplicaSet, ReplicationController or PodTemplate, the pod `spec` of
   every pod template, the `spec` of a CronJob's `jobTemplate`, the `apiVersion` of a
-  HorizontalPodAutoscaler's `scaleTargetRef`, and the `ports` of a Service that is not
-  headless (`clusterIP: None`) or of type `ExternalName`.
+  HorizontalPodAutoscaler's `scaleTargetRef`, the `restartPolicy` of the pod template of
+  a Job or CronJob, which the server defaults to `Always`, a value a Job rejects, and the `ports` of a Service
+  that is not headless (`clusterIP: None`) or of type `ExternalName`.
 
 A null list item counts as an empty mapping, as the API server reads it, so
 `containers: [~]` has a container without a name. A null field (`spec: ~`, `spec:`)
