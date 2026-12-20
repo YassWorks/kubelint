@@ -107,4 +107,32 @@ error[KL1106]: `restartPolicy` of the pod template of Deployment `lowercase-rest
     |                      ^^^^^^
   = help: did you mean `Always`? This pod template accepts only `Always`
 
-15 finding(s) in 29 object(s)
+error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-on-failure` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:390:22
+    |
+390 |       restartPolicy: OnFailure
+    |                      ^^^^^^^^^
+  = help: only `Never` is accepted when the Job has a `podFailurePolicy`
+
+error[KL1106]: `restartPolicy` of the pod template of CronJob `empty-failure-policy` cannot be `OnFailure`
+   --> correctness/KL1106.yaml:399:107
+    |
+399 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {podFailurePolicy: {}, template: {spec: {restartPolicy: OnFailure, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+    |                                                                                                           ^^^^^^^^^
+  = help: only `Never` is accepted when the Job has a `podFailurePolicy`
+
+error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-always` cannot be `Always`
+   --> correctness/KL1106.yaml:410:22
+    |
+410 |       restartPolicy: Always
+    |                      ^^^^^^
+  = help: only `Never` is accepted when the Job has a `podFailurePolicy`
+
+error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-lowercase` cannot be `never`
+   --> correctness/KL1106.yaml:472:22
+    |
+472 |       restartPolicy: never
+    |                      ^^^^^
+  = help: did you mean `Never`? Only `Never` is accepted when the Job has a `podFailurePolicy`
+
+19 finding(s) in 41 object(s)

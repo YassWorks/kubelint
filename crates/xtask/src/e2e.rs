@@ -307,6 +307,7 @@ pub const CHECKS: &[Check] = &[
         needles: &[
             "Unsupported value: \"",
             "restartPolicy: Required value: valid values: \"OnFailure\", \"Never\"",
+            "only \"Never\" is supported when podFailurePolicy is specified",
         ],
     },
     Check {

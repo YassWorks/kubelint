@@ -20,6 +20,9 @@ fn describe(text: &str) -> String {
             continue;
         };
         let _ = writeln!(out, "{kind}: pod spec {:?}", pod.node().range);
+        if let Some(job) = object.job_spec() {
+            let _ = writeln!(out, "  job spec {:?}", job.range);
+        }
         if let Some(sc) = pod.security_context() {
             let _ = writeln!(out, "  pod securityContext {:?}", sc.range);
         }

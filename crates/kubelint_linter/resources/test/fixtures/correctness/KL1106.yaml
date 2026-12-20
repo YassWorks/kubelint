@@ -372,3 +372,184 @@ spec:
       containers:
         - name: report
           image: busybox:1.36
+---
+# Reported: a Job with a pod failure policy whose pod template restarts on failure.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-policy-on-failure
+spec:
+  podFailurePolicy:
+    rules:
+      - action: FailJob
+        onExitCodes:
+          operator: In
+          values: [42]
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Reported: a CronJob with an empty pod failure policy, in flow style.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: empty-failure-policy}
+spec: {schedule: "0 * * * *", jobTemplate: {spec: {podFailurePolicy: {}, template: {spec: {restartPolicy: OnFailure, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+---
+# Reported once: a Job with a pod failure policy whose pod template restarts always.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-policy-always
+spec:
+  podFailurePolicy: {rules: []}
+  template:
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a Job with a pod failure policy and `Never`, and a Job with a null pod
+# failure policy and `OnFailure`.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-policy-never
+spec:
+  podFailurePolicy:
+    rules:
+      - action: Ignore
+        onPodConditions:
+          - type: DisruptionTarget
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: null-failure-policy
+spec:
+  podFailurePolicy: ~
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a pod failure policy that is a template placeholder, which may become
+# null.
+# e2e-skip: the server cannot decode the placeholder as a pod failure policy
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: placeholder-failure-policy
+spec:
+  podFailurePolicy: "{{ .Values.podFailurePolicy }}"
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Reported: a Job with a pod failure policy and a restart policy in the wrong case.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-policy-lowercase
+spec:
+  podFailurePolicy: {rules: []}
+  template:
+    spec:
+      restartPolicy: never
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a CronJob with a pod failure policy and `Never`.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: failure-policy-never
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      podFailurePolicy: {rules: []}
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: report
+              image: busybox:1.36
+---
+# Not reported: a Job with a pod failure policy and a restart policy that holds a
+# template placeholder.
+# e2e-skip: the server reads the placeholder as the value
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: failure-policy-placeholder-restart
+spec:
+  podFailurePolicy: {rules: []}
+  template:
+    spec:
+      restartPolicy: ${RESTART_POLICY}
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a pod failure policy at the wrong level, which is not the Job's.
+# e2e-skip: the server reads the misplaced field as unknown, which KL1101 reports
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: misplaced-failure-policy
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    podFailurePolicy: {rules: []}
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: report
+              image: busybox:1.36
+---
+# Not reported: a pod failure policy tagged as null, which the server reads as none.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tagged-null-failure-policy
+spec:
+  podFailurePolicy: !!null ""
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
+---
+# Not reported: a pod failure policy written as a string, which KL1102 reports.
+# e2e-skip: the server cannot decode the string as a pod failure policy
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: string-failure-policy
+spec:
+  podFailurePolicy: ""
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: report
+          image: busybox:1.36
