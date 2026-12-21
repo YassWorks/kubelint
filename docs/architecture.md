@@ -1007,8 +1007,8 @@ problem with the `TextRange` of the offending key or value. Its rules:
 - Scalars are typed with `Node::resolve_kubernetes`, the YAML 1.1 rules `kubectl` uses,
   so the validator agrees with what would be sent. An integer field also takes an
   integral float such as `1.0` or `1e2`, which `kubectl` sends as a JSON integer, as
-  long as it fits the field's 32 or 64 bits. A number field takes any finite number, and a string or boolean field only its own
-  type.
+  long as it fits the field's 32 or 64 bits. A number field takes any finite number,
+  and a string or boolean field only its own type.
 - An object whose group version kind is not in the selected version is skipped without
   a finding. That covers custom resources, removed versions (KL1104 reports those) and
   group versions added after the selected version.
