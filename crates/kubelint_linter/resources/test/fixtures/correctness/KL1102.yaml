@@ -227,6 +227,15 @@ spec:
         - name: web
           image: nginx:1.27
 ---
+# Reported: a number outside 32 bits for an IntOrString, which holds a 32-bit integer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: huge-target-port
+spec:
+  selector: {app: web}
+  ports: [{port: 80, targetPort: 3000000000}]
+---
 # Reported: a whole float outside the range of a 32-bit integer field, in flow style.
 apiVersion: v1
 kind: Pod
@@ -295,8 +304,8 @@ spec:
           livenessProbe:
             httpGet: {path: /, port: http}
 ---
-# Not reported: the largest 32-bit integer, as an integer and as a whole float, and a
-# number beyond 32 bits in a 64-bit integer field.
+# Not reported: the largest 32-bit integer, as an integer and as a whole float, and
+# numbers beyond 32 bits in a 64-bit integer field.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -310,10 +319,36 @@ spec:
     metadata:
       labels: {app: web}
     spec:
-      terminationGracePeriodSeconds: 3000000000
+      terminationGracePeriodSeconds: 3e9
       containers:
         - name: web
           image: nginx:1.27
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: long
+spec:
+  activeDeadlineSeconds: 3000000000
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: job
+          image: busybox:1.36
+---
+# Not reported: the smallest 32-bit integer, as an integer and as a whole float.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: lowest
+value: -2147483648
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: lowest-float
+value: -2147483648.0
 ---
 # Not reported: an env var value, a label value and a quantity of the wrong type,
 # which KL1009, KL1010 and KL1007 report.

@@ -330,7 +330,8 @@ impl RawShape {
             "boolean" => Shape::Scalar(Scalar::Boolean),
             "integer" => Shape::Scalar(match self.format.as_deref() {
                 None => Scalar::Integer,
-                Some(_) => Scalar::Int32,
+                Some("int32") => Scalar::Int32,
+                Some(other) => return Err(format!("unknown integer format `{other}`")),
             }),
             "number" => Shape::Scalar(Scalar::Number),
             "string" => Shape::Scalar(match self.format.as_deref() {

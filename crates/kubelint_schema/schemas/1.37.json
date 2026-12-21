@@ -854,7 +854,7 @@
 "io.k8s.apimachinery.pkg.apis.meta.v1.Time":{"format":"date-time","type":"string"},
 "io.k8s.apimachinery.pkg.apis.meta.v1.WatchEvent":{"properties":{"object":{"$ref":"io.k8s.apimachinery.pkg.runtime.RawExtension"},"type":{"type":"string"}},"required":["type","object"],"type":"object"},
 "io.k8s.apimachinery.pkg.runtime.RawExtension":{"type":"object"},
-"io.k8s.apimachinery.pkg.util.intstr.IntOrString":{"oneOf":[{"type":"integer"},{"type":"string"}]},
+"io.k8s.apimachinery.pkg.util.intstr.IntOrString":{"oneOf":[{"format":"int32","type":"integer"},{"type":"string"}]},
 "io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIService":{"properties":{"apiVersion":{"type":"string"},"kind":{"type":"string"},"metadata":{"$ref":"io.k8s.apimachinery.pkg.apis.meta.v1.ObjectMeta"},"spec":{"$ref":"io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIServiceSpec"},"status":{"$ref":"io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIServiceStatus"}},"type":"object"},
 "io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIServiceCondition":{"properties":{"lastTransitionTime":{"$ref":"io.k8s.apimachinery.pkg.apis.meta.v1.Time"},"message":{"type":"string"},"reason":{"type":"string"},"status":{"type":"string"},"type":{"type":"string"}},"required":["type","status"],"type":"object"},
 "io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIServiceList":{"properties":{"apiVersion":{"type":"string"},"items":{"items":{"$ref":"io.k8s.kube-aggregator.pkg.apis.apiregistration.v1.APIService"},"type":"array"},"kind":{"type":"string"},"metadata":{"$ref":"io.k8s.apimachinery.pkg.apis.meta.v1.ListMeta"}},"required":["items"],"type":"object"},

@@ -18,7 +18,7 @@ expression: render(FIXTURE)
 80:23 spec.template.spec.containers[0].workingDir: wrong type, expected string: `{a: b}`
 81:17 spec.template.spec.containers[0].args: wrong type, expected list: `--verbose`
 83:27 spec.template.spec.containers[0].resources.limits[cpu]: wrong type, expected string or number: `true`
-85:31 spec.template.spec.containers[0].livenessProbe.tcpSocket.port: wrong type, expected integer or string: `false`
+85:31 spec.template.spec.containers[0].livenessProbe.tcpSocket.port: wrong type, expected 32-bit integer or string: `false`
 95:3 spec.selector: missing field `selector` of io.k8s.api.apps.v1.DeploymentSpec: `template:`
 98:11 spec.template.spec.containers[0].name: missing field `name` of io.k8s.api.core.v1.Container: `name: ~`
 100:19 spec.template.spec.containers[0].ports[0].containerPort: missing field `containerPort` of io.k8s.api.core.v1.ContainerPort: `{protocol: TCP}`

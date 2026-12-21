@@ -116,8 +116,7 @@ fn expected_name(schema: &Schema, expected: &Shape) -> Cow<'static, str> {
 
 /// The validator skips null values, so `value` is never null.
 fn actual_name(value: &Node, expected: &Shape) -> &'static str {
-    let integer = matches!(expected, Shape::Scalar(Scalar::Integer));
-    let int32 = matches!(expected, Shape::Scalar(Scalar::Int32));
+    let integer = has_scalar(expected, &[Scalar::Integer, Scalar::Int32]);
     match &value.kind {
         NodeKind::Mapping(_) => "a mapping",
         NodeKind::Sequence(_) => "a list",
@@ -125,22 +124,29 @@ fn actual_name(value: &Node, expected: &Shape) -> &'static str {
         NodeKind::Scalar(scalar) => match scalar.resolve_kubernetes() {
             ResolvedScalar::Null => "null",
             ResolvedScalar::Bool(_) => "a boolean",
-            ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) if int32 => {
-                "a number outside its range"
-            }
-            ResolvedScalar::Float(float) if int32 && float.fract() == 0.0 => {
-                "a number outside its range"
-            }
-            ResolvedScalar::Float(_) if int32 => "a fraction",
-            ResolvedScalar::Uint(_) if integer => "a number too large for it",
-            ResolvedScalar::Float(float) if integer && float.fract() == 0.0 => {
-                "a number too large for it"
-            }
-            ResolvedScalar::Float(_) if integer => "a fraction",
+            number if integer && is_whole(number) => "a number outside its range",
+            ResolvedScalar::Float(float) if integer && float.is_finite() => "a fraction",
             ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) => "an integer",
             ResolvedScalar::Float(_) => "a number",
             ResolvedScalar::String => "a string",
         },
+    }
+}
+
+/// Whether `expected`, or one of its branches, is one of `scalars`.
+fn has_scalar(expected: &Shape, scalars: &[Scalar]) -> bool {
+    match expected {
+        Shape::Scalar(scalar) => scalars.contains(scalar),
+        Shape::OneOf(branches) => branches.iter().any(|branch| has_scalar(branch, scalars)),
+        _ => false,
+    }
+}
+
+fn is_whole(value: ResolvedScalar) -> bool {
+    match value {
+        ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) => true,
+        ResolvedScalar::Float(float) => float.is_finite() && float.fract() == 0.0,
+        _ => false,
     }
 }
 
@@ -165,10 +171,7 @@ fn help(expected: &Shape, value: &Node) -> String {
         {
             format!("write it as a list: `[\"{}\"]`", scalar.value)
         }
-        (Shape::Scalar(Scalar::Int32), ResolvedScalar::Int(_) | ResolvedScalar::Uint(_)) => {
-            format!("write a number from {} to {}", i32::MIN, i32::MAX)
-        }
-        (Shape::Scalar(Scalar::Int32), ResolvedScalar::Float(float)) if float.fract() == 0.0 => {
+        (expected, number) if is_whole(number) && has_scalar(expected, &[Scalar::Int32]) => {
             format!("write a number from {} to {}", i32::MIN, i32::MAX)
         }
         (Shape::Scalar(Scalar::Integer | Scalar::Int32), ResolvedScalar::String) => {
