@@ -182,13 +182,24 @@ spec:
         name: cpu
         target: {type: AverageValue, averageValue: true}
 ---
-# Reported: a number too large for an integer field, with no hint.
-apiVersion: apps/v1
-kind: Deployment
+# Reported: a number too large for a 64-bit integer field, with no hint.
+apiVersion: v1
+kind: Pod
 metadata:
   name: huge
 spec:
-  replicas: 9223372036854775808
+  terminationGracePeriodSeconds: 9223372036854775808
+  containers:
+    - name: web
+      image: nginx:1.27
+---
+# Reported: a number too large for a 32-bit integer field, with the range as a hint.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: huge-replicas
+spec:
+  replicas: 3000000000
   selector:
     matchLabels: {app: web}
   template:
@@ -198,6 +209,31 @@ spec:
       containers:
         - name: web
           image: nginx:1.27
+---
+# Reported: a number too small for a 32-bit integer field.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: negative
+spec:
+  minReadySeconds: -2147483649
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a whole float outside the range of a 32-bit integer field, in flow style.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: float-port
+spec:
+  containers: [{name: web, image: "nginx:1.27", ports: [{containerPort: 3e9}]}]
 ---
 # Reported: a single string with a comma where a list belongs: the hint keeps it one
 # item.
@@ -258,6 +294,26 @@ spec:
             limits: {cpu: 1.5, memory: 128Mi}
           livenessProbe:
             httpGet: {path: /, port: http}
+---
+# Not reported: the largest 32-bit integer, as an integer and as a whole float, and a
+# number beyond 32 bits in a 64-bit integer field.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: limits
+spec:
+  replicas: 2147483647.0
+  revisionHistoryLimit: 2147483647
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      terminationGracePeriodSeconds: 3000000000
+      containers:
+        - name: web
+          image: nginx:1.27
 ---
 # Not reported: an env var value, a label value and a quantity of the wrong type,
 # which KL1009, KL1010 and KL1007 report.

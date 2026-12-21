@@ -12,9 +12,9 @@ pub const SCHEMAS_DIR: &str = "crates/kubelint_schema/schemas";
 const SOURCES_HEADER: &str = "# Written by `cargo xtask import-schemas`. Do not edit.\n";
 const REF_PREFIX: &str = "#/components/schemas/";
 const GROUP_VERSION_KIND: &str = "x-kubernetes-group-version-kind";
-/// The `format` values of a string that change how the server decodes it. Every other
-/// `format` is dropped.
-const KEPT_FORMATS: [&str; 2] = ["byte", "date-time"];
+/// The `format` values that change how the server decodes a value. Every other `format`
+/// is dropped.
+const KEPT_FORMATS: [&str; 3] = ["byte", "date-time", "int32"];
 /// Keywords that validation does not use, besides the formats [`is_dropped`] drops. Any
 /// keyword missing here and from [`shape`] stops the import, so a new upstream keyword
 /// is never dropped unseen.

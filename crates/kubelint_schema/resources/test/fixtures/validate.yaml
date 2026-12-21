@@ -253,3 +253,27 @@ spec:
   template:
     spec:
       containers: []
+---
+# Integers outside the 32 bits of an `int32` field: `replicas`, `minReadySeconds` and a
+# `containerPort`. The 64-bit `terminationGracePeriodSeconds` and the limits of the range
+# are accepted.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: int32
+spec:
+  replicas: 2147483648
+  minReadySeconds: -2147483649
+  revisionHistoryLimit: 2147483647.0
+  progressDeadlineSeconds: -2147483648
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      terminationGracePeriodSeconds: 3000000000
+      containers:
+        - name: web
+          image: nginx:1.27
+          ports: [{containerPort: 3e9}, {containerPort: 18446744073709551615}]
