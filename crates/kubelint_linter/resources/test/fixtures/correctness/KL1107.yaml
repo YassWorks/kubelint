@@ -1,0 +1,143 @@
+# Reported: plain text in Secret data, with a hint to use stringData.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: plain
+data:
+  password: hello world
+---
+# Reported: base64 without its padding.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: unpadded
+data:
+  token: aGVsbG8
+---
+# Reported: the URL alphabet, in flow style with a non-ASCII key.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: url-alphabet
+data: {clé: "aGVsbG-_"}
+---
+# Reported: a folded block scalar, which joins its lines with spaces.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: folded
+data:
+  cert: >
+    aGVs
+    bG8=
+---
+# Reported: padding in the middle of the value.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: inner-padding
+data:
+  token: aGVsbA==aGVsbA==
+---
+# Reported: plain text in ConfigMap binaryData, with a hint to use data.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: binary
+binaryData:
+  logo: not base64
+---
+# Reported: a caBundle that is a PEM certificate, not its base64.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: webhook
+webhooks:
+  - name: check.example.com
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    clientConfig:
+      url: https://check.example.com/validate
+      caBundle: "-----BEGIN CERTIFICATE-----"
+---
+# Not reported: valid base64, with padding, over several lines in a literal block
+# scalar, empty, and the plain text of stringData.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: valid
+data:
+  one: aGVsbG8=
+  two: aGVsbA==
+  three: aGVs
+  empty: ""
+  lines: |
+    aGVs
+    bG8=
+  crlf: "aGVs\r\nbG8="
+stringData:
+  password: hello world
+---
+# Not reported: valid base64 in ConfigMap binaryData and in a caBundle.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: valid-binary
+binaryData:
+  logo: iVBORw0KGgo=
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: valid-webhook
+webhooks:
+  - name: check.example.com
+    admissionReviewVersions: [v1]
+    sideEffects: None
+    clientConfig:
+      url: https://check.example.com/validate
+      caBundle: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t
+---
+# Not reported: base64 of other bytes than the author meant, which the server accepts.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: digits
+data:
+  password: "1234"
+---
+# Not reported: null values.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: nulls
+data:
+  missing:
+  tilde: ~
+---
+# Not reported: a number, which KL1102 reports.
+# e2e-skip: KL1102 reports the number, and the server names it
+apiVersion: v1
+kind: Secret
+metadata:
+  name: number
+data:
+  number: 1234
+---
+# Not reported: a value with a template placeholder, whose final text is unknown.
+# e2e-skip: a placeholder is not base64, which the server rejects
+apiVersion: v1
+kind: Secret
+metadata:
+  name: placeholder
+data:
+  token: ${TOKEN}
+---
+# Not reported: a custom resource.
+# e2e-skip: the API server does not know the kind
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: widget
+data:
+  token: hello world

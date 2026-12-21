@@ -42,6 +42,7 @@ pub static ALL: &[&dyn Rule] = &[
     &correctness::RemovedApiVersion,
     &correctness::DeprecatedApiVersion,
     &correctness::InvalidEnumValue,
+    &correctness::InvalidBase64,
     &security::PrivilegedContainer,
     &security::PrivilegeEscalationAllowed,
     &security::RunAsRoot,

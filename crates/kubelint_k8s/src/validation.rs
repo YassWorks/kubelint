@@ -302,3 +302,30 @@ fn is_qualified_syntax(value: &str) -> bool {
         _ => false,
     }
 }
+
+/// Whether the API server decodes `value` as base64, the form of a `byte` field such as
+/// Secret `data`: the standard alphabet with `=` padding, skipping `\r` and `\n`, as Go's
+/// `base64.StdEncoding` does.
+///
+/// ```
+/// use kubelint_k8s::is_base64;
+///
+/// assert!(is_base64("aGVsbG8="));
+/// assert!(is_base64("aGVs\nbG8=\n"));
+/// assert!(!is_base64("aGVsbG8"));
+/// assert!(!is_base64("hello world"));
+/// ```
+pub fn is_base64(value: &str) -> bool {
+    let bytes: Vec<u8> = value
+        .bytes()
+        .filter(|byte| !matches!(byte, b'\r' | b'\n'))
+        .collect();
+    let data = bytes
+        .strip_suffix(b"==")
+        .or_else(|| bytes.strip_suffix(b"="))
+        .unwrap_or(&bytes);
+    bytes.len().is_multiple_of(4)
+        && data
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'/'))
+}

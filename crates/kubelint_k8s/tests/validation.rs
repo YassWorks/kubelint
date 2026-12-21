@@ -1,6 +1,6 @@
 use kubelint_k8s::{
-    Format, KeyPart, ValidationError, ValidationErrorKind, is_dns1035_label, is_dns1123_label,
-    is_dns1123_subdomain, is_qualified_name, is_valid_label_value,
+    Format, KeyPart, ValidationError, ValidationErrorKind, is_base64, is_dns1035_label,
+    is_dns1123_label, is_dns1123_subdomain, is_qualified_name, is_valid_label_value,
 };
 
 fn format(format: Format) -> ValidationError {
@@ -377,4 +377,41 @@ fn messages() {
         message(is_qualified_name("a/b/c")),
         "may contain at most one `/`, between an optional DNS prefix and the name"
     );
+}
+
+// The answers of v1.34.13 and v1.37.4 API servers to each value as Secret `data`.
+const BASE64_GOOD: &[&str] = &[
+    "",
+    "aGVsbG8=",
+    "aGVsbA==",
+    "aGVsbB==",
+    "1234",
+    "a+b/",
+    "aGVs\nbG8=",
+    "aGVs\r\nbG8=",
+    "aGVsbG8=\n",
+];
+
+const BASE64_BAD: &[&str] = &[
+    "abc",
+    "aGVsbG8",
+    "aGVsbG8==",
+    "aGVs bG8=",
+    "aGVs\tbG8=",
+    " aGVsbG8=",
+    "aGVsbG-_",
+    "=aGVsbA=",
+    "a===",
+    "aGVsbA==aGVsbA==",
+    "caf\u{e9}",
+];
+
+#[test]
+fn base64() {
+    for value in BASE64_GOOD {
+        assert!(is_base64(value), "{value:?}");
+    }
+    for value in BASE64_BAD {
+        assert!(!is_base64(value), "{value:?}");
+    }
 }

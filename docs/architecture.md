@@ -926,8 +926,9 @@ catches an importer change that was not followed by a new import.
 `data`, `caBundle`), and kubectl and the server decode a `date-time` string as an RFC
 3339 time (`creationTimestamp`), so text that is a fine string can still be rejected or
 stored as other bytes. A rule that writes a string, such as KL1102's quote fix, must
-know them. `Scalar::Bytes` and `Scalar::DateTime` keep them, and the validator accepts
-any string for both. The server decodes an `int32` integer into 32 bits and rejects the
+know them. `Scalar::Bytes` and `Scalar::DateTime` keep them. The validator accepts any
+string for `DateTime`, and for `Bytes` only one `is_base64` accepts (see the validator's
+rules below). The server decodes an `int32` integer into 32 bits and rejects the
 whole object for a number outside them (`replicas: 3000000000` gets `json: cannot
 unmarshal number 3000000000 into Go struct field DeploymentSpec.spec.replicas of type
 int32`), so `Scalar::Int32` keeps it and the validator accepts only an integer or a
@@ -1026,6 +1027,16 @@ problem with the `TextRange` of the offending key or value. Its rules:
   writes it, with map keys in brackets
   (`spec.template.spec.containers[0].resources.limits[cpu]`). It walks the tree with its
   own stack, so a document nested 10,000 levels deep does not overflow the call stack.
+- A string in a `byte` field that the server cannot decode as base64 is an
+  `InvalidBase64` problem. `kubelint_k8s::is_base64` follows Go's `base64.StdEncoding`,
+  which the server's JSON decoder uses: the standard alphabet in groups of four with `=`
+  padding, skipping `\r` and `\n`, and accepting nonzero bits after the last
+  character (`aGVsbB==`). KL1107 reports it.
+  **Why:** the server rejects the whole object with `illegal base64 data at input byte
+  N`, which names no field, while the schema already says which fields hold base64.
+  **Rejected:** reporting it as a KL1102 wrong type (the value is a string, the type is
+  right, and its help would be wrong); a base64 crate (a check of a few lines, and a
+  strict decoder would refuse the trailing bits the server accepts).
 - `MissingField` follows the OpenAPI `required` lists, which the server does not enforce
   by themselves: its validation code decides. A required boolean that is missing decodes
   as `false` and passes (`served` of a CRD version), while a missing `containerPort` is
@@ -1048,16 +1059,16 @@ that a cluster serving the version rejects goes unreported); a list of default-s
 group versions per Kubernetes version (it is not in the OpenAPI documents and would be
 maintained by hand for every release).
 
-The schema rules KL1101 to KL1103 and KL1106 are rules like any other: the validator
-returns typed problems (unknown field, wrong type, missing required field, unsupported
-value) and each rule turns its kind into a diagnostic. A rule reads them from
-`ObjectContext::schema_problems`, which validates the object against the selected
-version once, on the first rule that asks, and keeps the problems for the other rules.
+The schema rules KL1101 to KL1103, KL1106 and KL1107 are rules like any other: the
+validator returns typed problems (unknown field, wrong type, missing required field,
+unsupported value, invalid base64) and each rule turns its kind into a diagnostic. A
+rule reads them from `ObjectContext::schema_problems`, which validates the object
+against the selected version once, on the first rule that asks, and keeps the problems for the other rules.
 No rule calls `Schema::validate` for the selected version itself. KL1101 validates
 against the latest version only when it finds an unknown field under an older
 `--kubernetes-version`.
 
-**Why:** the four rules read the same walk, and each walk costs about as much as all
+**Why:** the five rules read the same walk, and each walk costs about as much as all
 the other rules together (see [Measuring it](#measuring-it)). Sharing it keeps the
 output byte for byte the same.
 
@@ -1428,7 +1439,7 @@ disagreement fails CI.
   | Parsing | KL0001 | always (`kubectl` reads the YAML, or the JSON of a case that starts with `{`, first, so any other answer shows it parsed the case) |
   | Parsed | KL0002, KL0003, KL0004 | always, and `kubectl` must read the case as YAML whether the rule reports it or not, because these rules are about text `kubectl` reads without a word |
   | Client | KL1001, KL1002 | it accepted the case, gave a needle, or `kubectl` reported `error validating data` or `resource mapping not found` or the server a validation error (`kubectl` names every missing `apiVersion` and `kind`, then looks the kind up, before it sends an object). An empty or blank field is named by the mapping answer for it (`in version ""`, `no matches for kind "  "`), by `Object 'Kind' is missing` or, for a core kind with an empty `apiVersion`, by the server's `the server could not find the requested resource`, which a malformed `apiVersion` such as `apps/` gets too |
-  | Decoding | KL1007, KL1009, KL1101, KL1102 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
+  | Decoding | KL1007, KL1009, KL1101, KL1102, KL1107 | it accepted the case, gave a needle, or reported a validation error (decoding reports one error, and validation runs only after it passed) |
   | Validation | KL1003, KL1005, KL1006, KL1008, KL1010, KL1012, KL1103, KL1106 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |

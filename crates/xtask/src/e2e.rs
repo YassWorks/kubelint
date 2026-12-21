@@ -312,6 +312,12 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1107",
+        request: Request::Apply,
+        stage: Stage::Decoding,
+        needles: &["illegal base64 data at input byte"],
+    },
+    Check {
         code: "KL2001",
         request: Request::Apply,
         stage: Stage::PodSecurity(Level::Baseline),
