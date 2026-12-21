@@ -374,8 +374,73 @@ spec:
           selector:
             matchLabels: {disk: fast disk}
 ---
-# Not reported: valid labels in every selector, and matchExpressions, which this rule
-# leaves alone.
+# Reported: a selector expression key and values, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: expressions
+spec:
+  selector:
+    matchLabels: {app: web}
+    matchExpressions:
+    - key: release track
+      operator: In
+      values: [stable, "next week"]
+    - {key: tier, operator: NotIn, values: ["front end"]}
+    - {key: "zoné", operator: DoesNotExist}
+  template:
+    metadata:
+      labels: {app: web, tier: back}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a null expression key, which the server reads as an empty one.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: expression-null-key
+spec:
+  minAvailable: 1
+  selector:
+    matchExpressions: [{key: ~, operator: In, values: [web]}]
+---
+# Reported: a selector expression in a NetworkPolicy peer.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: expression-peer
+spec:
+  podSelector: {}
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchExpressions: [{key: team, operator: In, values: ["a@b"]}]
+---
+# Not reported: an expression value that YAML reads as a number, which KL1102 reports.
+# e2e-skip: the server fails to decode the number before it validates labels
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: expression-number
+spec:
+  minAvailable: 1
+  selector:
+    matchExpressions: [{key: version, operator: In, values: [2]}]
+---
+# Not reported: an expression with a template placeholder.
+# e2e-skip: a template placeholder, which its tool replaces before the server sees it
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: expression-placeholder
+spec:
+  minAvailable: 1
+  selector:
+    matchExpressions: [{key: "{{ .Values.key }}", operator: In, values: ["${TRACK}"]}]
+---
+# Not reported: valid labels and expressions in every selector.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -400,7 +465,9 @@ spec:
   maxUnavailable: 1
   selector:
     matchLabels: {app: web}
-    matchExpressions: [{key: tier, operator: In, values: [front]}]
+    matchExpressions:
+    - {key: tier, operator: In, values: [front, "", back.end_1]}
+    - {key: app.kubernetes.io/name, operator: Exists}
 ---
 apiVersion: v1
 kind: Pod

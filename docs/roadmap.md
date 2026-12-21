@@ -109,7 +109,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
   `stringData`
 - [x] KL1010 checks `nodeSelector` and the label selectors of PodDisruptionBudget,
   NetworkPolicy, PersistentVolumeClaim and topology spread constraints
-- [ ] KL1010 checks the keys and values of `matchExpressions`
+- [x] KL1010 checks the keys and values of `matchExpressions`
 - [ ] KL1004 and KL1008 know the scope of the built-in cluster-scoped kinds outside
   `BuiltinKind` (`Node`, `RuntimeClass` and the rest)
 - [ ] KL1008 checks the names of built-in kinds outside `BuiltinKind` and of custom
@@ -315,8 +315,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   containers, which the server refuses on create.
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
-- KL1010 does not check `matchExpressions`, nor the `matchLabels` of pod affinity and
-  anti-affinity terms, although the server rejects bad values there.
+- KL1010 does not check the label selectors of pod affinity and anti-affinity terms,
+  nor the keys and values of node affinity `matchExpressions`, although the server
+  rejects bad ones there.
 - KL1008 is silent on a `metadata.namespace` made of spaces, which the server answers
   with NotFound, and nothing reports a built-in kind written in the wrong case
   (`kind: configmap`), which the server rejects.

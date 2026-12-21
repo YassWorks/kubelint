@@ -9,6 +9,7 @@ use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
 use super::invalid_object_name::subdomain_suggestion;
 use super::{has_placeholder, quote_fix, shown};
+use crate::rules::string_value;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a label key or value that breaks Kubernetes' label syntax, and a label value
@@ -19,9 +20,9 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// ReplicationController's plain `spec.selector`), a Service's `spec.selector`, a pod's
 /// `nodeSelector` and the `matchLabels` of its topology spread constraints, and of the
 /// selectors of a PodDisruptionBudget, PersistentVolumeClaim and NetworkPolicy (its
-/// `podSelector` and each peer's `podSelector` and `namespaceSelector`). Selector
-/// `matchExpressions` are left alone. A null value is read as an empty
-/// string, which is valid.
+/// `podSelector` and each peer's `podSelector` and `namespaceSelector`). The keys and
+/// string values of the `matchExpressions` of the same selectors are checked too. A
+/// null value is read as an empty string, which is valid.
 pub struct InvalidLabel;
 
 static META: RuleMeta = RuleMeta {
@@ -41,74 +42,115 @@ impl Rule for InvalidLabel {
     }
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
-        for (map, what) in label_maps(cx.object()) {
+        let object = cx.object();
+        let selectors = label_selectors(object);
+        for (map, what) in maps(object, &selectors) {
             for entry in map.entries() {
                 check_entry(cx, entry, what);
             }
+        }
+        for selector in selectors {
+            check_expressions(cx, selector);
         }
     }
 }
 
 /// The label maps of `object`, each with how messages call it.
 pub(super) fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
+    maps(object, &label_selectors(object))
+}
+
+/// The label maps of `object`, with the `matchLabels` of its label `selectors`.
+fn maps<'a>(object: Object<'a>, selectors: &[&'a Node]) -> Vec<(&'a Node, &'static str)> {
     let mut maps: Vec<(&Node, &'static str)> = Vec::new();
     maps.extend(object.labels().map(|labels| (labels, "label")));
     let spec = object.node().get("spec");
     let pod = object.pod_spec().map(PodSpec::node);
-    if pod.is_some() && object.builtin_kind() == Some(BuiltinKind::PodTemplate) {
-        let labels = object.node().get_path(&["template", "metadata", "labels"]);
-        maps.extend(labels.map(|labels| (labels, "label")));
-    } else if pod.is_some()
-        && let Some(spec) = spec
-    {
-        // `pod_spec` has checked the API group.
-        let kind = object
-            .kind()
-            .and_then(Node::as_str)
-            .and_then(BuiltinKind::parse);
-        let templates: &[&[&str]] = match kind {
-            Some(BuiltinKind::CronJob) => &[
-                &["jobTemplate", "metadata", "labels"],
-                &["jobTemplate", "spec", "template", "metadata", "labels"],
-            ],
-            Some(BuiltinKind::Pod) => &[],
-            _ => &[&["template", "metadata", "labels"]],
-        };
-        for path in templates {
-            maps.extend(spec.get_path(path).map(|labels| (labels, "label")));
+    match (workload_kind(object), spec) {
+        (Some(BuiltinKind::PodTemplate), _) => {
+            let labels = object.node().get_path(&["template", "metadata", "labels"]);
+            maps.extend(labels.map(|labels| (labels, "label")));
         }
-        let selector = match kind {
-            Some(BuiltinKind::ReplicationController) => spec.get("selector"),
-            _ => spec.get_path(&["selector", "matchLabels"]),
-        };
-        maps.extend(selector.map(|labels| (labels, "selector label")));
-    } else if object.builtin_kind() == Some(BuiltinKind::Service)
-        && let Some(selector) = spec.and_then(|spec| spec.get("selector"))
-    {
-        maps.push((selector, "selector label"));
+        (Some(kind), Some(spec)) => {
+            let templates: &[&[&str]] = match kind {
+                BuiltinKind::CronJob => &[
+                    &["jobTemplate", "metadata", "labels"],
+                    &["jobTemplate", "spec", "template", "metadata", "labels"],
+                ],
+                BuiltinKind::Pod => &[],
+                _ => &[&["template", "metadata", "labels"]],
+            };
+            for path in templates {
+                maps.extend(spec.get_path(path).map(|labels| (labels, "label")));
+            }
+            if kind == BuiltinKind::ReplicationController {
+                maps.extend(
+                    spec.get("selector")
+                        .map(|labels| (labels, "selector label")),
+                );
+            }
+        }
+        (None, Some(spec)) if object.builtin_kind() == Some(BuiltinKind::Service) => {
+            maps.extend(
+                spec.get("selector")
+                    .map(|labels| (labels, "selector label")),
+            );
+        }
+        _ => {}
     }
-    if let Some(pod) = pod {
-        maps.extend(
-            pod.get("nodeSelector")
-                .map(|labels| (labels, "node selector")),
-        );
-        let spread = items(pod, "topologySpreadConstraints").map(|item| item.get("labelSelector"));
-        let claims = items(pod, "volumes").map(|volume| {
-            volume.get_path(&["ephemeral", "volumeClaimTemplate", "spec", "selector"])
-        });
-        maps.extend(match_labels(spread.chain(claims)));
-    }
-    let Some(spec) = spec else {
-        return maps;
+    maps.extend(
+        pod.and_then(|pod| pod.get("nodeSelector"))
+            .map(|labels| (labels, "node selector")),
+    );
+    maps.extend(
+        selectors
+            .iter()
+            .filter_map(|selector| selector.get("matchLabels"))
+            .map(|labels| (labels, "selector label")),
+    );
+    maps
+}
+
+/// The kind of an object with a pod spec, which `pod_spec` has checked the API group of.
+fn workload_kind(object: Object<'_>) -> Option<BuiltinKind> {
+    object
+        .pod_spec()
+        .and(object.kind())
+        .and_then(Node::as_str)
+        .and_then(BuiltinKind::parse)
+}
+
+/// The label selectors of `object` (`LabelSelector` in the Kubernetes API), which have
+/// `matchLabels` and `matchExpressions`.
+fn label_selectors(object: Object<'_>) -> Vec<&Node> {
+    let Some(spec) = object.node().get("spec") else {
+        return Vec::new();
     };
+    let mut selectors: Vec<Option<&Node>> = Vec::new();
+    if let Some(kind) = workload_kind(object)
+        && let Some(pod) = object.pod_spec().map(PodSpec::node)
+    {
+        if !matches!(
+            kind,
+            BuiltinKind::Pod | BuiltinKind::PodTemplate | BuiltinKind::ReplicationController
+        ) {
+            selectors.push(spec.get("selector"));
+        }
+        selectors
+            .extend(items(pod, "topologySpreadConstraints").map(|item| item.get("labelSelector")));
+        selectors.extend(items(pod, "volumes").map(|volume| {
+            volume.get_path(&["ephemeral", "volumeClaimTemplate", "spec", "selector"])
+        }));
+    }
     match object.builtin_kind() {
         Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
-            maps.extend(match_labels([spec.get("selector")]));
+            selectors.push(spec.get("selector"));
         }
         Some(BuiltinKind::StatefulSet) => {
-            let claims = items(spec, "volumeClaimTemplates")
-                .map(|claim| claim.get_path(&["spec", "selector"]));
-            maps.extend(match_labels(claims));
+            selectors.extend(
+                items(spec, "volumeClaimTemplates")
+                    .map(|claim| claim.get_path(&["spec", "selector"])),
+            );
         }
         Some(BuiltinKind::NetworkPolicy) => {
             let peers_of = |rules: &str, peers: &'static str| {
@@ -116,14 +158,12 @@ pub(super) fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
                     .flat_map(move |rule| items(rule, peers))
                     .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
             };
-            let peers = peers_of("ingress", "from").chain(peers_of("egress", "to"));
-            maps.extend(match_labels(
-                std::iter::once(spec.get("podSelector")).chain(peers),
-            ));
+            selectors.push(spec.get("podSelector"));
+            selectors.extend(peers_of("ingress", "from").chain(peers_of("egress", "to")));
         }
         _ => {}
     }
-    maps
+    selectors.into_iter().flatten().collect()
 }
 
 /// The items of the list at `key` of `node`.
@@ -131,15 +171,27 @@ fn items<'a>(node: &'a Node, key: &str) -> impl Iterator<Item = &'a Node> + use<
     node.get(key).into_iter().flat_map(Node::items)
 }
 
-/// The `matchLabels` of each label selector in `selectors`.
-fn match_labels<'a>(
-    selectors: impl IntoIterator<Item = Option<&'a Node>>,
-) -> impl Iterator<Item = (&'a Node, &'static str)> {
-    selectors
-        .into_iter()
-        .flatten()
-        .filter_map(|selector| selector.get("matchLabels"))
-        .map(|labels| (labels, "selector label"))
+/// Checks the string keys and values of each `matchExpressions` requirement. The API
+/// server reads a null key as an empty one. A number or boolean is a schema problem.
+fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node) {
+    for requirement in items(selector, "matchExpressions") {
+        let Some((key_node, key)) = requirement.get("key").and_then(|node| {
+            let key = if node.is_kubernetes_null() {
+                Some("")
+            } else {
+                string_value(node)
+            };
+            Some((node, key?))
+        }) else {
+            continue;
+        };
+        check_key(cx, key_node, key, "selector expression");
+        for value in items(requirement, "values") {
+            if let Some(text) = string_value(value) {
+                check_value(cx, value, key, text, "selector expression");
+            }
+        }
+    }
 }
 
 fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
@@ -147,6 +199,37 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
     let Some(key) = entry.key_str() else {
         return;
     };
+    check_key(cx, &entry.key, key, what);
+    let NodeKind::Scalar(scalar) = &entry.value.kind else {
+        return;
+    };
+    let type_name = match scalar.resolve_kubernetes() {
+        ResolvedScalar::Null => return,
+        ResolvedScalar::String => None,
+        ResolvedScalar::Bool(_) => Some("a boolean"),
+        ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) | ResolvedScalar::Float(_) => {
+            Some("a number")
+        }
+    };
+    let value = scalar.value.as_str();
+    let Some(type_name) = type_name else {
+        check_value(cx, &entry.value, key, value, what);
+        return;
+    };
+    let message = format!(
+        "{what} `{}` has a value that YAML reads as {type_name}, not a string",
+        shown(key)
+    );
+    let mut diagnostic = cx
+        .diagnostic(entry.value.range, message)
+        .with_help(format!("quote the value: `{key}: \"{value}\"`"));
+    if let Some(fix) = quote_fix(cx.file().text(), &entry.value) {
+        diagnostic = diagnostic.with_fix(fix);
+    }
+    cx.report(diagnostic);
+}
+
+fn check_key(cx: &mut ObjectContext<'_>, node: &Node, key: &str, what: &str) {
     if !has_placeholder(key)
         && let Err(error) = is_qualified_name(key)
     {
@@ -162,34 +245,11 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
              {MAX_LABEL_LENGTH} letters, digits, `-`, `_` and `.`, for example `{}`",
             example.as_deref().unwrap_or("app.kubernetes.io/name")
         );
-        cx.report(cx.diagnostic(entry.key.range, message).with_help(help));
+        cx.report(cx.diagnostic(node.range, message).with_help(help));
     }
-    let NodeKind::Scalar(scalar) = &entry.value.kind else {
-        return;
-    };
-    let type_name = match scalar.resolve_kubernetes() {
-        ResolvedScalar::Null => return,
-        ResolvedScalar::String => None,
-        ResolvedScalar::Bool(_) => Some("a boolean"),
-        ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) | ResolvedScalar::Float(_) => {
-            Some("a number")
-        }
-    };
-    let value = scalar.value.as_str();
-    if let Some(type_name) = type_name {
-        let message = format!(
-            "{what} `{}` has a value that YAML reads as {type_name}, not a string",
-            shown(key)
-        );
-        let mut diagnostic = cx
-            .diagnostic(entry.value.range, message)
-            .with_help(format!("quote the value: `{key}: \"{value}\"`"));
-        if let Some(fix) = quote_fix(cx.file().text(), &entry.value) {
-            diagnostic = diagnostic.with_fix(fix);
-        }
-        cx.report(diagnostic);
-        return;
-    }
+}
+
+fn check_value(cx: &mut ObjectContext<'_>, node: &Node, key: &str, value: &str, what: &str) {
     if !has_placeholder(value)
         && let Err(error) = is_valid_label_value(value)
     {
@@ -211,7 +271,7 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
                      annotation"
                 .to_owned(),
         };
-        cx.report(cx.diagnostic(entry.value.range, message).with_help(help));
+        cx.report(cx.diagnostic(node.range, message).with_help(help));
     }
 }
 
