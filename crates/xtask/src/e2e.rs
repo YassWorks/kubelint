@@ -219,6 +219,7 @@ pub const CHECKS: &[Check] = &[
             "labels: Invalid value: \"",
             "matchLabels: Invalid value: \"",
             "selector: Invalid value: \"",
+            "nodeSelector: Invalid value: \"",
         ],
     },
     Check {

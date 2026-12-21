@@ -1,8 +1,11 @@
 ## What it does
 
 Reports label keys and values that Kubernetes rejects, in object and pod template
-labels and in label selectors. Also reports label values that YAML reads as a number
-or boolean, such as `version: 1.0` or `canary: true`.
+labels, in a pod's `nodeSelector` and in the `matchLabels` of label selectors: those of
+workloads, Services, PodDisruptionBudgets, PersistentVolumeClaims, NetworkPolicies and
+their peers, and topology spread constraints. Also reports label values that YAML reads
+as a number or boolean, such as `version: 1.0` or `canary: true`, with a safe fix that
+quotes the value as written.
 
 A key or value with a template placeholder (`{{ .Values.tier }}`, `${TIER}`,
 `$(TIER)`, `$TIER`) is not checked, because its final text is only known once the
