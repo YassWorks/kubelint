@@ -676,6 +676,20 @@ Traps earlier runs fell into. Add new ones as you find them.
   half. Rebuild the fixture instead: the new parent's file plus the cases the stacked
   commit added after its old parent's file, then accept the snapshots again.
 
+- `label_maps` (`invalid_label.rs`) is also KL1102's skip set
+  (`scalars_of_other_rules`), as are KL1007's and KL1009's value lists. Adding a map
+  there moves a number or boolean in it from KL1102, which quotes it with a safe fix, to
+  the other rule. Check the `--diff` of such a value before and after, and give the
+  other rule the same fix.
+- End to end needles are case sensitive: `selector: Invalid value` misses
+  `nodeSelector: Invalid value`. A new field a rule checks needs a needle of its own,
+  seen to match a real rejection.
+- `bash .github/scripts/vscode.sh` fails in any worktree under the scratchpad with
+  `listen EINVAL ... user-data/1.15-main.sock`: VS Code's socket path is the working
+  directory plus 53 bytes and must stay under 108, and the scratchpad path alone is
+  about 84. Put a worktree that runs it at a short path, or run it in the main checkout
+  with `git checkout --detach <branch>` while no self-review uses that checkout.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
