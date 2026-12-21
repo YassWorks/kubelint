@@ -229,3 +229,201 @@ spec:
   containers:
   - name: app
     image: app:1.0
+---
+# Reported: a pod's nodeSelector key and value.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: node-selector
+spec:
+  nodeSelector:
+    disk type: ssd
+    zone: eu west
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a nodeSelector value that YAML reads as a number, in a Deployment.
+# e2e-skip: the server fails to decode the number before it validates labels
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: node-selector-number
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      nodeSelector: {gpu: 1}
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a topology spread constraint's selector, in flow style with non-ASCII text.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: spread
+  labels: {app: web}
+spec:
+  topologySpreadConstraints:
+  - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: café}}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a PodDisruptionBudget selector.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: pdb
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: web app
+---
+# Reported: a PersistentVolumeClaim selector.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+  selector:
+    matchLabels:
+      tier/: fast
+---
+# Reported: a NetworkPolicy's podSelector.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pods
+spec:
+  podSelector:
+    matchLabels: {app: web app}
+---
+# Reported: the podSelector of an ingress peer.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress
+spec:
+  podSelector: {}
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels: {role: front end}
+---
+# Reported: the namespaceSelector of an egress peer.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: egress
+spec:
+  podSelector: {}
+  egress:
+  - to:
+    - namespaceSelector:
+        matchLabels: {team: "a@b"}
+---
+# Reported: the selector of a StatefulSet's claim template.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+      - name: db
+        image: db:1.0
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: 1Gi}}
+      selector:
+        matchLabels: {disk: fast disk}
+---
+# Reported: the selector of an ephemeral volume's claim template.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scratch
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: scratch
+    ephemeral:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 1Gi}}
+          selector:
+            matchLabels: {disk: fast disk}
+---
+# Not reported: valid labels in every selector, and matchExpressions, which this rule
+# leaves alone.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valid
+spec:
+  podSelector:
+    matchLabels: {app: web}
+  ingress:
+  - from:
+    - podSelector: {matchLabels: {role: front}}
+      namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: web}}
+    - ipBlock: {cidr: 10.0.0.0/8}
+  egress:
+  - to:
+    - namespaceSelector: {}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: valid
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app: web}
+    matchExpressions: [{key: tier, operator: In, values: [front]}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: valid-node-selector
+  labels: {app: web}
+spec:
+  nodeSelector: {kubernetes.io/os: linux, disktype: ""}
+  topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector: {matchLabels: {app: web}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: the selector of a kind of the same name in another API group.
+# e2e-skip: a custom resource, unknown to the server
+apiVersion: example.com/v1
+kind: PodDisruptionBudget
+metadata:
+  name: custom
+spec:
+  selector:
+    matchLabels: {app: web app}

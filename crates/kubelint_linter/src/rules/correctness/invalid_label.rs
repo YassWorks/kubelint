@@ -1,14 +1,14 @@
 //! KL1010 `invalid-label`.
 
-use kubelint_diagnostics::Severity;
+use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_k8s::{
-    BuiltinKind, MAX_LABEL_LENGTH, Object, ValidationErrorKind, is_qualified_name,
+    BuiltinKind, MAX_LABEL_LENGTH, Object, PodSpec, ValidationErrorKind, is_qualified_name,
     is_valid_label_value,
 };
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
 use super::invalid_object_name::subdomain_suggestion;
-use super::{has_placeholder, shown};
+use super::{has_placeholder, quote_fix, shown};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a label key or value that breaks Kubernetes' label syntax, and a label value
@@ -16,8 +16,11 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 ///
 /// Checked maps: the object's `metadata.labels`, the pod template's (and a CronJob's
 /// job template's) `metadata.labels`, a workload's `spec.selector.matchLabels` (a
-/// ReplicationController's plain `spec.selector`) and a Service's `spec.selector`.
-/// Selector `matchExpressions` are left alone. A null value is read as an empty
+/// ReplicationController's plain `spec.selector`), a Service's `spec.selector`, a pod's
+/// `nodeSelector` and the `matchLabels` of its topology spread constraints, and of the
+/// selectors of a PodDisruptionBudget, PersistentVolumeClaim and NetworkPolicy (its
+/// `podSelector` and each peer's `podSelector` and `namespaceSelector`). Selector
+/// `matchExpressions` are left alone. A null value is read as an empty
 /// string, which is valid.
 pub struct InvalidLabel;
 
@@ -27,7 +30,7 @@ static META: RuleMeta = RuleMeta {
     category: Category::Correctness,
     default_severity: Severity::Error,
     default_enabled: true,
-    fix: None,
+    fix: Some(Applicability::Safe),
     summary: "A label key or value that breaks Kubernetes' label syntax.",
     explanation: include_str!("invalid_label.md"),
 };
@@ -51,10 +54,11 @@ pub(super) fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
     let mut maps: Vec<(&Node, &'static str)> = Vec::new();
     maps.extend(object.labels().map(|labels| (labels, "label")));
     let spec = object.node().get("spec");
-    if object.pod_spec().is_some() && object.builtin_kind() == Some(BuiltinKind::PodTemplate) {
+    let pod = object.pod_spec().map(PodSpec::node);
+    if pod.is_some() && object.builtin_kind() == Some(BuiltinKind::PodTemplate) {
         let labels = object.node().get_path(&["template", "metadata", "labels"]);
         maps.extend(labels.map(|labels| (labels, "label")));
-    } else if object.pod_spec().is_some()
+    } else if pod.is_some()
         && let Some(spec) = spec
     {
         // `pod_spec` has checked the API group.
@@ -83,7 +87,59 @@ pub(super) fn label_maps(object: Object<'_>) -> Vec<(&Node, &'static str)> {
     {
         maps.push((selector, "selector label"));
     }
+    if let Some(pod) = pod {
+        maps.extend(
+            pod.get("nodeSelector")
+                .map(|labels| (labels, "node selector")),
+        );
+        let spread = items(pod, "topologySpreadConstraints").map(|item| item.get("labelSelector"));
+        let claims = items(pod, "volumes").map(|volume| {
+            volume.get_path(&["ephemeral", "volumeClaimTemplate", "spec", "selector"])
+        });
+        maps.extend(match_labels(spread.chain(claims)));
+    }
+    let Some(spec) = spec else {
+        return maps;
+    };
+    match object.builtin_kind() {
+        Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
+            maps.extend(match_labels([spec.get("selector")]));
+        }
+        Some(BuiltinKind::StatefulSet) => {
+            let claims = items(spec, "volumeClaimTemplates")
+                .map(|claim| claim.get_path(&["spec", "selector"]));
+            maps.extend(match_labels(claims));
+        }
+        Some(BuiltinKind::NetworkPolicy) => {
+            let peers_of = |rules: &str, peers: &'static str| {
+                items(spec, rules)
+                    .flat_map(move |rule| items(rule, peers))
+                    .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
+            };
+            let peers = peers_of("ingress", "from").chain(peers_of("egress", "to"));
+            maps.extend(match_labels(
+                std::iter::once(spec.get("podSelector")).chain(peers),
+            ));
+        }
+        _ => {}
+    }
     maps
+}
+
+/// The items of the list at `key` of `node`.
+fn items<'a>(node: &'a Node, key: &str) -> impl Iterator<Item = &'a Node> + use<'a> {
+    node.get(key).into_iter().flat_map(Node::items)
+}
+
+/// The `matchLabels` of each label selector in `selectors`.
+fn match_labels<'a>(
+    selectors: impl IntoIterator<Item = Option<&'a Node>>,
+) -> impl Iterator<Item = (&'a Node, &'static str)> {
+    selectors
+        .into_iter()
+        .flatten()
+        .filter_map(|selector| selector.get("matchLabels"))
+        .map(|labels| (labels, "selector label"))
 }
 
 fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
@@ -125,10 +181,13 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
             "{what} `{}` has a value that YAML reads as {type_name}, not a string",
             shown(key)
         );
-        cx.report(
-            cx.diagnostic(entry.value.range, message)
-                .with_help(format!("quote the value: `{key}: \"{value}\"`")),
-        );
+        let mut diagnostic = cx
+            .diagnostic(entry.value.range, message)
+            .with_help(format!("quote the value: `{key}: \"{value}\"`"));
+        if let Some(fix) = quote_fix(cx.file().text(), &entry.value) {
+            diagnostic = diagnostic.with_fix(fix);
+        }
+        cx.report(diagnostic);
         return;
     }
     if !has_placeholder(value)

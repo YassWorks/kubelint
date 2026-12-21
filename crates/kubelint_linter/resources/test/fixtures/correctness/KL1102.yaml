@@ -365,6 +365,7 @@ spec:
     metadata:
       labels: {app: web}
     spec:
+      nodeSelector: {gpu: 1}
       containers:
         - name: web
           image: nginx:1.27
