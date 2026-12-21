@@ -22,7 +22,7 @@ pub use object::{Object, objects};
 pub use quantity::{Quantity, QuantityError, Suffix};
 pub use validation::{
     Format, KeyPart, MAX_LABEL_LENGTH, MAX_SUBDOMAIN_LENGTH, ValidationError, ValidationErrorKind,
-    is_dns1035_label, is_dns1123_label, is_dns1123_subdomain, is_qualified_name,
+    is_base64, is_dns1035_label, is_dns1123_label, is_dns1123_subdomain, is_qualified_name,
     is_valid_label_value,
 };
 pub use workload::{Container, ContainerKind, PodSpec, SecurityField};

@@ -27,6 +27,7 @@ fn render(text: &str) -> String {
                 ProblemKind::UnsupportedValue { allowed, .. } => {
                     format!("unsupported value, allowed {}", allowed.join(", "))
                 }
+                ProblemKind::InvalidBase64 { .. } => "invalid base64".to_owned(),
                 ProblemKind::MissingField {
                     field,
                     definition,

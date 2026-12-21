@@ -35,6 +35,7 @@ expression: render(FIXTURE)
 220:65 spec.containers[0].volumeMounts[0].mountPropagation: unsupported value, allowed Bidirectional, HostToContainer, None: `""`
 228:22 metadata.creationTimestamp: wrong type, expected date-time string: `2024`
 231:11 binaryData[number]: wrong type, expected base64 string: `12`
+232:9 binaryData[text]: invalid base64: `"not base64"`
 245:20 spec.template.spec.containers[0].name: empty field `name` of io.k8s.api.core.v1.Container: `{name: "", image: "nginx:1.27", ports: [{containerPort: 0}]}`
 252:13 spec.selector: wrong type, expected mapping: `""`
 255:7 spec.template.spec.containers: empty field `containers` of io.k8s.api.core.v1.PodSpec: `containers: []`

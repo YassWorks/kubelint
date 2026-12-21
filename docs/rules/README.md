@@ -75,6 +75,7 @@ and those references must stay valid and readable across releases.
 | KL1104 | `removed-api-version` | on | error | implemented | M4 | An `apiVersion` removed in the target Kubernetes version, with its replacement. |
 | KL1105 | `deprecated-api-version` | on | warning | implemented | M4 | An `apiVersion` or kind deprecated in the target Kubernetes version. |
 | KL1106 | `invalid-enum-value` | on | error | implemented | M4 | A value outside a field's allowed set (for example `imagePullPolicy: Sometimes`). |
+| KL1107 | `invalid-base64` | on | error | implemented | M7 | A value that is not valid base64 in a field that holds base64 (Secret `data`, ConfigMap `binaryData`, `caBundle`). |
 
 KL1004 compares the objects of one file, never objects in different files.
 

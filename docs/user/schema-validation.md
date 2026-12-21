@@ -42,8 +42,9 @@ kubernetes-version = "1.36"
 | [KL1104](../rules/KL1104.md) `removed-api-version` | An `apiVersion` the version no longer serves, such as `extensions/v1beta1` for an Ingress. |
 | [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`, or an alpha or beta `apiVersion` it deprecated, such as `resource.k8s.io/v1beta1` from 1.35. |
 | [KL1106](../rules/KL1106.md) `invalid-enum-value` | A value outside the allowed set, such as `imagePullPolicy: always`. |
+| [KL1107](../rules/KL1107.md) `invalid-base64` | A value that is not valid base64 in a field that holds base64, such as plain text in Secret `data`. |
 
-All six are on by default. For this Deployment:
+All seven are on by default. For this Deployment:
 
 ```yaml
 apiVersion: apps/v1

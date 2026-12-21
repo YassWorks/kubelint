@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
-use kubelint_k8s::Object as K8sObject;
+use kubelint_k8s::{Object as K8sObject, is_base64};
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
 use crate::{Scalar, Schema, Shape, enums};
@@ -35,6 +35,9 @@ pub enum ProblemKind<'a> {
         value: &'a Node,
         allowed: &'static [&'static str],
     },
+    /// A string in a `byte` field (Secret `data`, `caBundle`) that is not the base64 the
+    /// server decodes it from.
+    InvalidBase64 { value: &'a Node },
     /// A required field that is missing, null or empty in `object`: a mapping, or a null
     /// list item, which the API server decodes as an empty object. `definition` names
     /// the definition that requires it (`io.k8s.api.core.v1.Container`), or is `None`
@@ -57,6 +60,7 @@ impl<'a> Problem<'a> {
             ProblemKind::UnknownField { key: node, .. }
             | ProblemKind::WrongType { value: node, .. }
             | ProblemKind::UnsupportedValue { value: node, .. }
+            | ProblemKind::InvalidBase64 { value: node }
             | ProblemKind::MissingField { object: node, .. } => node,
         }
     }
@@ -202,6 +206,11 @@ impl Schema {
                     }
                     self.missing_fields(fields, definition, node, &path, &mut problems);
                 }
+                (Shape::Scalar(Scalar::Bytes), NodeKind::Scalar(scalar))
+                    if !is_base64(&scalar.value) =>
+                {
+                    problems.push(invalid_base64(node, &path));
+                }
                 _ => {}
             }
         }
@@ -317,6 +326,13 @@ impl Schema {
             },
             path: FieldPath(with(path, Segment::Field(field))),
         }));
+    }
+}
+
+fn invalid_base64<'a>(value: &'a Node, path: &[Segment<'a>]) -> Problem<'a> {
+    Problem {
+        kind: ProblemKind::InvalidBase64 { value },
+        path: FieldPath(path.to_vec()),
     }
 }
 

@@ -104,8 +104,9 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1102 reports an integer outside the range of its field (`replicas: 3000000000`
   for an `int32`). This keeps `format` in the embedded schemas, so it edits the decision
   in `architecture.md` that drops every `format` but `byte` and `date-time`
-- [ ] A new correctness rule for a `byte` field (Secret `data`, ConfigMap `binaryData`,
-  `caBundle`) whose value is not valid base64, with a hint to use `stringData`
+- [x] KL1107, a new correctness rule for a `byte` field (Secret `data`, ConfigMap
+  `binaryData`, `caBundle`) whose value is not valid base64, with a hint to use
+  `stringData`
 - [x] KL1010 checks `nodeSelector` and the label selectors of PodDisruptionBudget,
   NetworkPolicy, PersistentVolumeClaim and topology spread constraints
 - [ ] KL1010 checks the keys and values of `matchExpressions`
@@ -258,6 +259,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).
+- KL1107 passes a `!!binary` value in a `byte` field (`data: {a: !!binary aGVsbG8=}`):
+  kubectl decodes the tag and sends the bytes `hello`, which v1.34.13 and v1.37.4
+  servers reject with `illegal base64 data at input byte 4`.
 - KL1103 passes a `containerPort: 0`, which a v1.37.4 server answers with `Required
   value`. The rule checks empty strings and lists, not a zero number. It reports a
   missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also rejects

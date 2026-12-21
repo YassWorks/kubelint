@@ -1,0 +1,54 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1107]: `data[password]` of Secret `plain` is not valid base64
+ --> correctness/KL1107.yaml:7:13
+  |
+7 |   password: hello world
+  |             ^^^^^^^^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+error[KL1107]: `data[token]` of Secret `unpadded` is not valid base64
+  --> correctness/KL1107.yaml:15:10
+   |
+15 |   token: aGVsbG8
+   |          ^^^^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+error[KL1107]: `data[clé]` of Secret `url-alphabet` is not valid base64
+  --> correctness/KL1107.yaml:22:13
+   |
+22 | data: {clé: "aGVsbG-_"}
+   |             ^^^^^^^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+error[KL1107]: `data[cert]` of Secret `folded` is not valid base64
+  --> correctness/KL1107.yaml:31:5
+   |
+31 |     aGVs
+   |     ^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+error[KL1107]: `data[token]` of Secret `inner-padding` is not valid base64
+  --> correctness/KL1107.yaml:40:10
+   |
+40 |   token: aGVsbA==aGVsbA==
+   |          ^^^^^^^^^^^^^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+error[KL1107]: `binaryData[logo]` of ConfigMap `binary` is not valid base64
+  --> correctness/KL1107.yaml:48:9
+   |
+48 |   logo: not base64
+   |         ^^^^^^^^^^
+  = help: write the value in base64, or move text to `data`, which takes plain text
+
+error[KL1107]: `webhooks[0].clientConfig.caBundle` of ValidatingWebhookConfiguration `webhook` is not valid base64
+  --> correctness/KL1107.yaml:61:17
+   |
+61 |       caBundle: "-----BEGIN CERTIFICATE-----"
+   |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the value in base64, such as the output of `base64 < file | tr -d '\n'`
+
+7 finding(s) in 15 object(s)
