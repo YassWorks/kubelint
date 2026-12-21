@@ -101,7 +101,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
   or EndpointSlice port, and the `imagePullPolicy` of an ephemeral container (checked
   through the `ephemeralcontainers` subresource, since the server refuses ephemeral
   containers on create). An empty string is reported for the fields without a default
-- [ ] KL1102 reports an integer outside the range of its field (`replicas: 3000000000`
+- [x] KL1102 reports an integer outside the range of its field (`replicas: 3000000000`
   for an `int32`). This keeps `format` in the embedded schemas, so it edits the decision
   in `architecture.md` that drops every `format` but `byte` and `date-time`
 - [ ] A new correctness rule for a `byte` field (Secret `data`, ConfigMap `binaryData`,
@@ -258,8 +258,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).
-- KL1102 passes an integer outside the range of its field (`replicas: 3000000000`, an
-  `int32`), which the server rejects, because the stripped schema drops `format`.
 - KL1103 passes a `containerPort: 0`, which a v1.37.4 server answers with `Required
   value`. The rule checks empty strings and lists, not a zero number. It reports a
   missing `spec` only for kinds in `BuiltinKind`, while a v1.34.13 server also rejects

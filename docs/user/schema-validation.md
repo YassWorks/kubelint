@@ -37,7 +37,7 @@ kubernetes-version = "1.36"
 | Rule | Reports |
 | --- | --- |
 | [KL1101](../rules/KL1101.md) `unknown-field` | A field the schema does not have, often a typo, with the field that was probably meant. |
-| [KL1102](../rules/KL1102.md) `invalid-field-type` | A value of the wrong type, such as `replicas: "2"`. |
+| [KL1102](../rules/KL1102.md) `invalid-field-type` | A value of the wrong type, such as `replicas: "2"`, or a number outside the 32 bits of most integer fields and ports, such as `replicas: 3000000000`. |
 | [KL1103](../rules/KL1103.md) `missing-required-field` | A field the API server requires, such as a container port without `containerPort`. |
 | [KL1104](../rules/KL1104.md) `removed-api-version` | An `apiVersion` the version no longer serves, such as `extensions/v1beta1` for an Ingress. |
 | [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`, or an alpha or beta `apiVersion` it deprecated, such as `resource.k8s.io/v1beta1` from 1.35. |
@@ -73,7 +73,7 @@ spec:
 of each finding is:
 
 ```text
-error[KL1102]: `spec.replicas` of Deployment `web` must be an integer, not a string
+error[KL1102]: `spec.replicas` of Deployment `web` must be a 32-bit integer, not a string
 error[KL1106]: `spec.template.spec.containers[0].imagePullPolicy` of Deployment `web` cannot be `always`
 error[KL1103]: Deployment `web` has no `spec.template.spec.containers[0].ports[0].containerPort`
 error[KL1101]: Deployment `web` has no field `spec.template.spec.containers[0].livenessProbe.initalDelaySeconds` in Kubernetes 1.37

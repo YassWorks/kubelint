@@ -4,7 +4,9 @@ Reports a value whose type the Kubernetes API schema does not accept for its fie
 quoted number for `replicas`, a number for `image`, a single string for `args`, a
 mapping where a list belongs. It types values with the YAML 1.1 rules `kubectl` uses,
 so `yes` and `on` are booleans and `0x10` is a number. An integer field also takes a
-whole number written as a float, such as `1.0`.
+whole number written as a float, such as `1.0`. Most integer fields hold 32 bits
+(`replicas`, `containerPort`), so a number below `-2147483648` or above `2147483647`
+is reported there.
 
 Env var values, label values and resource quantities have rules of their own (KL1009,
 KL1010 and KL1007), so this rule leaves those scalars to them.

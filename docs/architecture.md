@@ -902,10 +902,11 @@ into one table of definitions keyed by definition name, since every file repeats
 shared ones (`ObjectMeta`), and builds a lookup from each group version kind to its
 definition (a definition such as `DeleteOptions` lists several). It keeps only what
 validation uses (types, properties, required fields, `additionalProperties`, array
-items, `oneOf` and `$ref`, and the `byte` and `date-time` formats of a string), drops
-descriptions, the other formats, defaults and the list, map and patch extensions, and
-writes `crates/kubelint_schema/schemas/<version>.json` with sorted keys, one definition
-per line. `schemas/sources.toml` records the tag and commit
+items, `oneOf` and `$ref`, the `byte` and `date-time` formats of a string and the
+`int32` format of an integer), drops descriptions, the other formats, defaults and the
+list, map and patch extensions, and writes
+`crates/kubelint_schema/schemas/<version>.json` with sorted keys, one definition per
+line. `schemas/sources.toml` records the tag and commit
 of each version. `kubelint_schema` embeds the files with `include_str!` and parses only
 the selected version, once, on first use. The format version is a constant in
 `kubelint_schema`, written into each file's header, and a test fails when a committed
@@ -921,17 +922,25 @@ of JSON) grow the release binary from 3.4 MB to 4.6 MB once the CLI calls
 Git, CI cannot regenerate the output, so the test checks the format version, which
 catches an importer change that was not followed by a new import.
 
-**Why the two formats:** the API server decodes a `byte` string as base64 (Secret
+**Why the three formats:** the API server decodes a `byte` string as base64 (Secret
 `data`, `caBundle`), and kubectl and the server decode a `date-time` string as an RFC
 3339 time (`creationTimestamp`), so text that is a fine string can still be rejected or
 stored as other bytes. A rule that writes a string, such as KL1102's quote fix, must
 know them. `Scalar::Bytes` and `Scalar::DateTime` keep them, and the validator accepts
-any string for both. A kept format next to `$ref` or `allOf`, or on a value that is not
-a string, stops the import or the load.
+any string for both. The server decodes an `int32` integer into 32 bits and rejects the
+whole object for a number outside them (`replicas: 3000000000` gets `json: cannot
+unmarshal number 3000000000 into Go struct field DeploymentSpec.spec.replicas of type
+int32`), so `Scalar::Int32` keeps it and the validator accepts only an integer or a
+whole float from `-2147483648` to `2147483647` there. An `IntOrString` holds its
+integer in 32 bits too, although its `oneOf` branch has no format, so the importer gives
+the integer branch of a schema with `format: int-or-string` the `int32` format
+(`targetPort: 3000000000` is rejected the same way). A kept format next to `$ref` or
+`allOf`, or on a value of another type (`int32` on anything but an integer, the others
+on anything but a string), stops the import or the load.
 
 **Rejected:** vendoring the upstream files so CI can regenerate the output (repository
-size); keeping every `format` (`int32`, `int64` and `double` change nothing that a rule
-reads yet, and each would need its own handling); keeping `format` as a free string on
+size); keeping every `format` (`int64` is the range `Scalar::Integer` already checks,
+and `double` changes nothing the validator reads); keeping `format` as a free string on
 every shape (each caller would compare strings); generated Rust tables (slow builds and
 huge source files); a binary format such as `postcard` or compression such as `zstd`
 (new dependencies and unreadable diffs, worth revisiting only if the binary grows too
@@ -1001,9 +1010,9 @@ problem with the `TextRange` of the offending key or value. Its rules:
   decides. An empty value of the wrong type (`selector: ""`) is a `WrongType` only.
 - Scalars are typed with `Node::resolve_kubernetes`, the YAML 1.1 rules `kubectl` uses,
   so the validator agrees with what would be sent. An integer field also takes an
-  integral float such as `1.0` or `1e2`, which `kubectl` sends as a JSON integer. A
-  number field takes any finite number, and a string or boolean field only its own
-  type.
+  integral float such as `1.0` or `1e2`, which `kubectl` sends as a JSON integer, as
+  long as it fits the field's 32 or 64 bits. A number field takes any finite number,
+  and a string or boolean field only its own type.
 - An object whose group version kind is not in the selected version is skipped without
   a finding. That covers custom resources, removed versions (KL1104 reports those) and
   group versions added after the selected version.

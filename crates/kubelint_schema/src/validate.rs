@@ -233,7 +233,7 @@ impl Schema {
 
 /// Which decoded YAML values the API server accepts for a scalar type. `kubectl` sends
 /// an integral float such as `1.0` or `1e2` as a JSON integer, which an integer field
-/// takes.
+/// takes when it fits.
 fn accepts(scalar: Scalar, value: ResolvedScalar) -> bool {
     match (scalar, value) {
         (Scalar::Boolean, ResolvedScalar::Bool(_))
@@ -243,6 +243,10 @@ fn accepts(scalar: Scalar, value: ResolvedScalar) -> bool {
         (Scalar::Number, ResolvedScalar::Float(float)) => float.is_finite(),
         (Scalar::Integer, ResolvedScalar::Float(float)) => {
             float.fract() == 0.0 && float.abs() < 2f64.powi(63)
+        }
+        (Scalar::Int32, ResolvedScalar::Int(int)) => i32::try_from(int).is_ok(),
+        (Scalar::Int32, ResolvedScalar::Float(float)) => {
+            float.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&float)
         }
         _ => false,
     }

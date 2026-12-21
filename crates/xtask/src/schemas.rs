@@ -12,9 +12,13 @@ pub const SCHEMAS_DIR: &str = "crates/kubelint_schema/schemas";
 const SOURCES_HEADER: &str = "# Written by `cargo xtask import-schemas`. Do not edit.\n";
 const REF_PREFIX: &str = "#/components/schemas/";
 const GROUP_VERSION_KIND: &str = "x-kubernetes-group-version-kind";
-/// The `format` values of a string that change how the server decodes it. Every other
-/// `format` is dropped.
-const KEPT_FORMATS: [&str; 2] = ["byte", "date-time"];
+/// The `format` values that change how the server decodes a value. Every other `format`
+/// is dropped.
+const KEPT_FORMATS: [&str; 3] = ["byte", "date-time", INT32];
+const INT32: &str = "int32";
+/// The format of `IntOrString`, whose integer branch the server decodes into 32 bits
+/// although the branch has no format.
+const INT_OR_STRING: &str = "int-or-string";
 /// Keywords that validation does not use, besides the formats [`is_dropped`] drops. Any
 /// keyword missing here and from [`shape`] stops the import, so a new upstream keyword
 /// is never dropped unseen.
@@ -234,6 +238,13 @@ fn shape(value: &Value) -> Result<Shape, String> {
             }
             key if DROPPED.contains(&key) => {}
             other => return Err(format!("unsupported keyword `{other}`")),
+        }
+    }
+    if schema.get("format").and_then(Value::as_str) == Some(INT_OR_STRING) {
+        for branch in out.one_of.iter_mut().flatten() {
+            if branch.ty.as_deref() == Some("integer") {
+                branch.format = Some(INT32.to_owned());
+            }
         }
     }
     Ok(out)

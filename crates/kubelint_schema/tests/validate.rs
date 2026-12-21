@@ -54,6 +54,7 @@ fn describe(shape: &Shape) -> String {
     match shape {
         Shape::Scalar(Scalar::Boolean) => "boolean".to_owned(),
         Shape::Scalar(Scalar::Integer) => "integer".to_owned(),
+        Shape::Scalar(Scalar::Int32) => "32-bit integer".to_owned(),
         Shape::Scalar(Scalar::Number) => "number".to_owned(),
         Shape::Scalar(Scalar::String) => "string".to_owned(),
         Shape::Scalar(Scalar::Bytes) => "base64 string".to_owned(),

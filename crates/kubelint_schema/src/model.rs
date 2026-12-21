@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 /// The version of the compact JSON form. `cargo xtask import-schemas` writes it into each
 /// file, and a file with another version is rejected.
-pub const FORMAT_VERSION: u32 = 2;
+pub const FORMAT_VERSION: u32 = 3;
 
 /// The API schema of one Kubernetes version.
 #[derive(Debug)]
@@ -47,7 +47,10 @@ pub enum Shape {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scalar {
     Boolean,
+    /// An integer of 64 bits.
     Integer,
+    /// An integer the server decodes into 32 bits (`format: int32`), such as `replicas`.
+    Int32,
     Number,
     String,
     /// A string the server decodes as base64 (`format: byte`), such as Secret `data`.
@@ -84,7 +87,7 @@ impl Schema {
     /// use kubelint_schema::{Schema, Shape};
     ///
     /// let schema = Schema::from_json(
-    ///     r#"{"format": 2,
+    ///     r#"{"format": 3,
     ///         "definitions": {"ConfigMap": {"type": "object", "properties": {}}},
     ///         "kinds": [{"group": "", "version": "v1", "kind": "ConfigMap",
     ///                    "definition": "ConfigMap"}]}"#,
@@ -298,10 +301,17 @@ struct RawShape {
 
 impl RawShape {
     fn convert(self, names: &[String]) -> Result<Shape, String> {
-        if let Some(format) = &self.format
-            && self.ty.as_deref() != Some("string")
-        {
-            return Err(format!("format `{format}` on a value that is not a string"));
+        if let Some(format) = &self.format {
+            let ty = if format == "int32" {
+                "integer"
+            } else {
+                "string"
+            };
+            if self.ty.as_deref() != Some(ty) {
+                return Err(format!(
+                    "format `{format}` on a value that is not of type `{ty}`"
+                ));
+            }
         }
         if let Some(name) = self.reference {
             return definition_id(names, &name).map(Shape::Ref);
@@ -318,7 +328,11 @@ impl RawShape {
         };
         Ok(match ty.as_str() {
             "boolean" => Shape::Scalar(Scalar::Boolean),
-            "integer" => Shape::Scalar(Scalar::Integer),
+            "integer" => Shape::Scalar(match self.format.as_deref() {
+                None => Scalar::Integer,
+                Some("int32") => Scalar::Int32,
+                Some(other) => return Err(format!("unknown integer format `{other}`")),
+            }),
             "number" => Shape::Scalar(Scalar::Number),
             "string" => Shape::Scalar(match self.format.as_deref() {
                 None => Scalar::String,
