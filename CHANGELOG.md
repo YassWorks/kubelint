@@ -4,6 +4,15 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.37.0] - 2026-12-21
+
+### Features
+
+- check more fields with a fixed set of values in KL1106 (#237)
+- check a container's restartPolicy from 1.35 in KL1106 (#235)
+- accept only Never with a podFailurePolicy in KL1106 (#234)
+- report a Job pod template without restartPolicy in KL1103 (#233)
+
 ## [0.36.0] - 2026-12-20
 
 ### Features
