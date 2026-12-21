@@ -220,6 +220,8 @@ pub const CHECKS: &[Check] = &[
             "matchLabels: Invalid value: \"",
             "selector: Invalid value: \"",
             "nodeSelector: Invalid value: \"",
+            "matchExpressions[].key: Invalid value: \"",
+            "matchExpressions[].values[]: Invalid value: \"",
         ],
     },
     Check {

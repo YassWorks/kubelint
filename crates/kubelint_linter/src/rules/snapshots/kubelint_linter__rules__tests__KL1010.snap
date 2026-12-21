@@ -208,4 +208,46 @@ error[KL1010]: selector label value `fast disk` of `disk` is invalid: must be em
     |                                 ^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `fast-disk`; free text belongs in an annotation
 
-29 finding(s) in 30 object(s)
+error[KL1010]: selector expression key `release track` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:386:12
+    |
+386 |     - key: release track
+    |            ^^^^^^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `release-track`
+
+error[KL1010]: selector expression value `next week` of `release track` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:388:24
+    |
+388 |       values: [stable, "next week"]
+    |                        ^^^^^^^^^^^
+  = help: use letters, digits, `-`, `_` and `.`, for example `next-week`; free text belongs in an annotation
+
+error[KL1010]: selector expression value `front end` of `tier` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:389:45
+    |
+389 |     - {key: tier, operator: NotIn, values: ["front end"]}
+    |                                             ^^^^^^^^^^^
+  = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
+
+error[KL1010]: selector expression key `zoné` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:390:13
+    |
+390 |     - {key: "zoné", operator: DoesNotExist}
+    |             ^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
+
+error[KL1010]: selector expression key `` is invalid: its name part must be non-empty
+   --> correctness/KL1010.yaml:407:30
+    |
+407 |     matchExpressions: [{key: ~, operator: In, values: [web]}]
+    |                              ^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
+
+error[KL1010]: selector expression value `a@b` of `team` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:419:63
+    |
+419 |         matchExpressions: [{key: team, operator: In, values: ["a@b"]}]
+    |                                                               ^^^^^
+  = help: use letters, digits, `-`, `_` and `.`, for example `a-b`; free text belongs in an annotation
+
+35 finding(s) in 35 object(s)
