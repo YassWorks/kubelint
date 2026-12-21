@@ -114,6 +114,9 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
   `BuiltinKind` (`Node`, `RuntimeClass` and the rest)
 - [ ] KL1008 checks the names of built-in kinds outside `BuiltinKind` and of custom
   resources as DNS subdomains
+- [ ] KL1010 checks the label selectors of pod affinity and anti-affinity terms and the
+  keys and values of node affinity `matchExpressions`, which v1.34.13 and v1.37.4
+  servers reject with `Invalid value`
 
 ## Known gaps
 
@@ -198,6 +201,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   its own `vscode` API object, so a test cannot replace `showErrorMessage`.
 - The nightly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.
+- The `vscode` job failed once (#239, 2026-12-21) in "applies every safe fix with
+  source.fixAll.kubelint" on VS Code 1.151.1: `vscode.executeCodeActionProvider` with
+  the `source.fixAll` kind returned no action, although KL1009's diagnostic was there.
+  It passed on the re-run, on `main`, and three times out of three locally, so the race
+  behind it is not found yet.
 
 ### YAML layer
 
@@ -315,9 +323,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   containers, which the server refuses on create.
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
-- KL1010 does not check the label selectors of pod affinity and anti-affinity terms,
-  nor the keys and values of node affinity `matchExpressions`, although the server
-  rejects bad ones there.
 - KL1008 is silent on a `metadata.namespace` made of spaces, which the server answers
   with NotFound, and nothing reports a built-in kind written in the wrong case
   (`kind: configmap`), which the server rejects.
