@@ -4,6 +4,15 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.38.0] - 2026-12-22
+
+### Features
+
+- check the keys and values of matchExpressions in KL1010 (#241)
+- add KL1107 invalid-base64 (#239)
+- check nodeSelector and more label selectors in KL1010 (#240)
+- report integers outside a 32-bit field's range in KL1102 (#238)
+
 ## [0.37.0] - 2026-12-21
 
 ### Features
