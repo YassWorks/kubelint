@@ -690,6 +690,29 @@ Traps earlier runs fell into. Add new ones as you find them.
   about 84. Put a worktree that runs it at a short path, or run it in the main checkout
   with `git checkout --detach <branch>` while no self-review uses that checkout.
 
+- A probe of every kind through API discovery must read every group version that
+  `kubectl get --raw /apis` lists (`.groups[].versions[]`), not only the
+  `preferredVersion`: LeaseCandidate is served only in `coordination.k8s.io/v1beta1`
+  and `v1alpha2`, so a probe of the preferred `v1` missed it, and KL1008 nearly shipped a
+  false positive for its names. Kinds behind a feature gate that is off by default
+  appear only on a server started with `--feature-gates AllAlpha=true,AllBeta=true`,
+  from a temporary copy of `e2e-apiserver.sh` (never the script itself). A server
+  started that way stays up under the same version, and the script reuses it, so start
+  the plain script again for the same version before any `cargo xtask e2e`.
+- A rule about kinds that the embedded schemas lack also meets documents that are never
+  sent to a server (a `kustomize.config.k8s.io` Kustomization, an `audit.k8s.io` Policy,
+  a Kptfile) and groups of aggregated API servers (`*.openshift.io`). A trial that
+  checked their names as custom resources reported a Kustomization that `kubectl apply
+  -k` accepts. Run such a rule on those documents before trusting it.
+- `git push --force-with-lease` to a `claude/` branch can be refused by the session's
+  permission checks. After rebasing a pushed branch, push it under a new
+  `claude/<topic>` name instead, and leave the old branch to the purge workflow. A
+  session branch deleted after its squash merge takes a plain `git push -u` again.
+- `read -r a b c` with `IFS=$'\t'` merges consecutive tabs, because a tab is white space
+  to `read`, so an empty field (the core group's `""`) shifts every later field. Print a
+  placeholder such as `core` for an empty field in tab separated output that a shell
+  loop reads.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
