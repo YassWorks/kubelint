@@ -115,7 +115,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1008 checks the names of the built-in kinds outside `BuiltinKind` that the API
   server checks as a DNS subdomain (Node, RuntimeClass, EndpointSlice and the rest), and
   a CertificateSigningRequest name as a path segment
-- [ ] KL1010 checks the label selectors of pod affinity and anti-affinity terms and the
+- [x] KL1010 checks the label selectors of pod affinity and anti-affinity terms and the
   keys and values of node affinity `matchExpressions`, which v1.34.13 and v1.37.4
   servers reject with `Invalid value`
 
@@ -146,6 +146,13 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `architecture.md` specifies, so a file whose first line ends in LF and the others in
   CRLF gets LF lines among CRLF ones (KL2002's and KL2009's fixes, found by KL2002's
   self-review).
+
+- KL1010 does not check the other label keys of a pod affinity term, which the server
+  also rejects with `Invalid value` (v1.34.13 and v1.37.4): its `topologyKey` and the
+  keys of `matchLabelKeys` and `mismatchLabelKeys`. Nor does any rule check the values
+  of a node affinity's `matchFields`, which must be DNS subdomains for `metadata.name`.
+  The keys of a topology spread constraint's `topologyKey` and `matchLabelKeys` are not
+  checked either.
 
 - KL0003 points every bad rule in a `kubelint/ignore` annotation at the whole value,
   not at the rule's own text, and says nothing about a list or mapping value or an
