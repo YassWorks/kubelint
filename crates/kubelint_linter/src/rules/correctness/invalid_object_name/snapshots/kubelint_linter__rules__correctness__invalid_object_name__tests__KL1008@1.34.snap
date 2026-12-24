@@ -303,4 +303,39 @@ error[KL1008]: `Bad_Flow-` in `metadata.generateName` is not a valid `ConfigMap`
     |                                                            ^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-flow-`
 
-43 finding(s) in 84 object(s)
+error[KL1008]: `Worker_1` is not a valid `Node` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:506:9
+    |
+506 |   name: Worker_1
+    |         ^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `worker-1`
+
+error[KL1008]: `gVisor` is not a valid `RuntimeClass` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:511:9
+    |
+511 |   name: gVisor
+    |         ^^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `gvisor`
+
+error[KL1008]: `web:http` is not a valid `EndpointSlice` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:517:9
+    |
+517 |   name: web:http
+    |         ^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `web-http`
+
+error[KL1008]: `GPU_` in `metadata.generateName` is not a valid `DeviceClass` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
+   --> correctness/KL1008.yaml:525:17
+    |
+525 |   generateName: GPU_
+    |                 ^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `gpu-`
+
+error[KL1008]: `node/worker-1` is not a valid `CertificateSigningRequest` name: may not contain '/'
+   --> correctness/KL1008.yaml:531:9
+    |
+531 |   name: node/worker-1
+    |         ^^^^^^^^^^^^^
+  = help: remove `/` and `%` from the name; other characters are allowed
+
+48 finding(s) in 94 object(s)

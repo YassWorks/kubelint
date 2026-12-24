@@ -498,3 +498,73 @@ metadata:
 ---
 # Reported: flow style.
 {apiVersion: v1, kind: ConfigMap, metadata: {generateName: "Bad_Flow-"}}
+---
+# Reported: built-in kinds outside the common ones need a DNS subdomain too.
+apiVersion: v1
+kind: Node
+metadata:
+  name: Worker_1
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gVisor
+handler: runsc
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: web:http
+addressType: IPv4
+endpoints: []
+---
+# Reported: a generateName on a built-in kind outside the common ones.
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  generateName: GPU_
+---
+# Reported: a CertificateSigningRequest name is a path segment.
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: node/worker-1
+spec:
+  request: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURSBSRVFVRVNULS0tLS0KTUlIUU1IZ0NBUUF3RmpFVU1CSUdBMVVFQXd3TGNHeGhZMlZvYjJ4a1pYSXdXVEFUQmdjcWhrak9QUUlCQmdncQpoa2pPUFFNQkJ3TkNBQVJpSytDYTJHYnRnb3Nxa2JlWk16UmtscS9VVXlEZ1BmQnB1WDZPQW1vM21CMDM3NWp5CmxLVXBWVjJHNzZGTmM5M3k3RFkxSzkvSUQ4VlJ4UzZnL1Qra29BQXdDZ1lJS29aSXpqMEVBd0lEU0FBd1JRSWcKUTI2UHV3djR6QmFqY2VBUFA0TjVIa0prVWdqMW14eDFkWEVOeFVUV0pqUUNJUURzZ081VnlIb0UwZEkzazR5QQpZMHkwUzRtcWlYa29IOCsxeVZ5MXpBdzhJZz09Ci0tLS0tRU5EIENFUlRJRklDQVRFIFJFUVVFU1QtLS0tLQo=
+  signerName: kubernetes.io/kube-apiserver-client
+  usages: [client auth]
+---
+# Not reported: valid names of built-in kinds outside the common ones.
+apiVersion: v1
+kind: Node
+metadata:
+  name: worker-1.example.com
+---
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: system:node:Worker_1
+spec:
+  request: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURSBSRVFVRVNULS0tLS0KTUlIUU1IZ0NBUUF3RmpFVU1CSUdBMVVFQXd3TGNHeGhZMlZvYjJ4a1pYSXdXVEFUQmdjcWhrak9QUUlCQmdncQpoa2pPUFFNQkJ3TkNBQVJpSytDYTJHYnRnb3Nxa2JlWk16UmtscS9VVXlEZ1BmQnB1WDZPQW1vM21CMDM3NWp5CmxLVXBWVjJHNzZGTmM5M3k3RFkxSzkvSUQ4VlJ4UzZnL1Qra29BQXdDZ1lJS29aSXpqMEVBd0lEU0FBd1JRSWcKUTI2UHV3djR6QmFqY2VBUFA0TjVIa0prVWdqMW14eDFkWEVOeFVUV0pqUUNJUURzZ081VnlIb0UwZEkzazR5QQpZMHkwUzRtcWlYa29IOCsxeVZ5MXpBdzhJZz09Ci0tLS0tRU5EIENFUlRJRklDQVRFIFJFUVVFU1QtLS0tLQo=
+  signerName: kubernetes.io/kube-apiserver-client
+  usages: [client auth]
+---
+# Not reported: the server does not check the name of a core Event or a review.
+apiVersion: v1
+kind: Event
+metadata:
+  name: Web_Event:1
+involvedObject: {kind: Pod, name: web, namespace: default}
+---
+apiVersion: authorization.k8s.io/v1
+kind: SelfSubjectAccessReview
+metadata:
+  name: Any_Name
+spec: {resourceAttributes: {verb: get, resource: pods}}
+---
+# Not reported: a kind of a built-in group that the schemas do not have.
+# e2e-skip: a kind unknown to the server
+apiVersion: v1
+kind: Gadget
+metadata:
+  name: My_Gadget
