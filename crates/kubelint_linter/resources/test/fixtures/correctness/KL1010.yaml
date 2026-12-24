@@ -585,6 +585,88 @@ spec:
   - name: app
     image: app:1.0
 ---
+# Reported: an anti-affinity selector in a PodTemplate, which keeps its pod at
+# `template.spec`.
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: template-affinity
+template:
+  spec:
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector: {matchLabels: {a/b/c: web}}
+    containers:
+    - name: app
+      image: app:1.0
+---
+# Reported: a node affinity value in a CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-affinity
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions: [{key: pool, operator: In, values: ["batch pool"]}]
+          containers:
+          - name: app
+            image: app:1.0
+---
+# Reported once: an affinity term that reuses the workload selector through an alias.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aliased-affinity
+spec:
+  selector:
+    matchLabels: &labels {app: web, tier: "front end"}
+  template:
+    metadata:
+      labels: {app: web, tier: front-end}
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector: {matchLabels: *labels}
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: null values, empty term lists and empty selectors.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-empty
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions: [{key: zone, operator: In, values: [~]}]
+      preferredDuringSchedulingIgnoredDuringExecution: []
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: {matchLabels: {app: ~}}
+        namespaceSelector: {}
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution: []
+  containers:
+  - name: app
+    image: app:1.0
+---
 # Not reported: an expression value that YAML reads as a number, which KL1102 reports.
 # e2e-skip: the server fails to decode the number before it validates labels
 apiVersion: policy/v1

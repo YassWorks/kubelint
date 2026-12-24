@@ -113,7 +113,7 @@ fn maps<'a>(object: Object<'a>, selectors: &[&'a Node]) -> Vec<(&'a Node, &'stat
             .filter_map(|selector| selector.get("matchLabels"))
             .map(|labels| (labels, "selector label")),
     );
-    maps
+    distinct(maps.into_iter(), |(map, what)| (map.range, *what))
 }
 
 /// The kind of an object with a pod spec, which `pod_spec` has checked the API group of.
@@ -128,9 +128,7 @@ fn workload_kind(object: Object<'_>) -> Option<BuiltinKind> {
 /// The label selectors of `object` (`LabelSelector` in the Kubernetes API), which have
 /// `matchLabels` and `matchExpressions`.
 fn label_selectors(object: Object<'_>) -> Vec<&Node> {
-    let Some(spec) = object.node().get("spec") else {
-        return Vec::new();
-    };
+    let spec = object.node().get("spec");
     let mut selectors: Vec<Option<&Node>> = Vec::new();
     if let Some(kind) = workload_kind(object)
         && let Some(pod) = object.pod_spec().map(PodSpec::node)
@@ -139,7 +137,7 @@ fn label_selectors(object: Object<'_>) -> Vec<&Node> {
             kind,
             BuiltinKind::Pod | BuiltinKind::PodTemplate | BuiltinKind::ReplicationController
         ) {
-            selectors.push(spec.get("selector"));
+            selectors.push(spec.and_then(|spec| spec.get("selector")));
         }
         selectors
             .extend(items(pod, "topologySpreadConstraints").map(|item| item.get("labelSelector")));
@@ -151,28 +149,46 @@ fn label_selectors(object: Object<'_>) -> Vec<&Node> {
                 .flat_map(|term| [term.get("labelSelector"), term.get("namespaceSelector")]),
         );
     }
-    match object.builtin_kind() {
-        Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
-            selectors.push(spec.get("selector"));
+    if let Some(spec) = spec {
+        match object.builtin_kind() {
+            Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
+                selectors.push(spec.get("selector"));
+            }
+            Some(BuiltinKind::StatefulSet) => {
+                selectors.extend(
+                    items(spec, "volumeClaimTemplates")
+                        .map(|claim| claim.get_path(&["spec", "selector"])),
+                );
+            }
+            Some(BuiltinKind::NetworkPolicy) => {
+                let peers_of = |rules: &str, peers: &'static str| {
+                    items(spec, rules)
+                        .flat_map(move |rule| items(rule, peers))
+                        .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
+                };
+                selectors.push(spec.get("podSelector"));
+                selectors.extend(peers_of("ingress", "from").chain(peers_of("egress", "to")));
+            }
+            _ => {}
         }
-        Some(BuiltinKind::StatefulSet) => {
-            selectors.extend(
-                items(spec, "volumeClaimTemplates")
-                    .map(|claim| claim.get_path(&["spec", "selector"])),
-            );
-        }
-        Some(BuiltinKind::NetworkPolicy) => {
-            let peers_of = |rules: &str, peers: &'static str| {
-                items(spec, rules)
-                    .flat_map(move |rule| items(rule, peers))
-                    .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
-            };
-            selectors.push(spec.get("podSelector"));
-            selectors.extend(peers_of("ingress", "from").chain(peers_of("egress", "to")));
-        }
-        _ => {}
     }
-    selectors.into_iter().flatten().collect()
+    distinct(selectors.into_iter().flatten(), |node| node.range)
+}
+
+/// The items of `nodes` whose key was not seen before: an alias or a merge key repeats
+/// the anchored node with its range, which would report the same text twice.
+fn distinct<T, K: PartialEq>(nodes: impl Iterator<Item = T>, key: impl Fn(&T) -> K) -> Vec<T> {
+    let mut seen = Vec::new();
+    nodes
+        .filter(|node| {
+            let key = key(node);
+            let new = !seen.contains(&key);
+            if new {
+                seen.push(key);
+            }
+            new
+        })
+        .collect()
 }
 
 /// The terms of a pod's `podAffinity` and `podAntiAffinity`, required and preferred.
@@ -205,7 +221,7 @@ fn node_selector_terms(object: Object<'_>) -> Vec<(&Node, bool)> {
     let preferred = items(affinity, "preferredDuringSchedulingIgnoredDuringExecution")
         .filter_map(|weighted| weighted.get("preference"))
         .map(|term| (term, false));
-    required.chain(preferred).collect()
+    distinct(required.chain(preferred), |(term, _)| term.range)
 }
 
 /// The items of the list at `key` of `node`.
@@ -228,7 +244,10 @@ fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node, what: &str, va
             continue;
         };
         check_key(cx, key_node, key, what);
-        for value in items(requirement, "values").filter(|_| values) {
+        if !values {
+            continue;
+        }
+        for value in items(requirement, "values") {
             if let Some(text) = string_value(value) {
                 check_value(cx, value, key, text, what);
             }

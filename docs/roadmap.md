@@ -151,8 +151,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   also rejects with `Invalid value` (v1.34.13 and v1.37.4): its `topologyKey` and the
   keys of `matchLabelKeys` and `mismatchLabelKeys`. Nor does any rule check the values
   of a node affinity's `matchFields`, which must be DNS subdomains for `metadata.name`.
-  The keys of a topology spread constraint's `topologyKey` and `matchLabelKeys` are not
-  checked either.
+  The keys of a topology spread constraint's `matchLabelKeys` are not checked either
+  (its `topologyKey` is accepted as any text).
 
 - KL0003 points every bad rule in a `kubelint/ignore` annotation at the whole value,
   not at the rule's own text, and says nothing about a list or mapping value or an

@@ -292,4 +292,25 @@ error[KL1010]: node selector expression key `zone/a/b` is invalid: may contain a
     |                                    ^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
-41 finding(s) in 44 object(s)
+error[KL1010]: selector label key `a/b/c` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
+   --> correctness/KL1010.yaml:600:41
+    |
+600 |           labelSelector: {matchLabels: {a/b/c: web}}
+    |                                         ^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
+
+error[KL1010]: node selector expression value `batch pool` of `pool` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:621:73
+    |
+621 |                 - matchExpressions: [{key: pool, operator: In, values: ["batch pool"]}]
+    |                                                                         ^^^^^^^^^^^^
+  = help: use letters, digits, `-`, `_` and `.`, for example `batch-pool`; free text belongs in an annotation
+
+error[KL1010]: selector label value `front end` of `tier` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:633:43
+    |
+633 |     matchLabels: &labels {app: web, tier: "front end"}
+    |                                           ^^^^^^^^^^^
+  = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
+
+44 finding(s) in 48 object(s)
