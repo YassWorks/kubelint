@@ -64,7 +64,7 @@ and those references must stay valid and readable across releases.
 | KL1005 | `selector-mismatch` | on | error | implemented | M2 | A workload's `spec.selector` does not match its pod template labels. |
 | KL1006 | `duplicate-container-name` | on | error | implemented | M2 | Two containers (including init containers) in one pod share a name. |
 | KL1007 | `invalid-resource-quantity` | on | error | implemented | M2 | A CPU/memory value like `512mb` or `0.5cores` that Kubernetes cannot parse. |
-| KL1008 | `invalid-object-name` | on | error | implemented | M2 | `metadata.name` or `metadata.generateName` is not valid for its kind (DNS-1123 subdomain or label, DNS-1035 for Services before 1.36, path segment for RBAC and PodDisruptionBudget, with the CronJob and Job length limits), or `metadata.namespace` is not a valid namespace name. |
+| KL1008 | `invalid-object-name` | on | error | implemented | M2 | `metadata.name` or `metadata.generateName` is not valid for its built-in kind (DNS-1123 subdomain or label, DNS-1035 for Services before 1.36, path segment for RBAC, PodDisruptionBudget and CertificateSigningRequest, with the CronJob and Job length limits), or `metadata.namespace` is not a valid namespace name. |
 | KL1009 | `non-string-env-value` | on | error | implemented | M2 | An env var `value` that YAML reads as a number or boolean (`8080`, `yes`, `true`). |
 | KL1010 | `invalid-label` | on | error | implemented | M2 | A label key or value that breaks Kubernetes' label syntax, or a label value that YAML reads as a number or boolean. |
 | KL1011 | `duplicate-env-name` | on | warning | implemented | M2 | The same env var name is set twice in one container; only the last one wins. |
@@ -110,11 +110,11 @@ label, `"null"` or `x`. On 1242 generated cases, 140 that `apply` rejects and `c
 accepts and 106 that `create` rejects and `apply` accepts were reported before and are
 silent now.
 
-KL1004 and KL1008 know the scope of the kinds kubelint lists only. On a listed
-cluster-scoped kind (Namespace, ClusterRole, StorageClass and so on) the written
-`metadata.namespace` is not part of the identity and is not checked. On any other kind,
-custom resources and built-in kinds kubelint does not list (Node, RuntimeClass), both
-stay as written.
+KL1004 and KL1008 know the scope of every built-in kind
+(`docs/architecture.md`, "Object scope"). On a cluster-scoped kind (Namespace,
+ClusterRole, Node, RuntimeClass and so on) the written `metadata.namespace` is not part
+of the identity and is not checked. On any other kind, such as a custom resource, it
+stays as written.
 
 **Why:** the API server ignores the namespace of a cluster-scoped object, so two
 ClusterRoles that differ only in `namespace` are one object. A custom resource's scope
@@ -123,6 +123,25 @@ is in its CustomResourceDefinition, which kubelint does not read.
 **Rejected:** treating unknown kinds as cluster-scoped (it misses real duplicates and bad
 namespaces on custom resources, which are mostly namespaced); reading the scope from a
 CRD in the same file (a CRD is usually applied from another file).
+
+KL1008 checks the names of built-in kinds only: the kinds of `BuiltinKind` and the
+other built-in kinds whose name rule a server was seen to apply (`name_syntax`,
+`docs/architecture.md`, "Name syntax"). The names of every other kind, custom resources
+included, are not checked.
+
+**Why:** the server checks the name of every custom resource as a DNS-1123 subdomain,
+but nothing in a manifest says that a kind is a custom resource. A group that the
+embedded schemas lack can also be served by an aggregated API server, whose own code
+decides its name rules (OpenShift's groups are), or be a configuration file that never
+reaches a server (a `kustomize.config.k8s.io` Kustomization, an `audit.k8s.io` Policy, a
+Kptfile). A trial of that heuristic reported each of these configuration files, among
+them a Kustomization named `My_Overlay` that `kubectl apply -k` accepts.
+
+**Rejected:** treating every kind in a group with a dot that the embedded schemas lack
+as a custom resource (the false positives above); a list of groups to skip (it never
+ends, as the list of configuration kinds in the decision below); checking only kinds
+whose CustomResourceDefinition is in the linted files (a CRD is usually applied from
+another repository, and KL1004 rejects reading the scope from one for the same reason).
 
 KL1008 checks a `metadata.generateName` with the name's format, as a prefix that may end
 with `-`. When the object has no `name`, it also checks the name the server generates
