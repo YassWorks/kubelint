@@ -73,7 +73,10 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
   enforces it, and the correctness and editor gaps found along the way.
 - **"Beyond the schemas" (M7):** the checks the server's validation code makes beyond
   the OpenAPI schemas: required values, fixed sets of values that depend on where a
-  field is, integer ranges, base64 data, label selectors and the names of every kind.
+  field is, integer ranges, base64 data, label selectors and the names of built-in
+  kinds.
+- **"Kubernetes 1.38" (M8):** the version window moved to 1.35 to 1.38, and the checks
+  of the server that M7 left as known gaps.
 
 ## Non-goals (for now)
 
