@@ -4,10 +4,10 @@ use std::borrow::Cow;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::{
-    BuiltinKind, MAX_LABEL_LENGTH, MAX_SUBDOMAIN_LENGTH, Object, ValidationError, is_dns1035_label,
-    is_dns1123_label, is_dns1123_subdomain,
+    BuiltinKind, MAX_LABEL_LENGTH, MAX_SUBDOMAIN_LENGTH, NameSyntax, Object, ValidationError,
+    is_dns1035_label, is_dns1123_label, is_dns1123_subdomain, name_syntax,
 };
-use kubelint_schema::{KubernetesVersion, Schema};
+use kubelint_schema::KubernetesVersion;
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use super::{has_placeholder, shown};
@@ -17,18 +17,15 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// for the object's kind, and a `metadata.namespace` that is not a valid namespace name.
 ///
 /// Names are checked only for built-in kinds: those of [`BuiltinKind`] in their own API
-/// group, and any other kind the embedded schemas of the selected version have (a `Node`, a
-/// `RuntimeClass`). Most kinds need a DNS-1123 subdomain, `Namespace` and `StatefulSet` a
-/// DNS-1123 label, `Service` a DNS-1035 label before Kubernetes 1.36 and a DNS-1123 label
-/// from it, and the RBAC kinds, `PodDisruptionBudget` and `CertificateSigningRequest`
-/// only a valid path segment (so `system:controller:foo` is fine). A core `Event`, the
-/// review kinds (`TokenReview`, `SubjectAccessReview` and the rest) and the kinds with a
-/// name format of their own (`APIService`, `IPAddress`, `StorageVersion`) are not
-/// checked. A `CronJob` name has at most 52 characters and a `Job` name at most 63,
-/// unless `spec.manualSelector` is `true`. A `generateName` is a prefix and may end with
-/// `-`. A namespace is not checked on a cluster-scoped kind, where the server ignores it.
-/// Values that are not strings are schema problems and are skipped, as are empty names
-/// (KL1003).
+/// group, and the other kinds [`name_syntax`] lists (a `Node`, a `RuntimeClass`). Most
+/// kinds need a DNS-1123 subdomain, `Namespace` and `StatefulSet` a DNS-1123 label,
+/// `Service` a DNS-1035 label before Kubernetes 1.36 and a DNS-1123 label from it, and
+/// the RBAC kinds, `PodDisruptionBudget` and `CertificateSigningRequest` only a valid path
+/// segment (so `system:controller:foo` is fine). A `CronJob` name has at most 52
+/// characters and a `Job` name at most 63, unless `spec.manualSelector` is `true`. A
+/// `generateName` is a prefix and may end with `-`. A namespace is not checked on a
+/// cluster-scoped kind, where the server ignores it. Values that are not strings are
+/// schema problems and are skipped, as are empty names (KL1003).
 pub struct InvalidObjectName;
 
 static META: RuleMeta = RuleMeta {
@@ -52,15 +49,16 @@ enum Kind<'a> {
 
 impl<'a> Kind<'a> {
     /// The kind of `object`, or `None` when the rule does not check its names.
-    fn of(object: Object<'a>, version: KubernetesVersion) -> Option<Self> {
+    fn of(object: Object<'a>) -> Option<Self> {
         if let Some(kind) = object.builtin_kind() {
             return Some(Self::Listed(kind));
         }
         let gvk = object.gvk()?;
-        Schema::embedded(version)
-            .versions_of(gvk.group, gvk.kind)
-            .next()?;
-        other_format(gvk.group, gvk.kind).map(|format| Self::Other(gvk.kind, format))
+        let format = match name_syntax(gvk.group, gvk.kind)? {
+            NameSyntax::Subdomain => NameFormat::Subdomain,
+            NameSyntax::PathSegment => NameFormat::PathSegment,
+        };
+        Some(Self::Other(gvk.kind, format))
     }
 
     fn as_str(self) -> &'a str {
@@ -68,28 +66,6 @@ impl<'a> Kind<'a> {
             Self::Listed(kind) => kind.as_str(),
             Self::Other(kind, _) => kind,
         }
-    }
-}
-
-/// The format of the names of a built-in kind outside [`BuiltinKind`], as the API servers
-/// of the version window check them on create, or `None` when this rule does not check
-/// them.
-fn other_format(group: &str, kind: &str) -> Option<NameFormat> {
-    match (group, kind) {
-        ("certificates.k8s.io", "CertificateSigningRequest") => Some(NameFormat::PathSegment),
-        ("", "Binding" | "Event")
-        | ("authentication.k8s.io", "SelfSubjectReview" | "TokenReview")
-        | (
-            "authorization.k8s.io",
-            "LocalSubjectAccessReview"
-            | "SelfSubjectAccessReview"
-            | "SelfSubjectRulesReview"
-            | "SubjectAccessReview",
-        )
-        | ("apiregistration.k8s.io", "APIService")
-        | ("internal.apiserver.k8s.io", "StorageVersion")
-        | ("networking.k8s.io", "IPAddress") => None,
-        _ => Some(NameFormat::Subdomain),
     }
 }
 
@@ -268,7 +244,7 @@ impl Rule for InvalidObjectName {
             check_node(cx, namespace, NameRule::of(NameFormat::Label), &what);
         }
         let version = cx.kubernetes_version();
-        let Some(kind) = Kind::of(object, version) else {
+        let Some(kind) = Kind::of(object) else {
             return;
         };
         if let Some(name) = object.name() {

@@ -242,3 +242,68 @@ pub fn cluster_scoped_group(kind: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
+
+/// What the API server checks the `metadata.name` of a kind against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NameSyntax {
+    /// A DNS-1123 subdomain: lowercase letters, digits, `-` and `.`, at most 253 bytes.
+    Subdomain,
+    /// Any name except `.` and `..`, without `/` or `%`.
+    PathSegment,
+}
+
+/// The syntax of the names of a built-in kind outside [`BuiltinKind`], in its API group,
+/// or `None` for a kind not listed here. The kinds are those whose names the API servers
+/// of the version window were seen to check with that syntax on create
+/// (`docs/architecture.md`, "Name syntax").
+///
+/// ```
+/// use kubelint_k8s::{NameSyntax, name_syntax};
+///
+/// assert_eq!(name_syntax("", "Node"), Some(NameSyntax::Subdomain));
+/// assert_eq!(name_syntax("events.k8s.io", "Event"), Some(NameSyntax::Subdomain));
+/// assert_eq!(name_syntax("", "Event"), None);
+/// ```
+pub fn name_syntax(group: &str, kind: &str) -> Option<NameSyntax> {
+    let subdomain = match group {
+        "" => kind == "Node",
+        "admissionregistration.k8s.io" => matches!(
+            kind,
+            "MutatingAdmissionPolicy"
+                | "MutatingAdmissionPolicyBinding"
+                | "ValidatingAdmissionPolicy"
+                | "ValidatingAdmissionPolicyBinding"
+        ),
+        "certificates.k8s.io" if kind == "CertificateSigningRequest" => {
+            return Some(NameSyntax::PathSegment);
+        }
+        "certificates.k8s.io" => kind == "PodCertificateRequest",
+        "discovery.k8s.io" => kind == "EndpointSlice",
+        "events.k8s.io" => kind == "Event",
+        "flowcontrol.apiserver.k8s.io" => {
+            matches!(kind, "FlowSchema" | "PriorityLevelConfiguration")
+        }
+        "lifecycle.k8s.io" => matches!(kind, "Eviction" | "EvictionRequest"),
+        "networking.k8s.io" => kind == "ServiceCIDR",
+        "node.k8s.io" => kind == "RuntimeClass",
+        "resource.k8s.io" => matches!(
+            kind,
+            "DeviceClass"
+                | "DeviceTaintRule"
+                | "ResourceClaim"
+                | "ResourceClaimTemplate"
+                | "ResourcePoolStatusRequest"
+                | "ResourceSlice"
+        ),
+        "scheduling.k8s.io" => matches!(kind, "CompositePodGroup" | "PodGroup" | "Workload"),
+        "storage.k8s.io" => {
+            matches!(
+                kind,
+                "CSINode" | "CSIStorageCapacity" | "VolumeAttributesClass"
+            )
+        }
+        "storagemigration.k8s.io" => kind == "StorageVersionMigration",
+        _ => false,
+    };
+    subdomain.then_some(NameSyntax::Subdomain)
+}

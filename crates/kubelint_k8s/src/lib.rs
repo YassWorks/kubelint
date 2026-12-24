@@ -17,7 +17,8 @@ mod validation;
 mod workload;
 
 pub use gvk::{
-    BuiltinKind, GroupVersion, GroupVersionKind, cluster_scoped_group, stable_api_version,
+    BuiltinKind, GroupVersion, GroupVersionKind, NameSyntax, cluster_scoped_group, name_syntax,
+    stable_api_version,
 };
 pub use image::ImageRef;
 pub use object::{Object, objects};

@@ -1,4 +1,6 @@
-use kubelint_k8s::{BuiltinKind, GroupVersion, cluster_scoped_group, stable_api_version};
+use kubelint_k8s::{
+    BuiltinKind, GroupVersion, NameSyntax, cluster_scoped_group, name_syntax, stable_api_version,
+};
 
 #[test]
 fn parses_api_versions() {
@@ -149,5 +151,35 @@ fn cluster_scoped_groups() {
     ];
     for (kind, expected) in cases {
         assert_eq!(cluster_scoped_group(kind), expected, "{kind}");
+    }
+}
+
+#[test]
+fn name_syntaxes() {
+    let subdomain = Some(NameSyntax::Subdomain);
+    let cases = [
+        ("", "Node", subdomain),
+        ("node.k8s.io", "RuntimeClass", subdomain),
+        ("events.k8s.io", "Event", subdomain),
+        ("scheduling.k8s.io", "Workload", subdomain),
+        ("certificates.k8s.io", "PodCertificateRequest", subdomain),
+        (
+            "certificates.k8s.io",
+            "CertificateSigningRequest",
+            Some(NameSyntax::PathSegment),
+        ),
+        ("", "Event", None),
+        ("", "Binding", None),
+        ("certificates.k8s.io", "ClusterTrustBundle", None),
+        ("coordination.k8s.io", "LeaseCandidate", None),
+        ("apiregistration.k8s.io", "APIService", None),
+        ("networking.k8s.io", "IPAddress", None),
+        ("authorization.k8s.io", "SubjectAccessReview", None),
+        ("example.com", "Node", None),
+        ("", "node", None),
+        ("", "Deployment", None),
+    ];
+    for (group, kind, expected) in cases {
+        assert_eq!(name_syntax(group, kind), expected, "{group} {kind}");
     }
 }

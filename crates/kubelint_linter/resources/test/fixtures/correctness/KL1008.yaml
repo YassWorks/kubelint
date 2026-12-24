@@ -562,6 +562,54 @@ metadata:
   name: Any_Name
 spec: {resourceAttributes: {verb: get, resource: pods}}
 ---
+# Not reported: built-in kinds whose names follow other rules. A LeaseCandidate name is a
+# ConfigMap key, a ClusterTrustBundle with a signer starts with the signer, and an
+# IPAddress name is the address.
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: Cand_1
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+# e2e-skip 1.34: a server serves this version only with its feature gate, off by default
+# e2e-skip 1.35: a server serves this version only with its feature gate, off by default
+# e2e-skip 1.36: a server serves this version only with its feature gate, off by default
+apiVersion: certificates.k8s.io/v1
+kind: ClusterTrustBundle
+metadata:
+  name: example.com:mysigner:bundle1
+spec:
+  signerName: example.com/mysigner
+  trustBundle: |
+    -----BEGIN CERTIFICATE-----
+    MIIBbjCCARWgAwIBAgIUTPoqgTBzIP9kUElfHzTifyg5mWQwCgYIKoZIzj0EAwIw
+    DTELMAkGA1UEAwwCY2EwHhcNMjYxMjI0MTMyODUyWhcNMjcwMTIzMTMyODUyWjAN
+    MQswCQYDVQQDDAJjYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHin/Cm7J6Bv
+    WztK+ZuZcOC8suSKp/ULleDWVzuPcmVBvaUqvfd16qjuASh5a1E2HrbXxaQfNjTm
+    cdzfVYWLfMqjUzBRMB0GA1UdDgQWBBSuRWE92dSZFMZvkzk9mFR2AgPYmjAfBgNV
+    HSMEGDAWgBSuRWE92dSZFMZvkzk9mFR2AgPYmjAPBgNVHRMBAf8EBTADAQH/MAoG
+    CCqGSM49BAMCA0cAMEQCIFLA6JNvh2/uEVzJHaD+4xNjjvBjdIfkBLbgtS1TcmYt
+    AiBX8pyVu6uhA+ygFZM08kgUxz//dviT0qYHC2HCOgFWBg==
+    -----END CERTIFICATE-----
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: 2001:db8::1
+spec: {parentRef: {group: "", resource: services, name: web, namespace: default}}
+---
+# Reported: flow style and a non-ASCII name on built-in kinds outside the common ones.
+{apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
+---
+apiVersion: v1
+kind: Node
+metadata:
+  name: nœud-1
+---
 # Not reported: a kind of a built-in group that the schemas do not have.
 # e2e-skip: a kind unknown to the server
 apiVersion: v1

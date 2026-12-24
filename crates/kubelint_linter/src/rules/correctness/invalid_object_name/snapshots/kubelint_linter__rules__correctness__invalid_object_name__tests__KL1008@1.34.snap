@@ -338,4 +338,18 @@ error[KL1008]: `node/worker-1` is not a valid `CertificateSigningRequest` name: 
     |         ^^^^^^^^^^^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
-48 finding(s) in 94 object(s)
+error[KL1008]: `Fast_Runtime` is not a valid `RuntimeClass` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:606:67
+    |
+606 | {apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
+    |                                                                   ^^^^^^^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `fast-runtime`
+
+error[KL1008]: `nœud-1` is not a valid `Node` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:611:9
+    |
+611 |   name: nœud-1
+    |         ^^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit
+
+50 finding(s) in 99 object(s)
