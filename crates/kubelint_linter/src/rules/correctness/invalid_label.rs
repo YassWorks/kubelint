@@ -20,9 +20,11 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// ReplicationController's plain `spec.selector`), a Service's `spec.selector`, a pod's
 /// `nodeSelector` and the `matchLabels` of its topology spread constraints, and of the
 /// selectors of a PodDisruptionBudget, PersistentVolumeClaim and NetworkPolicy (its
-/// `podSelector` and each peer's `podSelector` and `namespaceSelector`). The keys and
-/// string values of the `matchExpressions` of the same selectors are checked too. A
-/// null value is read as an empty string, which is valid.
+/// `podSelector` and each peer's `podSelector` and `namespaceSelector`), and the
+/// `labelSelector` and `namespaceSelector` of each pod affinity and anti-affinity term.
+/// The keys and string values of the `matchExpressions` of the same selectors are checked
+/// too, and the keys of the node selector terms of a pod's `nodeAffinity` with the values
+/// of its required terms. A null value is read as an empty string, which is valid.
 pub struct InvalidLabel;
 
 static META: RuleMeta = RuleMeta {
@@ -50,7 +52,10 @@ impl Rule for InvalidLabel {
             }
         }
         for selector in selectors {
-            check_expressions(cx, selector);
+            check_expressions(cx, selector, "selector expression", true);
+        }
+        for (term, required) in node_selector_terms(object) {
+            check_expressions(cx, term, "node selector expression", required);
         }
     }
 }
@@ -108,7 +113,7 @@ fn maps<'a>(object: Object<'a>, selectors: &[&'a Node]) -> Vec<(&'a Node, &'stat
             .filter_map(|selector| selector.get("matchLabels"))
             .map(|labels| (labels, "selector label")),
     );
-    maps
+    distinct(maps.into_iter(), |(map, what)| (map.range, *what))
 }
 
 /// The kind of an object with a pod spec, which `pod_spec` has checked the API group of.
@@ -123,9 +128,7 @@ fn workload_kind(object: Object<'_>) -> Option<BuiltinKind> {
 /// The label selectors of `object` (`LabelSelector` in the Kubernetes API), which have
 /// `matchLabels` and `matchExpressions`.
 fn label_selectors(object: Object<'_>) -> Vec<&Node> {
-    let Some(spec) = object.node().get("spec") else {
-        return Vec::new();
-    };
+    let spec = object.node().get("spec");
     let mut selectors: Vec<Option<&Node>> = Vec::new();
     if let Some(kind) = workload_kind(object)
         && let Some(pod) = object.pod_spec().map(PodSpec::node)
@@ -134,36 +137,91 @@ fn label_selectors(object: Object<'_>) -> Vec<&Node> {
             kind,
             BuiltinKind::Pod | BuiltinKind::PodTemplate | BuiltinKind::ReplicationController
         ) {
-            selectors.push(spec.get("selector"));
+            selectors.push(spec.and_then(|spec| spec.get("selector")));
         }
         selectors
             .extend(items(pod, "topologySpreadConstraints").map(|item| item.get("labelSelector")));
         selectors.extend(items(pod, "volumes").map(|volume| {
             volume.get_path(&["ephemeral", "volumeClaimTemplate", "spec", "selector"])
         }));
+        selectors.extend(
+            pod_affinity_terms(pod)
+                .flat_map(|term| [term.get("labelSelector"), term.get("namespaceSelector")]),
+        );
     }
-    match object.builtin_kind() {
-        Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
-            selectors.push(spec.get("selector"));
+    if let Some(spec) = spec {
+        match object.builtin_kind() {
+            Some(BuiltinKind::PodDisruptionBudget | BuiltinKind::PersistentVolumeClaim) => {
+                selectors.push(spec.get("selector"));
+            }
+            Some(BuiltinKind::StatefulSet) => {
+                selectors.extend(
+                    items(spec, "volumeClaimTemplates")
+                        .map(|claim| claim.get_path(&["spec", "selector"])),
+                );
+            }
+            Some(BuiltinKind::NetworkPolicy) => {
+                let peers_of = |rules: &str, peers: &'static str| {
+                    items(spec, rules)
+                        .flat_map(move |rule| items(rule, peers))
+                        .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
+                };
+                selectors.push(spec.get("podSelector"));
+                selectors.extend(peers_of("ingress", "from").chain(peers_of("egress", "to")));
+            }
+            _ => {}
         }
-        Some(BuiltinKind::StatefulSet) => {
-            selectors.extend(
-                items(spec, "volumeClaimTemplates")
-                    .map(|claim| claim.get_path(&["spec", "selector"])),
-            );
-        }
-        Some(BuiltinKind::NetworkPolicy) => {
-            let peers_of = |rules: &str, peers: &'static str| {
-                items(spec, rules)
-                    .flat_map(move |rule| items(rule, peers))
-                    .flat_map(|peer| [peer.get("podSelector"), peer.get("namespaceSelector")])
-            };
-            selectors.push(spec.get("podSelector"));
-            selectors.extend(peers_of("ingress", "from").chain(peers_of("egress", "to")));
-        }
-        _ => {}
     }
-    selectors.into_iter().flatten().collect()
+    distinct(selectors.into_iter().flatten(), |node| node.range)
+}
+
+/// The items of `nodes` whose key was not seen before: an alias or a merge key repeats
+/// the anchored node with its range, which would report the same text twice.
+fn distinct<T, K: PartialEq>(nodes: impl Iterator<Item = T>, key: impl Fn(&T) -> K) -> Vec<T> {
+    let mut seen = Vec::new();
+    nodes
+        .filter(|node| {
+            let key = key(node);
+            let new = !seen.contains(&key);
+            if new {
+                seen.push(key);
+            }
+            new
+        })
+        .collect()
+}
+
+/// The terms of a pod's `podAffinity` and `podAntiAffinity`, required and preferred.
+fn pod_affinity_terms(pod: &Node) -> impl Iterator<Item = &Node> {
+    ["podAffinity", "podAntiAffinity"]
+        .into_iter()
+        .filter_map(|kind| pod.get_path(&["affinity", kind]))
+        .flat_map(|affinity| {
+            let preferred = items(affinity, "preferredDuringSchedulingIgnoredDuringExecution")
+                .filter_map(|weighted| weighted.get("podAffinityTerm"));
+            items(affinity, "requiredDuringSchedulingIgnoredDuringExecution").chain(preferred)
+        })
+}
+
+/// The node selector terms of a pod's `nodeAffinity`, which have `matchExpressions` but
+/// no `matchLabels`, each with whether it is required: the server checks the values of
+/// required terms only.
+fn node_selector_terms(object: Object<'_>) -> Vec<(&Node, bool)> {
+    let Some(affinity) = object
+        .pod_spec()
+        .and_then(|pod| pod.node().get_path(&["affinity", "nodeAffinity"]))
+    else {
+        return Vec::new();
+    };
+    let required = affinity
+        .get("requiredDuringSchedulingIgnoredDuringExecution")
+        .into_iter()
+        .flat_map(|selector| items(selector, "nodeSelectorTerms"))
+        .map(|term| (term, true));
+    let preferred = items(affinity, "preferredDuringSchedulingIgnoredDuringExecution")
+        .filter_map(|weighted| weighted.get("preference"))
+        .map(|term| (term, false));
+    distinct(required.chain(preferred), |(term, _)| term.range)
 }
 
 /// The items of the list at `key` of `node`.
@@ -173,7 +231,7 @@ fn items<'a>(node: &'a Node, key: &str) -> impl Iterator<Item = &'a Node> + use<
 
 /// Checks the string keys and values of each `matchExpressions` requirement. The API
 /// server reads a null key as an empty one. A number or boolean is a schema problem.
-fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node) {
+fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node, what: &str, values: bool) {
     for requirement in items(selector, "matchExpressions") {
         let Some((key_node, key)) = requirement.get("key").and_then(|node| {
             let key = if node.is_kubernetes_null() {
@@ -185,10 +243,13 @@ fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node) {
         }) else {
             continue;
         };
-        check_key(cx, key_node, key, "selector expression");
+        check_key(cx, key_node, key, what);
+        if !values {
+            continue;
+        }
         for value in items(requirement, "values") {
             if let Some(text) = string_value(value) {
-                check_value(cx, value, key, text, "selector expression");
+                check_value(cx, value, key, text, what);
             }
         }
     }

@@ -418,6 +418,255 @@ spec:
     - namespaceSelector:
         matchExpressions: [{key: team, operator: In, values: ["a@b"]}]
 ---
+# Reported: the selector of a required pod affinity term.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-labels
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector:
+          matchLabels: {app tier: cache}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: an expression of a preferred anti-affinity term, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anti-affinity
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: topology.kubernetes.io/zone
+              labelSelector:
+                matchExpressions:
+                - {key: app, operator: In, values: ["web app"]}
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: the namespaceSelector of a pod affinity term.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-namespaces
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: {matchLabels: {app: cache}}
+        namespaceSelector:
+          matchLabels: {team: "data team"}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: the key of a required node affinity expression.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: node-affinity-key
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - {key: disk type, operator: Exists}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: the value of a required node affinity expression, in flow style with
+# non-ASCII text.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: node-affinity-value
+spec:
+  affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: zone, operator: In, values: ["zoné a"]}]}]}}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: the key of a preferred node affinity expression.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: preferred-node-key
+spec:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions: [{key: "zone/a/b", operator: Exists}]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: the server does not check the values of a preferred node affinity term.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: preferred-node-value
+spec:
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions: [{key: zone, operator: In, values: ["zone a"]}]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: valid affinity terms. A `Gt` value is a label value at create time, so
+# `abc` passes there.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-valid
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - {key: example.com/cpu, operator: Gt, values: [abc]}
+          - {key: kubernetes.io/os, operator: In, values: [linux, ""]}
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        preference:
+          matchExpressions: [{key: zone, operator: NotIn, values: [zone-a]}]
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: {matchLabels: {app.kubernetes.io/name: cache}}
+        namespaceSelector: {matchExpressions: [{key: team, operator: Exists}]}
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 50
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector: {matchExpressions: [{key: app, operator: In, values: [web]}]}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a node affinity value with a template placeholder.
+# e2e-skip: a template placeholder, which its tool replaces before the server sees it
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-template
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - {key: zone, operator: In, values: ["{{ .Values.zone }}"]}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: an anti-affinity selector in a PodTemplate, which keeps its pod at
+# `template.spec`.
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: template-affinity
+template:
+  spec:
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+        - topologyKey: kubernetes.io/hostname
+          labelSelector: {matchLabels: {a/b/c: web}}
+    containers:
+    - name: app
+      image: app:1.0
+---
+# Reported: a node affinity value in a CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-affinity
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                - matchExpressions: [{key: pool, operator: In, values: ["batch pool"]}]
+          containers:
+          - name: app
+            image: app:1.0
+---
+# Reported once: an affinity term that reuses the workload selector through an alias.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: aliased-affinity
+spec:
+  selector:
+    matchLabels: &labels {app: web, tier: "front end"}
+  template:
+    metadata:
+      labels: {app: web, tier: front-end}
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector: {matchLabels: *labels}
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: null values, empty term lists and empty selectors.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-empty
+spec:
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions: [{key: zone, operator: In, values: [~]}]
+      preferredDuringSchedulingIgnoredDuringExecution: []
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: {matchLabels: {app: ~}}
+        namespaceSelector: {}
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution: []
+  containers:
+  - name: app
+    image: app:1.0
+---
 # Not reported: an expression value that YAML reads as a number, which KL1102 reports.
 # e2e-skip: the server fails to decode the number before it validates labels
 apiVersion: policy/v1
