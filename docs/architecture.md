@@ -272,6 +272,31 @@ helpers are where the leverage is. A rule never hand-walks `spec.template.spec`.
 `values.yaml`, random config) are skipped silently, which is what makes zero-config
 `kubelint check .` work. `kind: List` documents are expanded into their `items`.
 
+**Object scope:** `Object::is_cluster_scoped` reads `cluster_scoped_group` in `gvk.rs`,
+which names every built-in cluster-scoped kind with its API group, apart from
+`BuiltinKind`, which holds only the kinds that rules check closely. A kind outside it,
+such as a custom resource, counts as namespaced, because its scope is in its definition.
+The list comes from API discovery on a server of each version of the window, started
+with every group version served and every feature gate on: a copy of
+`.github/scripts/e2e-apiserver.sh` whose `kube-apiserver` line also passes
+`--feature-gates AllAlpha=true,AllBeta=true`, then `kubectl get --raw /api/v1` and
+`kubectl get --raw /apis/<group version>` for every group version `/apis` lists, keeping
+the resources without `/` in their name whose `namespaced` is `false`. Do not add the
+flag to the script itself (see the lessons in `docs/agent/playbook.md`).
+
+**Why:** the server ignores `metadata.namespace` on every cluster-scoped kind, not only
+on the ones `BuiltinKind` lists, and KL1004 and KL1008 must agree with it. A `match` on
+names costs nothing at run time, and the compiler rejects a name listed twice. The
+discovery run checks the whole list, and the fixtures of KL1004 and KL1008 check a
+sample of it (Node, RuntimeClass, CSINode) end to end.
+
+**Rejected:** adding every cluster-scoped kind to `BuiltinKind` (it would also turn on
+the name checks of KL1008 for them, which is a separate item); recording the scope in
+the embedded schemas, from whether a kind's OpenAPI paths contain
+`/namespaces/{namespace}/` (`kubelint_schema` depends on `kubelint_k8s`, so
+`Object::is_cluster_scoped` could not read it, and every embedded file would need a new
+format and a new import for about 40 names that change once in several releases).
+
 ### Rules
 
 ```rust
@@ -985,6 +1010,11 @@ commit as arguments (they can disagree with the checkout).
 before the importer can run: import a new version first, then add it to `embed!`, and
 remove a dropped version from `embed!` before deleting its file and its `sources.toml`
 entry.
+
+After importing a new version, run the discovery of
+[object scope](#kubernetes-object-views-not-typed-structs) on a server of that version
+and add any new cluster-scoped kind to `cluster_scoped_group`
+(`crates/kubelint_k8s/src/gvk.rs`).
 
 **Why:** the list stays visible in code and the crate needs no build script.
 

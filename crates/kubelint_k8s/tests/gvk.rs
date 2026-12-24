@@ -1,4 +1,4 @@
-use kubelint_k8s::{BuiltinKind, GroupVersion, stable_api_version};
+use kubelint_k8s::{BuiltinKind, GroupVersion, cluster_scoped_group, stable_api_version};
 
 #[test]
 fn parses_api_versions() {
@@ -130,5 +130,24 @@ fn scopes() {
                 "{kind}"
             );
         }
+    }
+}
+
+#[test]
+fn cluster_scoped_groups() {
+    let cases = [
+        ("Node", Some("")),
+        ("ComponentStatus", Some("")),
+        ("RuntimeClass", Some("node.k8s.io")),
+        ("CSINode", Some("storage.k8s.io")),
+        ("APIService", Some("apiregistration.k8s.io")),
+        ("ClusterRole", Some("rbac.authorization.k8s.io")),
+        ("Role", None),
+        ("node", None),
+        ("Widget", None),
+        ("", None),
+    ];
+    for (kind, expected) in cases {
+        assert_eq!(cluster_scoped_group(kind), expected, "{kind}");
     }
 }

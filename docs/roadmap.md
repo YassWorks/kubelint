@@ -110,7 +110,7 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1010 checks `nodeSelector` and the label selectors of PodDisruptionBudget,
   NetworkPolicy, PersistentVolumeClaim and topology spread constraints
 - [x] KL1010 checks the keys and values of `matchExpressions`
-- [ ] KL1004 and KL1008 know the scope of the built-in cluster-scoped kinds outside
+- [x] KL1004 and KL1008 know the scope of the built-in cluster-scoped kinds outside
   `BuiltinKind` (`Node`, `RuntimeClass` and the rest)
 - [ ] KL1008 checks the names of built-in kinds outside `BuiltinKind` and of custom
   resources as DNS subdomains
@@ -156,11 +156,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1008 checks names only for the kinds in `BuiltinKind`. The API server also checks
   the names of other built-in kinds (`Node`, `EndpointSlice`) and of every custom
   resource as a DNS subdomain, so those could be checked with the "most kinds" format.
-- KL1004 and KL1008 know the scope of the kinds in `BuiltinKind` only. A built-in
-  cluster-scoped kind outside it (`Node`, `RuntimeClass`, `CSINode`, `APIService` and
-  the rest) keeps its written `metadata.namespace`: KL1008 reports an invalid one and
-  KL1004 tells two such objects apart, although the API server ignores it. Adding the
-  kinds fixes it.
 
 - The CLI tests repeat their helpers: `without_timing` and a temporary project type are
   written again in `crates/kubelint/tests/cli.rs`, `gitignore.rs` and `fix.rs`. A shared

@@ -103,3 +103,37 @@ fn builtin_kind_checks_the_group_of_a_usable_api_version() {
         );
     }
 }
+
+#[test]
+fn cluster_scope_checks_the_group_of_a_usable_api_version() {
+    let cases = [
+        ("{apiVersion: v1, kind: Namespace}", true),
+        ("{apiVersion: v1, kind: Node}", true),
+        ("{apiVersion: node.k8s.io/v1, kind: RuntimeClass}", true),
+        (
+            "{apiVersion: node.k8s.io/v1beta1, kind: RuntimeClass}",
+            true,
+        ),
+        (
+            "{apiVersion: apiregistration.k8s.io/v1, kind: APIService}",
+            true,
+        ),
+        ("{kind: CSINode}", true),
+        ("{apiVersion: a/b/c, kind: Node}", true),
+        ("{apiVersion: example.com/v1, kind: Node}", false),
+        ("{apiVersion: v1, kind: RuntimeClass}", false),
+        ("{apiVersion: v1, kind: node}", false),
+        ("{apiVersion: v1, kind: [Node]}", false),
+        ("{apiVersion: v1, kind: ConfigMap}", false),
+        ("{apiVersion: example.com/v1, kind: Widget}", false),
+        ("{apiVersion: v1}", false),
+    ];
+    for (text, expected) in cases {
+        let parse = parse(text);
+        assert_eq!(
+            objects(&parse.documents[0])[0].is_cluster_scoped(),
+            expected,
+            "{text}"
+        );
+    }
+}

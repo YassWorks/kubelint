@@ -79,15 +79,37 @@ error[KL1004]: `ClusterRole` `reader` is defined more than once
    |   ------------ first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
+error[KL1004]: `RuntimeClass` `gvisor` is defined more than once
+   --> correctness/KL1004.yaml:113:3
+    |
+113 |   name: gvisor
+    |   ^^^^^^^^^^^^
+   --> correctness/KL1004.yaml:106:3
+    |
+106 |   name: gvisor
+    |   ------------ first defined here
+  = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
+
+error[KL1004]: `Node` `worker-1` is defined more than once
+   --> correctness/KL1004.yaml:123:12
+    |
+123 | metadata: {name: worker-1}
+    |            ^^^^^^^^^^^^^^
+   --> correctness/KL1004.yaml:119:12
+    |
+119 | metadata: {name: worker-1, namespace: a}
+    |            -------------- first defined here
+  = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
+
 error[KL1004]: `ConfigMap` `settings` is defined more than once
-   --> correctness/KL1004.yaml:140:5
+   --> correctness/KL1004.yaml:176:5
     |
-140 |     name: settings
+176 |     name: settings
     |     ^^^^^^^^^^^^^^
-   --> correctness/KL1004.yaml:136:5
+   --> correctness/KL1004.yaml:172:5
     |
-136 |     name: settings
+172 |     name: settings
     |     -------------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
-8 finding(s) in 28 object(s)
+10 finding(s) in 34 object(s)
