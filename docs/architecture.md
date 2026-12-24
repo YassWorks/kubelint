@@ -297,6 +297,26 @@ the embedded schemas, from whether a kind's OpenAPI paths contain
 `Object::is_cluster_scoped` could not read it, and every embedded file would need a new
 format and a new import for about 40 names that change once in several releases).
 
+**Name syntax:** `name_syntax` in `gvk.rs` lists the built-in kinds outside
+`BuiltinKind` whose names KL1008 checks, with the syntax the server checks them
+against: a DNS subdomain, or a path segment for a CertificateSigningRequest. Every
+listed kind was seen on the servers of the window: a dry run create
+(`kubectl create --raw <resource path>?dryRun=All`) of a minimal object of each
+creatable resource of every group version, named `a.b`, `a:b`, `1a`, `A`, `a_b`, 64
+`a` and 254 `a`, on servers started with every feature gate on as for object scope.
+A subdomain rejects exactly `a:b`, `A`, `a_b` and the 254 `a`. A kind that is not
+listed, such as a core Event or a LeaseCandidate, is not checked.
+
+**Why:** a wrong format is a false positive on a valid name, and several built-in kinds
+have rules of their own (a LeaseCandidate takes a ConfigMap key, a ClusterTrustBundle
+with a signer takes `:`), so each kind is checked only once a server has shown its
+rule.
+
+**Rejected:** treating every kind of the embedded schemas as a subdomain except a list
+of exceptions (a kind missed by the probe, as LeaseCandidate first was, becomes a false
+positive); adding the kinds to `BuiltinKind` (its table is for the kinds that rules
+check closely, with a stable `apiVersion` for help texts).
+
 ### Rules
 
 ```rust
@@ -1014,7 +1034,9 @@ entry.
 After importing a new version, run the discovery of
 [object scope](#kubernetes-object-views-not-typed-structs) on a server of that version
 and add any new cluster-scoped kind to `cluster_scoped_group`
-(`crates/kubelint_k8s/src/gvk.rs`).
+(`crates/kubelint_k8s/src/gvk.rs`). Probe the names of its new kinds the same way
+([name syntax](#kubernetes-object-views-not-typed-structs)) and list the ones with a
+DNS subdomain or path segment rule in `name_syntax`.
 
 **Why:** the list stays visible in code and the crate needs no build script.
 

@@ -112,8 +112,11 @@ gaps first (each is rare, and most are kubectl's own parsing behavior).
 - [x] KL1010 checks the keys and values of `matchExpressions`
 - [x] KL1004 and KL1008 know the scope of the built-in cluster-scoped kinds outside
   `BuiltinKind` (`Node`, `RuntimeClass` and the rest)
-- [ ] KL1008 checks the names of built-in kinds outside `BuiltinKind` and of custom
-  resources as DNS subdomains
+- [x] KL1008 checks the names of the built-in kinds outside `BuiltinKind` that the API
+  server checks as a DNS subdomain (Node, RuntimeClass, EndpointSlice and the rest), and
+  a CertificateSigningRequest name as a path segment
+- [ ] KL1008 checks the names of custom resources as DNS subdomains, which needs the end
+  to end check to create a CustomResourceDefinition before the fixture's cases
 - [ ] KL1010 checks the label selectors of pod affinity and anti-affinity terms and the
   keys and values of node affinity `matchExpressions`, which v1.34.13 and v1.37.4
   servers reject with `Invalid value`
@@ -153,9 +156,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   API server accepts it. A list separated by spaces (`KL2001 KL3001`, `KL2001 -- reason`)
   gets the same message, with no hint that rules are separated by commas.
 
-- KL1008 checks names only for the kinds in `BuiltinKind`. The API server also checks
-  the names of other built-in kinds (`Node`, `EndpointSlice`) and of every custom
-  resource as a DNS subdomain, so those could be checked with the "most kinds" format.
+- KL1008 does not check the names of the built-in kinds whose names have a format of
+  their own: an APIService (`<version>.<group>`), an IPAddress (an IP address), a
+  StorageVersion (`<group>.<resource>`), a LeaseCandidate (a ConfigMap key, so `A` and
+  `a_b` are fine) and a ClusterTrustBundle (`<signer name with : for />:<suffix>` when
+  it sets `spec.signerName`, else a DNS subdomain without `:`). The server rejects `A`
+  and `a:b` for the first three.
 
 - The CLI tests repeat their helpers: `without_timing` and a temporary project type are
   written again in `crates/kubelint/tests/cli.rs`, `gitignore.rs` and `fix.rs`. A shared

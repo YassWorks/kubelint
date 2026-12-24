@@ -4,8 +4,8 @@ use std::borrow::Cow;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::{
-    BuiltinKind, MAX_LABEL_LENGTH, MAX_SUBDOMAIN_LENGTH, Object, ValidationError, is_dns1035_label,
-    is_dns1123_label, is_dns1123_subdomain,
+    BuiltinKind, MAX_LABEL_LENGTH, MAX_SUBDOMAIN_LENGTH, NameSyntax, Object, ValidationError,
+    is_dns1035_label, is_dns1123_label, is_dns1123_subdomain, name_syntax,
 };
 use kubelint_schema::KubernetesVersion;
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
@@ -16,16 +16,16 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// Reports a `metadata.name` or `metadata.generateName` that the API server would reject
 /// for the object's kind, and a `metadata.namespace` that is not a valid namespace name.
 ///
-/// Names are checked only for built-in kinds ([`BuiltinKind`], in their own API group),
-/// because a custom resource's name rules are up to its definition. Most kinds need a
-/// DNS-1123 subdomain, `Namespace` and `StatefulSet` a DNS-1123 label, `Service` a
-/// DNS-1035 label before Kubernetes 1.36 and a DNS-1123 label from it, and the RBAC
-/// kinds and `PodDisruptionBudget` only a valid path segment (so `system:controller:foo`
-/// is fine). A `CronJob` name has at most 52 characters and a `Job` name at most 63,
-/// unless `spec.manualSelector` is `true`. A `generateName` is a prefix and may end with
-/// `-`. A namespace is not checked on a listed cluster-scoped kind, where the server
-/// ignores it. Values that are not strings are schema problems and are skipped, as are
-/// empty names (KL1003).
+/// Names are checked only for built-in kinds: those of [`BuiltinKind`] in their own API
+/// group, and the other kinds [`name_syntax`] lists (a `Node`, a `RuntimeClass`). Most
+/// kinds need a DNS-1123 subdomain, `Namespace` and `StatefulSet` a DNS-1123 label,
+/// `Service` a DNS-1035 label before Kubernetes 1.36 and a DNS-1123 label from it, and
+/// the RBAC kinds, `PodDisruptionBudget` and `CertificateSigningRequest` only a valid path
+/// segment (so `system:controller:foo` is fine). A `CronJob` name has at most 52
+/// characters and a `Job` name at most 63, unless `spec.manualSelector` is `true`. A
+/// `generateName` is a prefix and may end with `-`. A namespace is not checked on a
+/// cluster-scoped kind, where the server ignores it. Values that are not strings are
+/// schema problems and are skipped, as are empty names (KL1003).
 pub struct InvalidObjectName;
 
 static META: RuleMeta = RuleMeta {
@@ -38,6 +38,36 @@ static META: RuleMeta = RuleMeta {
     summary: "An object name or namespace that Kubernetes would reject.",
     explanation: include_str!("invalid_object_name.md"),
 };
+
+/// A built-in kind whose names the server checks.
+#[derive(Debug, Clone, Copy)]
+enum Kind<'a> {
+    Listed(BuiltinKind),
+    /// A kind outside [`BuiltinKind`], as written, with the format of its names.
+    Other(&'a str, NameFormat),
+}
+
+impl<'a> Kind<'a> {
+    /// The kind of `object`, or `None` when the rule does not check its names.
+    fn of(object: Object<'a>) -> Option<Self> {
+        if let Some(kind) = object.builtin_kind() {
+            return Some(Self::Listed(kind));
+        }
+        let gvk = object.gvk()?;
+        let format = match name_syntax(gvk.group, gvk.kind)? {
+            NameSyntax::Subdomain => NameFormat::Subdomain,
+            NameSyntax::PathSegment => NameFormat::PathSegment,
+        };
+        Some(Self::Other(gvk.kind, format))
+    }
+
+    fn as_str(self) -> &'a str {
+        match self {
+            Self::Listed(kind) => kind.as_str(),
+            Self::Other(kind, _) => kind,
+        }
+    }
+}
 
 /// The syntax a kind's names must follow.
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +118,11 @@ impl NameRule {
     }
 
     /// The rule for the `metadata.name` of `kind`.
-    fn name(kind: BuiltinKind, object: Object<'_>, version: KubernetesVersion) -> Self {
+    fn name(kind: Kind<'_>, object: Object<'_>, version: KubernetesVersion) -> Self {
+        let kind = match kind {
+            Kind::Listed(kind) => kind,
+            Kind::Other(_, format) => return Self::of(format),
+        };
         let format = match kind {
             BuiltinKind::Namespace | BuiltinKind::StatefulSet => NameFormat::Label,
             // `ValidateServiceCreate` checks a DNS-1123 label once the
@@ -121,7 +155,7 @@ impl NameRule {
     /// The rule for the `metadata.generateName` of `kind`, or `None` when the server
     /// does not check it.
     fn generate_name(
-        kind: BuiltinKind,
+        kind: Kind<'_>,
         object: Object<'_>,
         version: KubernetesVersion,
     ) -> Option<Self> {
@@ -130,7 +164,10 @@ impl NameRule {
             .and_then(Node::as_str)
             .is_some_and(|name| !name.trim().is_empty());
         // `ValidateReplicationController` skips `generateName` from 1.35 on.
-        if has_name && kind == BuiltinKind::ReplicationController && version.minor() >= 35 {
+        if has_name
+            && matches!(kind, Kind::Listed(BuiltinKind::ReplicationController))
+            && version.minor() >= 35
+        {
             return None;
         }
         let name = Self::name(kind, object, version);
@@ -206,10 +243,10 @@ impl Rule for InvalidObjectName {
             let what = "in `metadata.namespace` is not a valid namespace name".to_owned();
             check_node(cx, namespace, NameRule::of(NameFormat::Label), &what);
         }
-        let Some(kind) = object.builtin_kind() else {
+        let version = cx.kubernetes_version();
+        let Some(kind) = Kind::of(object) else {
             return;
         };
-        let version = cx.kubernetes_version();
         if let Some(name) = object.name() {
             let what = format!("is not a valid `{}` name", kind.as_str());
             check_node(cx, name, NameRule::name(kind, object, version), &what);
