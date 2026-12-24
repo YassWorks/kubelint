@@ -67,6 +67,34 @@ metadata:
   name: fast
   namespace: Team_A
 ---
+apiVersion: v1
+kind: Node
+metadata:
+  name: worker-1
+  namespace: Team_A
+---
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+  namespace: Team_A
+handler: runsc
+---
+apiVersion: storage.k8s.io/v1
+kind: CSINode
+metadata:
+  name: worker-1
+  namespace: Team_A
+spec: {drivers: []}
+---
+# Reported: a kind named like a cluster-scoped one, in another API group.
+# e2e-skip: a custom resource, unknown to the server
+apiVersion: example.com/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+  namespace: Team_A
+---
 # Reported: the namespace of a namespaced built-in kind.
 apiVersion: v1
 kind: ConfigMap

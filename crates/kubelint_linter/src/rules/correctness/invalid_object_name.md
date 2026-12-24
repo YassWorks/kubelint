@@ -8,9 +8,9 @@ Service, ConfigMap, Namespace and the RBAC kinds. The names of other kinds, incl
 custom resources, are not checked yet. Their namespace is.
 
 The namespace is not checked on a cluster-scoped kind (Namespace, ClusterRole,
-StorageClass and so on), because the API server ignores it there. kubelint knows the
-scope of the built-in kinds it lists only. For any other kind, such as a custom resource,
-whose scope is in its definition, the namespace is checked.
+Node, RuntimeClass and so on), because the API server ignores it there. kubelint knows
+the scope of every built-in kind. For any other kind, such as a custom resource, whose
+scope is in its definition, the namespace is checked.
 
 A `generateName` is the start of a name: the server adds 5 random characters, so it may
 end with `-` and is checked with the same format as the name. The `-` does not count

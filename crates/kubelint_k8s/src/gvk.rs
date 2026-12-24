@@ -192,44 +192,53 @@ impl BuiltinKind {
     /// assert!(!BuiltinKind::Role.is_cluster_scoped());
     /// ```
     pub fn is_cluster_scoped(self) -> bool {
-        match self {
-            Self::Namespace
-            | Self::PersistentVolume
-            | Self::IngressClass
-            | Self::ClusterRole
-            | Self::ClusterRoleBinding
-            | Self::CSIDriver
-            | Self::StorageClass
-            | Self::VolumeAttachment
-            | Self::PriorityClass
-            | Self::CustomResourceDefinition
-            | Self::MutatingWebhookConfiguration
-            | Self::ValidatingWebhookConfiguration => true,
-            Self::ConfigMap
-            | Self::Endpoints
-            | Self::LimitRange
-            | Self::PersistentVolumeClaim
-            | Self::Pod
-            | Self::PodTemplate
-            | Self::ReplicationController
-            | Self::ResourceQuota
-            | Self::Secret
-            | Self::Service
-            | Self::ServiceAccount
-            | Self::ControllerRevision
-            | Self::DaemonSet
-            | Self::Deployment
-            | Self::ReplicaSet
-            | Self::StatefulSet
-            | Self::CronJob
-            | Self::Job
-            | Self::HorizontalPodAutoscaler
-            | Self::Ingress
-            | Self::NetworkPolicy
-            | Self::Role
-            | Self::RoleBinding
-            | Self::PodDisruptionBudget
-            | Self::Lease => false,
-        }
+        cluster_scoped_group(self.as_str()) == Some(self.group())
     }
+}
+
+/// The API group of the built-in cluster-scoped kind called `kind`, or `None` when no
+/// built-in cluster-scoped kind has that name. Case-sensitive, as in Kubernetes.
+///
+/// The kinds are those the API servers of the version window list in API discovery with
+/// `"namespaced": false`, with every group version served and every feature gate on
+/// (`docs/architecture.md`, "Object scope").
+///
+/// ```
+/// use kubelint_k8s::cluster_scoped_group;
+///
+/// assert_eq!(cluster_scoped_group("RuntimeClass"), Some("node.k8s.io"));
+/// assert_eq!(cluster_scoped_group("Node"), Some(""));
+/// assert_eq!(cluster_scoped_group("Pod"), None);
+/// ```
+pub fn cluster_scoped_group(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "ComponentStatus" | "Namespace" | "Node" | "PersistentVolume" => "",
+        "MutatingAdmissionPolicy"
+        | "MutatingAdmissionPolicyBinding"
+        | "MutatingWebhookConfiguration"
+        | "ValidatingAdmissionPolicy"
+        | "ValidatingAdmissionPolicyBinding"
+        | "ValidatingWebhookConfiguration" => "admissionregistration.k8s.io",
+        "CustomResourceDefinition" => "apiextensions.k8s.io",
+        "APIService" => "apiregistration.k8s.io",
+        "SelfSubjectReview" | "TokenReview" => "authentication.k8s.io",
+        "SelfSubjectAccessReview" | "SelfSubjectRulesReview" | "SubjectAccessReview" => {
+            "authorization.k8s.io"
+        }
+        "CertificateSigningRequest" | "ClusterTrustBundle" => "certificates.k8s.io",
+        "FlowSchema" | "PriorityLevelConfiguration" => "flowcontrol.apiserver.k8s.io",
+        "StorageVersion" => "internal.apiserver.k8s.io",
+        "IPAddress" | "IngressClass" | "ServiceCIDR" => "networking.k8s.io",
+        "RuntimeClass" => "node.k8s.io",
+        "ClusterRole" | "ClusterRoleBinding" => "rbac.authorization.k8s.io",
+        "DeviceClass" | "DeviceTaintRule" | "ResourcePoolStatusRequest" | "ResourceSlice" => {
+            "resource.k8s.io"
+        }
+        "PriorityClass" => "scheduling.k8s.io",
+        "CSIDriver" | "CSINode" | "StorageClass" | "VolumeAttachment" | "VolumeAttributesClass" => {
+            "storage.k8s.io"
+        }
+        "StorageVersionMigration" => "storagemigration.k8s.io",
+        _ => return None,
+    })
 }

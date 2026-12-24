@@ -16,7 +16,9 @@ mod quantity;
 mod validation;
 mod workload;
 
-pub use gvk::{BuiltinKind, GroupVersion, GroupVersionKind, stable_api_version};
+pub use gvk::{
+    BuiltinKind, GroupVersion, GroupVersionKind, cluster_scoped_group, stable_api_version,
+};
 pub use image::ImageRef;
 pub use object::{Object, objects};
 pub use quantity::{Quantity, QuantityError, Suffix};

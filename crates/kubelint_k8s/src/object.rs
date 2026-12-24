@@ -1,7 +1,7 @@
 use kubelint_source::TextRange;
 use kubelint_yaml::{Document, Node};
 
-use crate::{BuiltinKind, GroupVersion, GroupVersionKind};
+use crate::{BuiltinKind, GroupVersion, GroupVersionKind, cluster_scoped_group};
 
 /// A read-only view of one Kubernetes object in a YAML tree.
 ///
@@ -138,25 +138,34 @@ impl<'a> Object<'a> {
     /// ```
     pub fn builtin_kind(self) -> Option<BuiltinKind> {
         let kind = BuiltinKind::parse(self.kind()?.as_str()?)?;
-        self.group_version()
-            .is_none_or(|gv| gv.group == kind.group())
-            .then_some(kind)
+        self.in_group(kind.group()).then_some(kind)
     }
 
-    /// Whether the object's kind is a listed built-in cluster-scoped one. The scope of any
-    /// other kind is unknown here, so it counts as namespaced.
+    /// Whether `apiVersion` names `group`, or is missing or unusable, so that the kind
+    /// alone decides.
+    fn in_group(self, group: &str) -> bool {
+        self.group_version().is_none_or(|gv| gv.group == group)
+    }
+
+    /// Whether the object's kind is a built-in cluster-scoped one
+    /// ([`cluster_scoped_group`]), in its own API group. Without a usable `apiVersion` the
+    /// kind alone decides, as in [`Object::builtin_kind`]. The scope of any other kind,
+    /// such as a custom resource, is unknown here, so it counts as namespaced.
     ///
     /// ```
     /// let cluster = |text: &str| {
     ///     kubelint_k8s::objects(&kubelint_yaml::parse(text).documents[0])[0].is_cluster_scoped()
     /// };
     /// assert!(cluster("apiVersion: v1\nkind: Namespace\n"));
+    /// assert!(cluster("apiVersion: node.k8s.io/v1\nkind: RuntimeClass\n"));
     /// assert!(!cluster("apiVersion: v1\nkind: ConfigMap\n"));
     /// assert!(!cluster("apiVersion: example.com/v1\nkind: Namespace\n"));
     /// ```
     pub fn is_cluster_scoped(self) -> bool {
-        self.builtin_kind()
-            .is_some_and(BuiltinKind::is_cluster_scoped)
+        self.kind()
+            .and_then(Node::as_str)
+            .and_then(cluster_scoped_group)
+            .is_some_and(|group| self.in_group(group))
     }
 
     pub fn metadata(self) -> Option<&'a Node> {
