@@ -1,0 +1,54 @@
+---
+source: crates/kubelint_linter/src/rules/correctness/deprecated_api_version/tests.rs
+expression: "check_fixture_at(&DeprecatedApiVersion, version)"
+---
+warning[KL1105]: Endpoints `external-db` uses a kind that Kubernetes deprecated in 1.33
+ --> correctness/KL1105.yaml:3:7
+  |
+3 | kind: Endpoints
+  |       ^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+warning[KL1105]: Endpoints `cache` uses a kind that Kubernetes deprecated in 1.33
+  --> correctness/KL1105.yaml:14:24
+   |
+14 | {apiVersion: v1, kind: Endpoints, metadata: {name: cache, namespace: default, labels: {team: équipe}}}
+   |                        ^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+warning[KL1105]: Endpoints `queue` uses a kind that Kubernetes deprecated in 1.33
+  --> correctness/KL1105.yaml:21:11
+   |
+21 |     kind: "Endpoints"
+   |           ^^^^^^^^^^^
+  = help: replace it with a `discovery.k8s.io/v1` `EndpointSlice`, whose fields differ (`kubelint rule KL1105`)
+
+warning[KL1105]: DeviceClass `gpu` uses `resource.k8s.io/v1beta1`, which Kubernetes deprecated in 1.35
+  --> correctness/KL1105.yaml:29:13
+   |
+29 | apiVersion: resource.k8s.io/v1beta1
+   |             ^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: resource.k8s.io/v1`
+
+warning[KL1105]: ResourceClaim `gpu-claim` uses `resource.k8s.io/v1beta1`, which Kubernetes deprecated in 1.35
+  --> correctness/KL1105.yaml:41:13
+   |
+41 | apiVersion: resource.k8s.io/v1beta1
+   |             ^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use `apiVersion: resource.k8s.io/v1`, and update the fields it changed (`kubelint rule KL1105`)
+
+warning[KL1105]: LeaseCandidate `controller-a` uses `coordination.k8s.io/v1alpha2`, which Kubernetes deprecated in 1.35
+  --> correctness/KL1105.yaml:53:14
+   |
+53 | {apiVersion: coordination.k8s.io/v1alpha2, kind: LeaseCandidate, metadata: {name: controller-a, namespace: default}, spec: {leaseName: controller, binaryVersion: "1.36.0", emulationVersion: "1.36.0", strategy: OldestEmulationVersion}}
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: Kubernetes 1.37 has no more stable version of `LeaseCandidate` that it does not deprecate: move to one once a release adds it
+
+warning[KL1105]: LeaseCandidate `controller-b` uses `coordination.k8s.io/v1beta1`, which Kubernetes deprecated in 1.36
+  --> correctness/KL1105.yaml:56:13
+   |
+56 | apiVersion: coordination.k8s.io/v1beta1
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: Kubernetes 1.37 has no more stable version of `LeaseCandidate` that it does not deprecate: move to one once a release adds it
+
+7 finding(s) in 13 object(s)

@@ -1208,18 +1208,31 @@ the same); a link to the guide in each help line (no other help carries a URL, a
 `kubelint rule KL1104` links it).
 
 KL1104 also reads `PRERELEASE_REMOVED`: each alpha or beta `apiVersion` and kind that an
-embedded schema has and the next one lacks, with the minor version that dropped it. The
+embedded schema has and the next one lacks, with the minor version that dropped it, and
+the rows removed by the first version of the window, kept from earlier windows. The
 guide does not list them, because no default API server served them. The replacement is
 not written down: the lookup takes the most stable version of the same group that the
-selected schema has for the kind and does not deprecate (stable before beta before alpha, then the highest
-numbers, as Kubernetes orders versions), so `scheduling.k8s.io/v1alpha1` `Workload`
-becomes `v1alpha2` on 1.36 and `v1beta1` on 1.37. `fields_changed` compares the
-removed definition, in the last embedded schema that has it, with the replacement's: it
-is true when the replacement lacks a field, gives one another type or requires one the
-removed version did not. A test derives the removed kinds from every pair of
-consecutive embedded schemas, leaving out lists and the `io.k8s.apimachinery` meta kinds
-(`DeleteOptions`, `WatchEvent`), and checks that the table equals them, so importing a
-new version fails until its removals are listed.
+selected schema has for the kind and does not deprecate (stable before beta before
+alpha, then the highest numbers, as Kubernetes orders versions), so
+`scheduling.k8s.io/v1alpha1` `Workload` becomes `v1alpha2` on 1.36 and `v1beta1` on
+1.37. `fields_changed` compares the removed definition, in the last embedded schema that
+has it, with the replacement's: it is true when the replacement lacks a field, gives one
+another type or requires one the removed version did not. A row removed by the first
+version of the window has no embedded schema left to compare, so its `fields_changed` is
+true.
+
+**Why:** a finding that says to check the fields when they did not change costs a look
+at the rule page; one that says nothing when they did leaves the user with unknown
+fields to find.
+
+**Rejected:** keeping the schema of the version that left the window (a quarter more
+embedded JSON for three rows); a written `fields_changed` per row (the replacement, and
+so the answer, changes from one release to the next).
+
+A test derives the removed kinds from every pair of consecutive embedded schemas,
+leaving out lists and the `io.k8s.apimachinery` meta kinds (`DeleteOptions`,
+`WatchEvent`), and checks that the table equals them, so importing a new version fails
+until its removals are listed.
 
 **Why:** these versions are in the OpenAPI documents up to the release that drops them,
 so the schemas give both the removal and the replacement. The table keeps a lookup from
@@ -1433,9 +1446,10 @@ against the kubelet source instead.
 The server also runs with `--runtime-config api/all=true`, which enables every alpha and
 beta API version. A version is then served unless Kubernetes registers its storage only
 behind a feature gate that is off by default: `storagemigration.k8s.io/v1beta1` on 1.35
-and 1.36, and `scheduling.k8s.io/v1alpha1` on 1.35 still answer `no matches`, while alpha versions whose storage checks no gate
-(`coordination.k8s.io/v1alpha2`, `resource.k8s.io/v1alpha3`) are served. A case about a
-hidden version carries an `# e2e-skip <version>` line.
+and 1.36, and `scheduling.k8s.io/v1alpha1` on 1.35 still answer `no matches`, while
+alpha versions whose storage checks no gate (`coordination.k8s.io/v1alpha2`,
+`resource.k8s.io/v1alpha3`) are served. A case about a hidden version carries an
+`# e2e-skip <version>` line.
 
 **Why:** a default server serves no alpha or beta version on 1.34 to 1.37, so it gives
 the same `no matches` answer for a version a release removed and for one it only turned

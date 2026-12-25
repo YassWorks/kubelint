@@ -157,8 +157,9 @@ selected version keeps both the false positive on new servers and the miss on ol
 away.
 
 **Rejected:** checking a Service name as DNS-1035 on every version (a false positive on
-1.36 and later, the default); staying silent where versions differ (a miss on 1.35); checking the generated name and the CronJob limit when `name` is set (the server
-accepts `a.-` and a 60 character CronJob prefix then).
+1.36 and later, the default); staying silent where versions differ (a miss on 1.35);
+checking the generated name and the CronJob limit when `name` is set (the server accepts
+`a.-` and a 60 character CronJob prefix then).
 
 KL1008 and KL1010 skip a name, `generateName`, namespace, label key or label value with a
 template placeholder: `{{`, or `$` followed by `{`, `(`, a letter or `_`.
@@ -239,12 +240,13 @@ which splits one standard with no principled line between the two.
 
 KL2003 `run-as-root` is the `restricted` Pod Security checks about root, `runAsNonRoot`
 and `runAsUser`. It agrees with Pod Security admission on every manifest shape its
-fixture and the audit cases cover, on Kubernetes 1.35 to 1.38. It reports a container that does not set `runAsNonRoot: true` (a non-zero
-`runAsUser` alone is reported), an explicit `runAsNonRoot: false` on the pod or a
-container, and `runAsUser: 0` on the pod or a container (also spelled `0.0` or `0e0`,
-which the API server reads as 0), including a pod-level value that every container
-overrides. Windows pods are checked like the others, and a pod with `hostUsers: false`
-is skipped, as `restricted` accepts it on every version of the window (since 1.35).
+fixture and the audit cases cover, on Kubernetes 1.35 to 1.38. It reports a container
+that does not set `runAsNonRoot: true` (a non-zero `runAsUser` alone is reported), an
+explicit `runAsNonRoot: false` on the pod or a container, and `runAsUser: 0` on the pod
+or a container (also spelled `0.0` or `0e0`, which the API server reads as 0), including
+a pod-level value that every container overrides. Windows pods are checked like the
+others, and a pod with `hostUsers: false` is skipped, as `restricted` accepts it on
+every version of the window (since 1.35).
 
 **Why:** the rule is off by default and documented as a `restricted` requirement, so a
 user who turns it on expects it to agree with the cluster. The rule and the end to end

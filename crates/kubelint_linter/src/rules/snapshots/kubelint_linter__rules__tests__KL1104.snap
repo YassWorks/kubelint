@@ -86,4 +86,4 @@ error[KL1104]: StorageVersionMigration `secrets` uses `storagemigration.k8s.io/v
     |              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use `apiVersion: storagemigration.k8s.io/v1`, and update the fields it changed (`kubelint rule KL1104`)
 
-12 finding(s) in 18 object(s)
+12 finding(s) in 19 object(s)

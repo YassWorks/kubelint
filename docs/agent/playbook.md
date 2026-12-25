@@ -471,7 +471,7 @@ Traps earlier runs fell into. Add new ones as you find them.
   `labels: {version: &version 2}` reused as `annotations: {release: *version}` (see
   `crates/kubelint_linter/resources/test/fixtures/correctness/KL1102.yaml`).
 - When you add or change an end to end case, run `cargo xtask e2e <CODE>` on the oldest
-  (1.34) and the newest (1.37) version of the window before pushing, not only the
+  (1.35) and the newest (1.38) version of the window before pushing, not only the
   newest. The server's answer for the same mistake can differ between versions: a
   missing HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
   `must be greater than 0` on 1.34.
@@ -485,7 +485,7 @@ Traps earlier runs fell into. Add new ones as you find them.
   requires get no `MissingField` problem: a Job without `spec` gets none for
   `spec.template`, although the server rejects it. Record such cases as known gaps
   instead of assuming the rule covers them.
-- A default API server serves no alpha or beta group version on 1.34 to 1.37. The end to
+- A default API server serves no alpha or beta group version on 1.34 to 1.38. The end to
   end server (`e2e-apiserver.sh`) runs with `--runtime-config api/all=true`, but a
   version whose storage Kubernetes registers only behind a feature gate that is off by
   default (beta included) still answers `no matches`: give its case an

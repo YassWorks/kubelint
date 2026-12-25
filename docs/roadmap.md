@@ -291,6 +291,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   removed are in KL1104's `PRERELEASE_REMOVED`, but nothing flags a new deprecation for
   KL1105's `PRERELEASE_DEPRECATED`: read the `zz_generated.prerelease-lifecycle.go` files
   of the new tag by hand.
+- KL1104 says the fields changed for every alpha or beta version removed by 1.35
+  (`certificates.k8s.io/v1alpha1` `PodCertificateRequest`, `storage.k8s.io/v1alpha1`
+  `VolumeAttributesClass`, `storagemigration.k8s.io/v1alpha1`
+  `StorageVersionMigration`), as no embedded schema has the removed definition to
+  compare (`architecture.md`). `PodCertificateRequest` kept its fields in `v1beta1`.
 - KL1104 and KL1105 check the items of a `kind: List` but not those of a typed list:
   a `kind: EndpointsList` with a `v1` `Endpoints` item gets no finding, although the
   server warns about it.
@@ -384,9 +389,9 @@ before building it.
 - Negative quantities.
 - Non-string values in `ConfigMap.data` and in annotations.
 - Annotation key syntax.
-- An alpha or beta group version that a default API server does not serve (the 1.34
+- An alpha or beta group version that a default API server does not serve (the 1.35
   OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a
-  default 1.34 server answers `no matches for kind`). The schema validator checks such
+  default 1.35 server answers `no matches for kind`). The schema validator checks such
   objects as known kinds.
 - An `apiVersion` that is newer than the selected Kubernetes version (it exists in a
   later version of the window). The schema validator skips it like a custom resource.

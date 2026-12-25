@@ -24,8 +24,8 @@ static META: RuleMeta = RuleMeta {
 
 const HELP: &str = "remove `procMount`, or set it to `Default`";
 
-const HELP_SHARED_USERS: &str = "remove `procMount`: `Unmasked` also needs `hostUsers: false` on the pod, which `baseline` \
-     allows";
+const HELP_SHARED_USERS: &str = "remove `procMount`: `Unmasked` also needs `hostUsers: false` on \
+                                 the pod, which `baseline` allows";
 
 impl Rule for UnmaskedProcMount {
     fn meta(&self) -> &'static RuleMeta {
