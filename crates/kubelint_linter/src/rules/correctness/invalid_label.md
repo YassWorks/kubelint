@@ -7,9 +7,17 @@ spread constraints, and the `labelSelector` and `namespaceSelector` of pod affin
 anti-affinity terms. In a selector, both `matchLabels` and the keys and values of
 `matchExpressions` are checked, as are the keys of a node affinity's `matchExpressions`
 and the values of its required terms. The API server does not check the values of a
-preferred node affinity term. Also reports label values that YAML reads as a number or
-boolean, such as `version: 1.0` or `canary: true`, with a safe fix that quotes the value
-as written. A number or boolean in `matchExpressions` values is left to KL1102.
+preferred node affinity term.
+
+Fields that hold a label key are checked as keys: the `topologyKey` of a pod affinity
+or anti-affinity term, and the `matchLabelKeys` and `mismatchLabelKeys` of a pod
+affinity term or topology spread constraint that has a `labelSelector`. Without a
+`labelSelector` the API server forbids those lists and does not check their keys. It
+accepts any `topologyKey` that is not empty in a topology spread constraint.
+
+Also reports label values that YAML reads as a number or boolean, such as
+`version: 1.0` or `canary: true`, with a safe fix that quotes the value as written. A
+number or boolean in `matchExpressions` values is left to KL1102.
 
 A key or value with a template placeholder (`{{ .Values.tier }}`, `${TIER}`,
 `$(TIER)`, `$TIER`) is not checked, because its final text is only known once the
