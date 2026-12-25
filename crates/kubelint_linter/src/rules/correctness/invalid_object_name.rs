@@ -163,11 +163,8 @@ impl NameRule {
             .name()
             .and_then(Node::as_str)
             .is_some_and(|name| !name.trim().is_empty());
-        // `ValidateReplicationController` skips `generateName` from 1.35 on.
-        if has_name
-            && matches!(kind, Kind::Listed(BuiltinKind::ReplicationController))
-            && version.minor() >= 35
-        {
+        // `ValidateReplicationController` skips `generateName`.
+        if has_name && matches!(kind, Kind::Listed(BuiltinKind::ReplicationController)) {
             return None;
         }
         let name = Self::name(kind, object, version);

@@ -10,16 +10,13 @@ fn version(text: &str) -> KubernetesVersion {
 #[test]
 fn the_allowed_list_follows_the_version() {
     insta::assert_snapshot!(
-        "KL2013@1.34",
-        check_fixture_at(&UnsafeSysctl, version("1.34"))
+        "KL2013@1.35",
+        check_fixture_at(&UnsafeSysctl, version("1.35"))
     );
-    for older in ["1.35", "1.36"] {
-        assert_eq!(
-            check_fixture_at(&UnsafeSysctl, version(older)),
-            check_fixture_at(&UnsafeSysctl, version("1.34")),
-            "{older}"
-        );
-    }
+    assert_eq!(
+        check_fixture_at(&UnsafeSysctl, version("1.36")),
+        check_fixture_at(&UnsafeSysctl, version("1.35"))
+    );
     assert_eq!(
         check_fixture_at(&UnsafeSysctl, version("1.37")),
         check_fixture(&UnsafeSysctl)

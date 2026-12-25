@@ -283,7 +283,7 @@ fn schema_rules_together_report_what_each_reports_alone() {
         "schema.yaml",
         include_str!("../resources/test/engine/schema.yaml"),
     )];
-    for (version, count) in [("1.34", 5), ("1.37", 4)] {
+    for (version, count) in [("1.35", 5), ("1.38", 4)] {
         let version = KubernetesVersion::parse(version).expect("a supported version");
         let lint = |rules: Vec<EnabledRule>| {
             Linter::new(rules)

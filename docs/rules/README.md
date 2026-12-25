@@ -148,17 +148,16 @@ with `-`. When the object has no `name`, it also checks the name the server gene
 (the first 58 characters of the prefix and 5 more) and gives a CronJob prefix at most 47
 characters. It follows `--kubernetes-version` where the server's answer changed: a
 Service name or prefix is a DNS-1035 label before 1.36 and a DNS-1123 label from 1.36
-(the `RelaxedServiceNameValidation` gate), and a ReplicationController prefix is checked
-when `name` is set only for 1.34.
+(the `RelaxedServiceNameValidation` gate). A ReplicationController prefix is not checked
+when `name` is set, as no server of the window checks it then.
 
 **Why:** without a `name`, every create validates the generated name. With a `name`, the
-server validates only the prefix characters and length of the prefix, and 1.34 alone
-also rejects a bad ReplicationController prefix. Following the selected version keeps
-both the false positive on new servers and the miss on old ones away.
+server validates only the prefix characters and length of the prefix. Following the
+selected version keeps both the false positive on new servers and the miss on old ones
+away.
 
 **Rejected:** checking a Service name as DNS-1035 on every version (a false positive on
-1.36 and later, the default); staying silent where versions differ (a miss on 1.34 and
-1.35); checking the generated name and the CronJob limit when `name` is set (the server
+1.36 and later, the default); staying silent where versions differ (a miss on 1.35); checking the generated name and the CronJob limit when `name` is set (the server
 accepts `a.-` and a 60 character CronJob prefix then).
 
 KL1008 and KL1010 skip a name, `generateName`, namespace, label key or label value with a
@@ -219,7 +218,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2014 | `custom-selinux-options` | on | warning | implemented | M6 | The pod or a container sets `seLinuxOptions.user` or `role`, or a `type` other than empty, `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`. |
 | KL2015 | `windows-host-process` | on | error | implemented | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
 | KL2016 | `probe-or-lifecycle-host` | on | warning | implemented | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
-| KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false` and the selected `--kubernetes-version` is 1.35 or later. |
+| KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false`. |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -240,14 +239,12 @@ which splits one standard with no principled line between the two.
 
 KL2003 `run-as-root` is the `restricted` Pod Security checks about root, `runAsNonRoot`
 and `runAsUser`. It agrees with Pod Security admission on every manifest shape its
-fixture and the audit cases cover, on Kubernetes 1.34 to 1.37 except `hostUsers: false`
-(see below). It reports a container that does not set `runAsNonRoot: true` (a non-zero
+fixture and the audit cases cover, on Kubernetes 1.35 to 1.38. It reports a container that does not set `runAsNonRoot: true` (a non-zero
 `runAsUser` alone is reported), an explicit `runAsNonRoot: false` on the pod or a
 container, and `runAsUser: 0` on the pod or a container (also spelled `0.0` or `0e0`,
 which the API server reads as 0), including a pod-level value that every container
 overrides. Windows pods are checked like the others, and a pod with `hostUsers: false`
-is skipped, as `restricted` accepts it from 1.35. Until `--kubernetes-version` exists
-the rule follows the newest version.
+is skipped, as `restricted` accepts it on every version of the window (since 1.35).
 
 **Why:** the rule is off by default and documented as a `restricted` requirement, so a
 user who turns it on expects it to agree with the cluster. The rule and the end to end
@@ -293,11 +290,13 @@ KL2010 to KL2017 are one rule per `baseline` Pod Security check (`hostPorts`,
 `windowsHostProcess`, `hostProbesAndHostLifecycle` and `procMount`). Each one reports
 what its check forbids in the Pod Security admission source of v1.37.4
 (`k8s.io/pod-security-admission/policy`), on the pod and on every init, regular and
-ephemeral container. Two checks change inside the window, and their rules follow
+ephemeral container. The `sysctls` check changes inside the window, and KL2013 follows
 `--kubernetes-version`: 1.37 allows `net.ipv4.tcp_slow_start_after_idle` and
-`net.ipv4.tcp_notsent_lowat` on top of the 1.32 list, and from 1.35 `procMount` is
-allowed in a pod with `hostUsers: false`. The `seLinuxOptions` list last changed in
-1.31 (`container_engine_t`), and the other checks are the same on 1.34 to 1.37.
+`net.ipv4.tcp_notsent_lowat` on top of the 1.32 list. `procMount` is allowed in a pod
+with `hostUsers: false` on every version of the window (since 1.35). The
+`seLinuxOptions` list last changed in 1.31 (`container_engine_t`). 1.38 adds a
+container's `hostCgroupNamespace: true` to the `hostNamespaces` check, which no rule
+reports yet (roadmap). The other checks are the same on 1.35 to 1.38.
 KL2015 is an error like KL2001: the Pod Security Standards page says a HostProcess
 container "enables privileged access to the Windows host machine".
 

@@ -1,6 +1,6 @@
 ---
 source: crates/kubelint_linter/src/rules/correctness/invalid_object_name/tests.rs
-expression: "check_fixture_at(&InvalidObjectName, version)"
+expression: "check_fixture_at(&InvalidObjectName, version(\"1.35\"))"
 ---
 error[KL1008]: `My_App` is not a valid `Deployment` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
  --> correctness/KL1008.yaml:5:9
@@ -332,16 +332,16 @@ error[KL1008]: `node/worker-1` is not a valid `CertificateSigningRequest` name: 
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `Fast_Runtime` is not a valid `RuntimeClass` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:606:67
+   --> correctness/KL1008.yaml:605:67
     |
-606 | {apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
+605 | {apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
     |                                                                   ^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `fast-runtime`
 
 error[KL1008]: `nœud-1` is not a valid `Node` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:611:9
+   --> correctness/KL1008.yaml:610:9
     |
-611 |   name: nœud-1
+610 |   name: nœud-1
     |         ^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit
 

@@ -223,7 +223,7 @@ fn prerelease_replacement_depends_on_the_version() {
     let request_at = |minor| at(minor, request, "PodCertificateRequest");
     assert_eq!(
         request_at("1.35"),
-        some("certificates.k8s.io/v1beta1", false)
+        some("certificates.k8s.io/v1beta1", true)
     );
     assert_eq!(request_at("1.37"), some("certificates.k8s.io/v1", true));
     let cidr = "networking.k8s.io/v1beta1";
@@ -231,6 +231,16 @@ fn prerelease_replacement_depends_on_the_version() {
     assert_eq!(
         at("1.37", cidr, "ServiceCIDR"),
         some("networking.k8s.io/v1", false)
+    );
+    let device = "resource.k8s.io/v1beta1";
+    assert_eq!(at("1.37", device, "DeviceClass"), None);
+    assert_eq!(
+        at("1.38", device, "DeviceClass"),
+        some("resource.k8s.io/v1", false)
+    );
+    assert_eq!(
+        at("1.38", device, "ResourceClaim"),
+        some("resource.k8s.io/v1", true)
     );
 }
 
@@ -323,11 +333,11 @@ fn prerelease_deprecation_depends_on_the_version() {
     };
     let some = |api_version: &str, changed| Some((Some(api_version.to_owned()), changed));
     let device = "resource.k8s.io/v1beta1";
-    assert_eq!(at("1.34", device, "DeviceClass"), None);
     assert_eq!(
         at("1.35", device, "DeviceClass"),
         some("resource.k8s.io/v1", false)
     );
+    assert_eq!(at("1.38", device, "DeviceClass"), None);
     let cidr = "networking.k8s.io/v1beta1";
     assert_eq!(
         at("1.36", cidr, "ServiceCIDR"),
@@ -335,13 +345,13 @@ fn prerelease_deprecation_depends_on_the_version() {
     );
     assert_eq!(at("1.37", cidr, "ServiceCIDR"), None);
     let lease = "coordination.k8s.io/v1alpha2";
-    assert_eq!(at("1.34", lease, "LeaseCandidate"), None);
     assert_eq!(
         at("1.35", lease, "LeaseCandidate"),
         some("coordination.k8s.io/v1beta1", false)
     );
     assert_eq!(at("1.37", lease, "LeaseCandidate"), Some((None, false)));
     let newest = "coordination.k8s.io/v1beta1";
+    assert_eq!(at("1.35", newest, "LeaseCandidate"), None);
     assert_eq!(at("1.37", newest, "LeaseCandidate"), Some((None, false)));
     assert_eq!(
         at("1.35", device, "ResourceClaim"),

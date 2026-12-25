@@ -11,7 +11,7 @@ macro_rules! embed {
     };
 }
 
-embed!("1.34", "1.35", "1.36", "1.37");
+embed!("1.35", "1.36", "1.37", "1.38");
 
 static PARSED: [OnceLock<Schema>; VERSIONS.len()] = [const { OnceLock::new() }; VERSIONS.len()];
 

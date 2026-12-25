@@ -1,5 +1,4 @@
-# Reported on 1.34 only: `Unmasked` in a pod with `hostUsers: false`, which `baseline`
-# allows from 1.35.
+# Not reported: `Unmasked` in a pod with `hostUsers: false`, which `baseline` allows.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -12,7 +11,7 @@ spec:
     securityContext:
       procMount: Unmasked
 ---
-# Reported on 1.34 only: a Deployment's init container in flow style with a quoted
+# Not reported: a Deployment's init container in flow style with a quoted
 # value, in a pod with its own user namespace.
 apiVersion: apps/v1
 kind: Deployment

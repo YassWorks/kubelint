@@ -283,7 +283,6 @@ spec:
 ---
 # Not reported: `hostUsers: false` accepts any user, so `runAsUser: 0`, `runAsNonRoot: false`
 # and unset values all pass (restricted accepts this from 1.35).
-# e2e-skip 1.34: `restricted` names it on 1.34, where KL2003 ignores the version
 apiVersion: apps/v1
 kind: Deployment
 metadata:

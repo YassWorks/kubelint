@@ -9,7 +9,7 @@ use kubelint_schema::KubernetesVersion;
 use kubelint_source::{SourceFile, TextSize};
 
 /// The comment that takes a case out of the end to end check: `# e2e-skip: <reason>`
-/// for every version, `# e2e-skip 1.34: <reason>` for one.
+/// for every version, `# e2e-skip 1.35: <reason>` for one.
 const SKIP_MARKER: &str = "# e2e-skip";
 
 /// A rule and the server answers that mean the rule's field is wrong: a case is reported
@@ -293,6 +293,8 @@ pub const CHECKS: &[Check] = &[
             "no matches for kind \"FlowSchema\" in version \"flowcontrol.apiserver.k8s.io/v1beta3\"",
             "no matches for kind \"Role\" in version \"rbac.authorization.k8s.io/v1beta1\"",
             "no matches for kind \"ServiceCIDR\" in version \"networking.k8s.io/v1beta1\"",
+            "no matches for kind \"DeviceClass\" in version \"resource.k8s.io/v1beta1\"",
+            "no matches for kind \"ResourceClaim\" in version \"resource.k8s.io/v1beta1\"",
             "no matches for kind \"Workload\" in version \"scheduling.k8s.io/v1alpha1\"",
             "no matches for kind \"StorageVersionMigration\" in version \"storagemigration.k8s.io/v1alpha1\"",
         ],

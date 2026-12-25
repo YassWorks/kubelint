@@ -9,12 +9,10 @@ fn version(text: &str) -> KubernetesVersion {
 
 #[test]
 fn service_and_replication_controller_names_follow_the_version() {
-    for version in [version("1.34"), version("1.35")] {
-        insta::assert_snapshot!(
-            format!("KL1008@{version}"),
-            check_fixture_at(&InvalidObjectName, version)
-        );
-    }
+    insta::assert_snapshot!(
+        "KL1008@1.35",
+        check_fixture_at(&InvalidObjectName, version("1.35"))
+    );
     assert_eq!(
         check_fixture_at(&InvalidObjectName, version("1.36")),
         check_fixture(&InvalidObjectName)

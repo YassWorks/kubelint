@@ -80,18 +80,23 @@ same promise as M7, and each has a server that judges it.
 four for binary size, and upstream no longer supports 1.34 once 1.38 is out); the
 `restricted` Pod Security rules or new reliability rules first (M7's reasons hold).
 
-- [ ] Import the 1.38 schemas, drop 1.34 and make 1.38 the default: `embed!`, the end
+- [x] Import the 1.38 schemas, drop 1.34 and make 1.38 the default: `embed!`, the end
   to end matrix in `ci.yml`, the snapshots per version, the version tests and docs. A
   `--kubernetes-version 1.34` becomes an error, so the title carries a `!`
+- [x] Add the 1.38 deprecations and removals to the API version lifecycle tables (done
+  with the import: the lifecycle tests fail until the tables match the new window, and
+  1.38 deprecates nothing new)
 - [ ] Run the discovery of object scope and name syntax (`architecture.md`) on 1.38 and
   add its new kinds to `cluster_scoped_group` and `name_syntax`
-- [ ] Add the 1.38 deprecations and removals to the API version lifecycle tables
 - [ ] KL1010 checks the `topologyKey`, `matchLabelKeys` and `mismatchLabelKeys` of pod
   affinity terms and the `matchLabelKeys` of topology spread constraints
 - [ ] KL1008 checks the names with a format of their own: APIService, IPAddress,
   StorageVersion, LeaseCandidate and ClusterTrustBundle
 - [ ] The end to end check creates CustomResourceDefinitions for the `example.com`
   kinds of the fixtures, so their cases no longer need `# e2e-skip`
+- [ ] KL2004 reports a container's `hostCgroupNamespace: true`, a field new in 1.38 that
+  the `baseline` host namespaces check of v1.38.0 forbids
+  (`pod-security-admission/policy/check_hostNamespaces.go`)
 
 ## Known gaps
 
@@ -276,7 +281,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `settings.k8s.io/v1alpha1` `PodPreset`) and `apps/v1beta1` and `apps/v1beta2`
   `ControllerRevision` are not reported. Nothing reports a removed version written with
   a kind it never served (`apps/v1beta2` `Ingress`), which kubectl cannot look up either.
-- KL1105's `certificates.k8s.io/v1alpha1` `ClusterTrustBundle` row (1.34 to 1.36) is
+- KL1105's `certificates.k8s.io/v1alpha1` `ClusterTrustBundle` row (1.35 and 1.36) is
   checked against the upstream lifecycle files only: a feature gate that is off by
   default hides it from the end to end server, even with `--runtime-config api/all=true`.
   The rows deprecated in 1.37 (`admissionregistration.k8s.io/v1beta1`,
@@ -291,8 +296,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   server warns about it.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
-- KL2003 does not use `--kubernetes-version`: it passes a `hostUsers: false` workload
-  that runs as root, which `restricted` accepts from 1.35 but flags on 1.34.
+- No rule reports the `restricted` check that v1.38.0 adds: a container
+  `securityContext.cgroupOptions.mountMode` other than `ReadOnly`
+  (`pod-security-admission/policy/check_cgroupOptions.go`). It would ship off by default,
+  like KL2002 and KL2003.
 - The end to end check skips reported cases that also test input the server rejects
   first: unnamed containers, non-ASCII names or ephemeral containers (KL2001, KL2002,
   KL2003, KL2006), non-ASCII labels (KL2004, KL2007), a `hostPath` without a path or a

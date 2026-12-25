@@ -164,86 +164,86 @@ error[KL1106]: `restartPolicy` of container `web` of StatefulSet `non-ascii-cont
   = help: did you mean `Never`? The values are `Always`, `OnFailure`, `Never`
 
 error[KL1106]: `spec.externalTrafficPolicy` of Service `external-traffic-policy` cannot be `local`
-   --> correctness/KL1106.yaml:696:26
+   --> correctness/KL1106.yaml:695:26
     |
-696 |   externalTrafficPolicy: local
+695 |   externalTrafficPolicy: local
     |                          ^^^^^
   = help: did you mean `Local`? The values are `Cluster`, `Local`
 
 error[KL1106]: `spec.internalTrafficPolicy` of Service `internal-traffic-policy` cannot be `cluster`
-   --> correctness/KL1106.yaml:706:26
+   --> correctness/KL1106.yaml:705:26
     |
-706 |   internalTrafficPolicy: cluster
+705 |   internalTrafficPolicy: cluster
     |                          ^^^^^^^
   = help: did you mean `Cluster`? The values are `Cluster`, `Local`
 
 error[KL1106]: `spec.ipFamilyPolicy` of Service `ip-family-policy` cannot be `singleStack`
-   --> correctness/KL1106.yaml:716:19
+   --> correctness/KL1106.yaml:715:19
     |
-716 |   ipFamilyPolicy: singleStack
+715 |   ipFamilyPolicy: singleStack
     |                   ^^^^^^^^^^^
   = help: did you mean `SingleStack`? The values are `PreferDualStack`, `RequireDualStack`, `SingleStack`
 
 error[KL1106]: `spec.sessionAffinity` of Service `session-affinity` cannot be `clientip`
-   --> correctness/KL1106.yaml:724:25
+   --> correctness/KL1106.yaml:723:25
     |
-724 | spec: {sessionAffinity: clientip, selector: {app: web}, ports: [{port: 80}]}
+723 | spec: {sessionAffinity: clientip, selector: {app: web}, ports: [{port: 80}]}
     |                         ^^^^^^^^
   = help: did you mean `ClientIP`? The values are `ClientIP`, `None`
 
 error[KL1106]: `spec.containers[0].volumeMounts[0].mountPropagation` of Pod `mount-propagation` cannot be `hostToContainer`
-   --> correctness/KL1106.yaml:738:29
+   --> correctness/KL1106.yaml:737:29
     |
-738 |           mountPropagation: hostToContainer
+737 |           mountPropagation: hostToContainer
     |                             ^^^^^^^^^^^^^^^
   = help: did you mean `HostToContainer`? The values are `Bidirectional`, `HostToContainer`, `None`
 
 error[KL1106]: `ports[0].protocol` of EndpointSlice `endpoint-protocol` cannot be `tcp`
-   --> correctness/KL1106.yaml:753:15
+   --> correctness/KL1106.yaml:752:15
     |
-753 |     protocol: tcp
+752 |     protocol: tcp
     |               ^^^
   = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
 
 error[KL1106]: `spec.ephemeralContainers[0].imagePullPolicy` of Pod `ephemeral-pull-policy` cannot be `always`
-   --> correctness/KL1106.yaml:768:24
+   --> correctness/KL1106.yaml:767:24
     |
-768 |       imagePullPolicy: always
+767 |       imagePullPolicy: always
     |                        ^^^^^^
   = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
 
 error[KL1106]: `spec.internalTrafficPolicy` of Service `empty-internal-traffic-policy` cannot be empty
-   --> correctness/KL1106.yaml:776:26
+   --> correctness/KL1106.yaml:775:26
     |
-776 |   internalTrafficPolicy: ""
+775 |   internalTrafficPolicy: ""
     |                          ^^
   = help: use one of `Cluster`, `Local`
 
 error[KL1106]: `spec.ipFamilyPolicy` of Service `empty-ip-family-policy` cannot be empty
-   --> correctness/KL1106.yaml:786:19
+   --> correctness/KL1106.yaml:785:19
     |
-786 |   ipFamilyPolicy: ""
+785 |   ipFamilyPolicy: ""
     |                   ^^
   = help: use one of `PreferDualStack`, `RequireDualStack`, `SingleStack`
 
 error[KL1106]: `spec.containers[0].volumeMounts[0].mountPropagation` of Pod `empty-mount-propagation` cannot be empty
-   --> correctness/KL1106.yaml:802:29
+   --> correctness/KL1106.yaml:801:29
     |
-802 |           mountPropagation: ""
+801 |           mountPropagation: ""
     |                             ^^
   = help: use one of `Bidirectional`, `HostToContainer`, `None`
 
 error[KL1106]: `ports[0].protocol` of EndpointSlice `empty-endpoint-protocol` cannot be empty
-   --> correctness/KL1106.yaml:817:15
+   --> correctness/KL1106.yaml:816:15
     |
-817 |     protocol: ""
+816 |     protocol: ""
     |               ^^
   = help: use one of `SCTP`, `TCP`, `UDP`
 
 error[KL1106]: `subsets[0].ports[0].protocol` of Endpoints `endpoints-protocol` cannot be `tcp`
-   --> correctness/KL1106.yaml:884:19
+   --> correctness/KL1106.yaml:883:19
     |
-884 |         protocol: tcp
+883 |         protocol: tcp
     |                   ^^^
   = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
 

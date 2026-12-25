@@ -108,7 +108,7 @@ fn unsupported_kubernetes_versions_point_into_the_file_unless_a_flag_was_wrong()
         kubernetes_version(&config(text), &Overrides::default()).expect_err("unsupported");
     assert_eq!(
         message,
-        "unsupported Kubernetes version `1.20`: kubelint supports 1.34, 1.35, 1.36 and 1.37"
+        "unsupported Kubernetes version `1.20`: kubelint supports 1.35, 1.36, 1.37 and 1.38"
     );
     let range = range.expect("in the file");
     assert_eq!(
@@ -120,7 +120,7 @@ fn unsupported_kubernetes_versions_point_into_the_file_unless_a_flag_was_wrong()
         ..Overrides::default()
     };
     for (value, expected) in [
-        ("1.38", "unsupported Kubernetes version `1.38`: "),
+        ("1.34", "unsupported Kubernetes version `1.34`: "),
         (
             "1.37\nerror: x",
             "unsupported Kubernetes version `1.37\\nerror: x`: ",

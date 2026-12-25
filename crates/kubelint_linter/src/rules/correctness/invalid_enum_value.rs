@@ -96,16 +96,9 @@ impl Rule for InvalidEnumValue {
             };
             cx.report(cx.diagnostic(policy.range, message).with_help(help));
         }
-        if cx.kubernetes_version().minor() >= CONTAINER_RESTART_POLICY_CHECKED {
-            check_container_restart_policies(cx);
-        }
+        check_container_restart_policies(cx);
     }
 }
-
-/// The first minor version whose server validates a container `restartPolicy`. Before
-/// it, the server drops the field:
-/// <https://github.com/kubernetes/kubernetes/blob/v1.37.4/pkg/api/pod/util.go#L2087>
-const CONTAINER_RESTART_POLICY_CHECKED: u32 = 35;
 
 /// Reports a container `restartPolicy` outside [`POD_RESTART_POLICIES`], an empty one
 /// included:

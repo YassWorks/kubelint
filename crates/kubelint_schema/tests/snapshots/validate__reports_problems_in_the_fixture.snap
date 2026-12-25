@@ -3,10 +3,10 @@ source: crates/kubelint_schema/tests/validate.rs
 expression: render(FIXTURE)
 ---
 40:3 metadata.lables: unknown field (15 known): `lables`
-42:3 spec.replica: unknown field (8 known): `replica`
-52:11 spec.template.spec.containers[0].imagePullPolice: unknown field (25 known): `imagePullPolice`
+42:3 spec.replica: unknown field (9 known): `replica`
+52:11 spec.template.spec.containers[0].imagePullPolice: unknown field (26 known): `imagePullPolice`
 53:39 spec.template.spec.containers[0].ports[0].prot: unknown field (5 known): `prot`
-54:11 spec.template.spec.containers[0].enviroñment: unknown field (25 known): `enviroñment`
+54:11 spec.template.spec.containers[0].enviroñment: unknown field (26 known): `enviroñment`
 56:3 status.readyReplica: unknown field (9 known): `readyReplica`
 65:11 metadata.labels: wrong type, expected mapping: `[app]`
 67:13 spec.replicas: wrong type, expected 32-bit integer: `1.5`
