@@ -669,9 +669,9 @@ Traps earlier runs fell into. Add new ones as you find them.
   -o jsonpath='{...}'` on the field shows whether it survived: an empty answer means
   the server dropped it, so a rule must not report it for that version.
 - When the next item changes the same files as a PR still in CI (a fixture, a rule),
-  branch from that PR's head instead of `origin/main`. After the PR
-  is squash-merged or amended, move the stacked commit with
-  `git rebase --onto <new parent> <old parent>`. When both sides appended cases to the
+  branch from that PR's head instead of `origin/main`. After the PR is squash-merged or
+  amended, move the stacked commit with `git rebase --onto <new parent> <old parent>`: a
+  plain `git rebase origin/main` replays the merged PR's commits and conflicts. When both sides appended cases to the
   same fixture, resolving the conflict by joining the two sides can cut a document in
   half. Rebuild the fixture instead: the new parent's file plus the cases the stacked
   commit added after its old parent's file, then accept the snapshots again.
@@ -712,6 +712,27 @@ Traps earlier runs fell into. Add new ones as you find them.
   to `read`, so an empty field (the core group's `""`) shifts every later field. Print a
   placeholder such as `core` for an empty field in tab separated output that a shell
   loop reads.
+
+- Moving the version window touches more than `embed!`: every test, snapshot name,
+  fixture comment and `# e2e-skip <old version>` line that names the dropped version, the
+  `minor() >=` checks that become always true (remove those code paths and their help
+  texts), and the KL1104 and KL1105 tables, whose tests compare them with the window and
+  fail until they match. `grep -rn "1\.<old minor>"` over `crates`, `docs` and
+  `.github`, excluding the schema files, finds them. Diff the Pod Security admission
+  policy directory between the two tags for checks the rules must follow.
+- A copy of `e2e-apiserver.sh` in the scratchpad (with extra flags, or without
+  `--runtime-config` to see what a default server serves) keeps its state under the
+  copy's `../../target/e2e`. Set its `root=` line to a directory of its own, copy the
+  downloaded binaries from `target/e2e/bin` there, and stop that server afterwards with
+  the pids in its `state` directory.
+- An end to end needle that ends at `Invalid value: "` matches every answer about that
+  field, including ones the rule does not report (`exists in both matchLabelKeys and
+  mismatchLabelKeys`). End the needle with the start of the reason the rule claims
+  (`matchLabelKeys[]: Invalid value: "*": name part`), and add a "Not reported" case for
+  the other answer.
+- A script that rewraps a Markdown paragraph by joining its lines also merges the items
+  of a list that follows into one. Rewrap a list item by hand, and read the diff of any
+  rewrapped paragraph.
 
 ## Keeping this playbook healthy
 
