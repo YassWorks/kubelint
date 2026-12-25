@@ -10,7 +10,7 @@ which rules run, how severe their findings are, and which files are left out.
 select = ["correctness", "security", "KL3001"]  # categories, code prefixes, codes, names
 ignore = ["KL2004"]
 fail-on = "warning"                             # error | warning | info
-kubernetes-version = "1.37"                     # 1.34 to 1.37, default the latest
+kubernetes-version = "1.38"                     # 1.35 to 1.38, default the latest
 
 [lint.severity]
 KL3003 = "error"
@@ -121,9 +121,9 @@ kubernetes-version = "1.36"
 - The Kubernetes version to check against. KL1008 uses it for the names whose rules
   changed between releases, KL1101, KL1102, KL1103, KL1106 and KL1107 for the API
   schema, KL1104 and KL1105 for the API versions it no longer serves or has
-  deprecated, and KL2013 and KL2017 for the `baseline` Pod Security checks that changed.
+  deprecated, and KL2013 for the `baseline` Pod Security check that changed.
   [Schema validation](schema-validation.md) says how to choose it.
-- kubelint supports the latest four minor releases: 1.34, 1.35, 1.36 and 1.37. The
+- kubelint supports the latest four minor releases: 1.35, 1.36, 1.37 and 1.38. The
   default is the latest.
 - Write the minor version, with or without a `v` (`1.36`, `v1.36`). A patch number is
   accepted and ignored (`1.36.4`), since patch releases do not change the API.

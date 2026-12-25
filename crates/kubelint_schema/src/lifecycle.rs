@@ -143,6 +143,16 @@ const PRERELEASE_REMOVED: &[PrereleaseRow] = &[
         kinds: &["VolumeAttributesClass"],
         removed_in: 37,
     },
+    PrereleaseRow {
+        api_version: "resource.k8s.io/v1beta1",
+        kinds: &[
+            "DeviceClass",
+            "ResourceClaim",
+            "ResourceClaimTemplate",
+            "ResourceSlice",
+        ],
+        removed_in: 38,
+    },
 ];
 
 /// The removal of `gvk`, if `version` no longer serves it.
@@ -433,19 +443,9 @@ const PRERELEASE_DEPRECATED: &[PrereleaseDeprecatedRow] = &[
         deprecated_in: 36,
     },
     PrereleaseDeprecatedRow {
-        api_version: "storage.k8s.io/v1alpha1",
-        kinds: &["VolumeAttributesClass"],
-        deprecated_in: 32,
-    },
-    PrereleaseDeprecatedRow {
         api_version: "storage.k8s.io/v1beta1",
         kinds: &["VolumeAttributesClass"],
         deprecated_in: 34,
-    },
-    PrereleaseDeprecatedRow {
-        api_version: "storagemigration.k8s.io/v1alpha1",
-        kinds: &["StorageVersionMigration"],
-        deprecated_in: 33,
     },
     PrereleaseDeprecatedRow {
         api_version: "storagemigration.k8s.io/v1beta1",

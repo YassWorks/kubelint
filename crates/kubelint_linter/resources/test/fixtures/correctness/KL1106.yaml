@@ -669,7 +669,6 @@ spec:
       restartPolicy: 1
 ---
 # Not reported: a sidecar init container with restart rules.
-# e2e-skip 1.34: the server rejects `restartPolicyRules`, which the rule does not report
 apiVersion: v1
 kind: Pod
 metadata:

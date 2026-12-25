@@ -9,14 +9,16 @@ fn version(text: &str) -> KubernetesVersion {
 
 #[test]
 fn fields_follow_the_version() {
-    let older = check_fixture_at(&UnknownField, version("1.35"));
-    assert_eq!(
-        older,
-        check_fixture_at(&UnknownField, version("1.34")).replace("1.34", "1.35")
+    insta::assert_snapshot!(
+        "KL1101@1.35",
+        check_fixture_at(&UnknownField, version("1.35"))
     );
-    insta::assert_snapshot!("KL1101@1.35", older);
     assert_eq!(
-        check_fixture_at(&UnknownField, version("1.36")).replace("1.36", "1.37"),
+        check_fixture_at(&UnknownField, version("1.36")).replace("1.36", "1.38"),
+        check_fixture(&UnknownField)
+    );
+    assert_eq!(
+        check_fixture_at(&UnknownField, version("1.37")).replace("1.37", "1.38"),
         check_fixture(&UnknownField)
     );
 }

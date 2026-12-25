@@ -19,7 +19,7 @@ fn cases(text: &str) -> Vec<Case> {
 
 #[test]
 fn splits_a_fixture_into_cases_with_their_verdict() {
-    let cases = cases("1.37");
+    let cases = cases("1.38");
     let summary: Vec<_> = cases
         .iter()
         .map(|case| {
@@ -66,8 +66,8 @@ fn a_finding_on_a_separator_belongs_to_the_case_above() {
 
 #[test]
 fn a_version_marker_skips_only_that_version() {
-    assert_eq!(cases("1.34")[2].skip.as_deref(), Some("differs on 1.34"));
-    assert_eq!(cases("1.35")[2].skip, None);
+    assert_eq!(cases("1.35")[2].skip.as_deref(), Some("differs on 1.35"));
+    assert_eq!(cases("1.36")[2].skip, None);
 }
 
 #[test]

@@ -419,7 +419,7 @@ fn github_format_prints_workflow_commands() {
 
 #[test]
 fn a_supported_kubernetes_version_is_accepted() {
-    for version in ["1.34", "v1.36", "1.37.2"] {
+    for version in ["1.35", "v1.36", "1.38.0"] {
         let out = run(
             &["check", "deploy/web.yaml", "--kubernetes-version", version],
             None,

@@ -77,3 +77,6 @@ impl Rule for DeprecatedApiVersion {
         cx.report(diagnostic);
     }
 }
+
+#[cfg(test)]
+mod tests;

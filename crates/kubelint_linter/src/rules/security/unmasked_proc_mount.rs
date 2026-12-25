@@ -5,10 +5,10 @@ use kubelint_diagnostics::Severity;
 use super::{container_subject, written_string};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
-/// Reports a container's `securityContext.procMount` other than `Default`. From
-/// Kubernetes 1.35, a pod with `hostUsers: false` is skipped, as `baseline` allows it
-/// there. A Windows pod is skipped, since validation forbids `procMount` there, and so
-/// is a pod whose `hostUsers` is not a boolean, such as a template placeholder.
+/// Reports a container's `securityContext.procMount` other than `Default`. A pod with
+/// `hostUsers: false` is skipped, as `baseline` allows it there. A Windows pod is skipped,
+/// since validation forbids `procMount` there, and so is a pod whose `hostUsers` is not a
+/// boolean, such as a template placeholder.
 pub struct UnmaskedProcMount;
 
 static META: RuleMeta = RuleMeta {
@@ -25,11 +25,7 @@ static META: RuleMeta = RuleMeta {
 const HELP: &str = "remove `procMount`, or set it to `Default`";
 
 const HELP_SHARED_USERS: &str = "remove `procMount`: `Unmasked` also needs `hostUsers: false` on \
-                                 the pod, which `baseline` allows from Kubernetes 1.35";
-
-const HELP_BEFORE_1_35: &str = "remove `procMount`, or pass `--kubernetes-version 1.35` or \
-                                later if every cluster runs it: `baseline` then allows \
-                                `Unmasked` in a pod with `hostUsers: false`";
+                                 the pod, which `baseline` allows";
 
 impl Rule for UnmaskedProcMount {
     fn meta(&self) -> &'static RuleMeta {
@@ -47,8 +43,7 @@ impl Rule for UnmaskedProcMount {
         {
             return;
         }
-        let user_namespace = pod.has_user_namespace();
-        if user_namespace && cx.kubernetes_version().minor() >= 35 {
+        if pod.has_user_namespace() {
             return;
         }
         for container in pod.containers() {
@@ -60,10 +55,10 @@ impl Rule for UnmaskedProcMount {
             else {
                 continue;
             };
-            let help = match (value, user_namespace) {
-                ("Unmasked", false) => HELP_SHARED_USERS,
-                ("Unmasked", true) => HELP_BEFORE_1_35,
-                _ => HELP,
+            let help = if value == "Unmasked" {
+                HELP_SHARED_USERS
+            } else {
+                HELP
             };
             let message = format!(
                 "{} sets `procMount: {value}`, which `baseline` does not allow",

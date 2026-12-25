@@ -22,7 +22,7 @@ metadata:
   name: team.payments
 ---
 # Not reported: a Service name starting with a digit, accepted from 1.36 (a DNS-1035
-# label before, so reported for 1.34 and 1.35).
+# label before, so reported for 1.35).
 apiVersion: v1
 kind: Service
 metadata:
@@ -409,7 +409,7 @@ metadata:
   generateName: a/b-
 ---
 # Not reported: a Service prefix that starts with a digit, accepted from 1.36 (reported
-# for 1.34 and 1.35).
+# for 1.35).
 # Reported: a Service prefix with an uppercase letter.
 apiVersion: v1
 kind: Service
@@ -422,7 +422,7 @@ metadata:
   generateName: Web-
 ---
 # Not reported: a Service prefix of a digit and `-`, accepted from 1.36 (reported for
-# 1.34 and 1.35, where the generated name starts with a digit).
+# 1.35, where the generated name starts with a digit).
 apiVersion: v1
 kind: Service
 metadata:
@@ -469,8 +469,8 @@ metadata:
   name: nightly
   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-
 ---
-# Not reported: a ReplicationController with a `name` and a bad prefix is accepted from 1.35
-# (reported for 1.34, which rejects it).
+# Not reported: a ReplicationController with a `name` and a bad prefix, which the server
+# accepts.
 apiVersion: v1
 kind: ReplicationController
 metadata:
@@ -575,7 +575,6 @@ spec:
   strategy: OldestEmulationVersion
   emulationVersion: 1.37.0
 ---
-# e2e-skip 1.34: a server serves this version only with its feature gate, off by default
 # e2e-skip 1.35: a server serves this version only with its feature gate, off by default
 # e2e-skip 1.36: a server serves this version only with its feature gate, off by default
 apiVersion: certificates.k8s.io/v1

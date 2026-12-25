@@ -49,3 +49,6 @@ impl Rule for RemovedApiVersion {
         cx.report(cx.diagnostic(written.range, message).with_help(help));
     }
 }
+
+#[cfg(test)]
+mod tests;

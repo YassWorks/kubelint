@@ -54,7 +54,7 @@ fn every_embedded_schema_loads_once() {
 #[test]
 fn each_version_has_its_own_kinds() {
     assert!(!has_kind(
-        "1.34",
+        "1.35",
         "admissionregistration.k8s.io/v1",
         "MutatingAdmissionPolicy"
     ));
@@ -63,17 +63,19 @@ fn each_version_has_its_own_kinds() {
         "admissionregistration.k8s.io/v1",
         "MutatingAdmissionPolicy"
     ));
-    assert!(has_kind("1.34", "networking.k8s.io/v1beta1", "ServiceCIDR"));
+    assert!(has_kind("1.36", "networking.k8s.io/v1beta1", "ServiceCIDR"));
     assert!(!has_kind(
         "1.37",
         "networking.k8s.io/v1beta1",
         "ServiceCIDR"
     ));
+    assert!(has_kind("1.37", "resource.k8s.io/v1beta1", "DeviceClass"));
+    assert!(!has_kind("1.38", "resource.k8s.io/v1beta1", "DeviceClass"));
 }
 
 #[test]
 fn versions_outside_the_window_have_no_schema() {
-    for version in ["1.33", "1.38", "1.20", ""] {
+    for version in ["1.34", "1.39", "1.20", ""] {
         assert_eq!(KubernetesVersion::parse(version), None, "{version}");
     }
 }
@@ -84,9 +86,9 @@ fn supported_versions_are_named_with_or_without_v_and_patch() {
         ("1.37", Some("1.37")),
         ("v1.37", Some("1.37")),
         ("1.37.2", Some("1.37")),
-        ("v1.34.0", Some("1.34")),
-        ("1.33", None),
-        ("1.38", None),
+        ("v1.38.0", Some("1.38")),
+        ("1.34", None),
+        ("1.39", None),
         ("1.3", None),
         ("1.370", None),
         ("1.37.", None),

@@ -20,12 +20,12 @@ Or set it once for the repository in `kubelint.toml`:
 kubernetes-version = "1.36"
 ```
 
-- The supported versions are the latest four minor releases: 1.34, 1.35, 1.36 and 1.37.
+- The supported versions are the latest four minor releases: 1.35, 1.36, 1.37 and 1.38.
   The default is the latest. [Configuration](configuration.md#kubernetes-version) has
   the details of the flag and the key.
 - A field added after your version is an error for your cluster, so linting with a newer
   version than the cluster runs hides those errors. Linting with the cluster's version
-  catches them: with `--kubernetes-version 1.34`, a pod's `schedulingGroup` (added in
+  catches them: with `--kubernetes-version 1.35`, a pod's `schedulingGroup` (added in
   1.36) gets KL1101 with the help that it exists in later versions. Linting with an
   older version than the cluster reports such fields although the cluster accepts them.
 - When the same manifests go to clusters of several versions, run kubelint once per
@@ -40,7 +40,7 @@ kubernetes-version = "1.36"
 | [KL1102](../rules/KL1102.md) `invalid-field-type` | A value of the wrong type, such as `replicas: "2"`, or a number outside the 32 bits of most integer fields and ports, such as `replicas: 3000000000`. |
 | [KL1103](../rules/KL1103.md) `missing-required-field` | A field the API server requires, such as a container port without `containerPort`. |
 | [KL1104](../rules/KL1104.md) `removed-api-version` | An `apiVersion` the version no longer serves, such as `extensions/v1beta1` for an Ingress. |
-| [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`, or an alpha or beta `apiVersion` it deprecated, such as `resource.k8s.io/v1beta1` from 1.35. |
+| [KL1105](../rules/KL1105.md) `deprecated-api-version` | A kind the version accepts with a deprecation warning, such as `v1` `Endpoints`, or an alpha or beta `apiVersion` it deprecated, such as `resource.k8s.io/v1beta2` from 1.36. |
 | [KL1106](../rules/KL1106.md) `invalid-enum-value` | A value outside the allowed set, such as `imagePullPolicy: always`. |
 | [KL1107](../rules/KL1107.md) `invalid-base64` | A value that is not valid base64 in a field that holds base64, such as plain text in Secret `data`. |
 
@@ -77,7 +77,7 @@ of each finding is:
 error[KL1102]: `spec.replicas` of Deployment `web` must be a 32-bit integer, not a string
 error[KL1106]: `spec.template.spec.containers[0].imagePullPolicy` of Deployment `web` cannot be `always`
 error[KL1103]: Deployment `web` has no `spec.template.spec.containers[0].ports[0].containerPort`
-error[KL1101]: Deployment `web` has no field `spec.template.spec.containers[0].livenessProbe.initalDelaySeconds` in Kubernetes 1.37
+error[KL1101]: Deployment `web` has no field `spec.template.spec.containers[0].livenessProbe.initalDelaySeconds` in Kubernetes 1.38
 ```
 
 The API server needs three tries to report the same mistakes. It stops at the string
@@ -111,11 +111,10 @@ more than that, and some of it is out of reach for a static tool.
   these fields, such as `name: ""`, counts as missing.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
   `imagePullPolicy`, a pod `restartPolicy` (by kind for a pod template, and by
-  `podFailurePolicy` in a Job or CronJob), a container `restartPolicy` from 1.35 (1.34
-  drops an unknown one), the `protocol` of a port, a volume mount's
-  `mountPropagation`, and the Service `type`, traffic policies, `ipFamilyPolicy` and
-  `sessionAffinity`. Other fields with a fixed set of values, such as `dnsPolicy`, are
-  not checked yet.
+  `podFailurePolicy` in a Job or CronJob), a container `restartPolicy`, the `protocol`
+  of a port, a volume mount's `mountPropagation`, and the Service `type`, traffic
+  policies, `ipFamilyPolicy` and `sessionAffinity`. Other fields with a fixed set of
+  values, such as `dnsPolicy`, are not checked yet.
 - **Whether a group version is served.** An alpha or beta API that a cluster must enable
   is checked like any other, although a default API server does not serve it.
 - **Everything that needs the cluster:** admission webhooks, policies, quotas, objects

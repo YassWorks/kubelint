@@ -923,7 +923,7 @@ conversion loses details); the `k8s-openapi` crate (typed structs, not schema da
 [Kubernetes object views](#kubernetes-object-views-not-typed-structs)); parsing the
 allowed values out of descriptions (prose, with no fixed shape).
 
-**Version window: the latest 4 minor releases.** On 2026-11-15 that is 1.34 to 1.37,
+**Version window: the latest 4 minor releases.** On 2026-12-25 that is 1.35 to 1.38,
 and the default is the newest. Each version is imported from its latest patch tag at
 import time, because patch releases do not change the API: a new minor release is a
 PR that imports it, drops the oldest and moves the default. `--kubernetes-version` and
@@ -1070,7 +1070,7 @@ problem with the `TextRange` of the offending key or value. Its rules:
   a finding. That covers custom resources, removed versions (KL1104 reports those) and
   group versions added after the selected version.
 - An alpha or beta group version that the selected version's OpenAPI documents list is
-  checked like any other, although a default API server does not serve it (the 1.34
+  checked like any other, although a default API server does not serve it (the 1.35
   schema has `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`).
 - Of a key written twice in a mapping, only the last value is checked, as only that one
   reaches the server.
@@ -1202,24 +1202,37 @@ KL1104 known gap in the roadmap). The test keeps a hand-written row from
 contradicting the schemas kubelint ships.
 
 **Rejected:** deriving removals by comparing the embedded schemas (the window starts at
-1.34, while every removal of the guide happened by 1.32, so it would find none of them);
+1.35, while every removal of the guide happened by 1.32, so it would find none of them);
 reporting every group version kind that the selected schema lacks (custom resources look
 the same); a link to the guide in each help line (no other help carries a URL, and
 `kubelint rule KL1104` links it).
 
 KL1104 also reads `PRERELEASE_REMOVED`: each alpha or beta `apiVersion` and kind that an
-embedded schema has and the next one lacks, with the minor version that dropped it. The
+embedded schema has and the next one lacks, with the minor version that dropped it, and
+the rows removed by the first version of the window, kept from earlier windows. The
 guide does not list them, because no default API server served them. The replacement is
 not written down: the lookup takes the most stable version of the same group that the
-selected schema has for the kind and does not deprecate (stable before beta before alpha, then the highest
-numbers, as Kubernetes orders versions), so `scheduling.k8s.io/v1alpha1` `Workload`
-becomes `v1alpha2` on 1.36 and `v1beta1` on 1.37. `fields_changed` compares the
-removed definition, in the last embedded schema that has it, with the replacement's: it
-is true when the replacement lacks a field, gives one another type or requires one the
-removed version did not. A test derives the removed kinds from every pair of
-consecutive embedded schemas, leaving out lists and the `io.k8s.apimachinery` meta kinds
-(`DeleteOptions`, `WatchEvent`), and checks that the table equals them, so importing a
-new version fails until its removals are listed.
+selected schema has for the kind and does not deprecate (stable before beta before
+alpha, then the highest numbers, as Kubernetes orders versions), so
+`scheduling.k8s.io/v1alpha1` `Workload` becomes `v1alpha2` on 1.36 and `v1beta1` on
+1.37. `fields_changed` compares the removed definition, in the last embedded schema that
+has it, with the replacement's: it is true when the replacement lacks a field, gives one
+another type or requires one the removed version did not. A row removed by the first
+version of the window has no embedded schema left to compare, so its `fields_changed` is
+true.
+
+**Why:** a finding that says to check the fields when they did not change costs a look
+at the rule page; one that says nothing when they did leaves the user with unknown
+fields to find.
+
+**Rejected:** keeping the schema of the version that left the window (a quarter more
+embedded JSON for three rows); a written `fields_changed` per row (the replacement, and
+so the answer, changes from one release to the next).
+
+A test derives the removed kinds from every pair of consecutive embedded schemas,
+leaving out lists and the `io.k8s.apimachinery` meta kinds (`DeleteOptions`,
+`WatchEvent`), and checks that the table equals them, so importing a new version fails
+until its removals are listed.
 
 **Why:** these versions are in the OpenAPI documents up to the release that drops them,
 so the schemas give both the removal and the replacement. The table keeps a lookup from
@@ -1243,8 +1256,8 @@ listed kind and its replacement are in every schema of the window that deprecate
 and that no listed kind is also removed.
 
 **Why:** a default server of the window warns about no other kind it serves, which a
-`kubectl get` on every served resource of 1.34, 1.35, 1.36 and 1.37 shows, and it serves no alpha or
-beta version. The end to end check judges each case by that warning.
+`kubectl get` on every served resource of 1.34, 1.35, 1.36, 1.37 and 1.38 shows, and it
+serves no alpha or beta version. The end to end check judges each case by that warning.
 
 **Rejected:** `v1` `ComponentStatus`, which the server also warns about but refuses to
 create (`MethodNotAllowed`), so no manifest holds one.
@@ -1252,7 +1265,7 @@ create (`MethodNotAllowed`), so no manifest holds one.
 KL1105 also reads `PRERELEASE_DEPRECATED`: each alpha or beta `apiVersion` and kind that a
 release of the window has in its schema and deprecates, with the minor version that its
 `APILifecycleDeprecated` method, in the `zz_generated.prerelease-lifecycle.go` files of
-`staging/src/k8s.io/api`, returns. Kinds deprecated only after 1.37
+`staging/src/k8s.io/api`, returns. Kinds deprecated only after 1.38
 (`scheduling.k8s.io/v1beta1` `Workload` in 1.40) are left out until a release of the
 window reaches their minor. A
 server warns about such a kind once its version reaches that minor, while it still
@@ -1432,11 +1445,11 @@ against the kubelet source instead.
 
 The server also runs with `--runtime-config api/all=true`, which enables every alpha and
 beta API version. A version is then served unless Kubernetes registers its storage only
-behind a feature gate that is off by default: `storagemigration.k8s.io/v1alpha1` on 1.34,
-`storagemigration.k8s.io/v1beta1` on 1.35 and 1.36, and `scheduling.k8s.io/v1alpha1` on
-1.35 still answer `no matches`, while alpha versions whose storage checks no gate
-(`coordination.k8s.io/v1alpha2`, `resource.k8s.io/v1alpha3`) are served. A case about a
-hidden version carries an `# e2e-skip <version>` line.
+behind a feature gate that is off by default: `storagemigration.k8s.io/v1beta1` on 1.35
+and 1.36, and `scheduling.k8s.io/v1alpha1` on 1.35 still answer `no matches`, while
+alpha versions whose storage checks no gate (`coordination.k8s.io/v1alpha2`,
+`resource.k8s.io/v1alpha3`) are served. A case about a hidden version carries an
+`# e2e-skip <version>` line.
 
 **Why:** a default server serves no alpha or beta version on 1.34 to 1.37, so it gives
 the same `no matches` answer for a version a release removed and for one it only turned
@@ -1505,7 +1518,7 @@ disagreement fails CI.
   time after its fixes, and printed with `(fixed)`
   ([checking a fix end to end](#autofix)).
 - A case the server cannot judge carries a marker comment with the reason:
-  `# e2e-skip: <reason>` on every version, `# e2e-skip 1.34: <reason>` on one (a marker
+  `# e2e-skip: <reason>` on every version, `# e2e-skip 1.35: <reason>` on one (a marker
   with no reason or an unsupported version stops the run). Typical
   reasons are custom resources, schema problems, invalid names and fields that are
   rejected first, cases where `kubectl apply` and `kubectl create` disagree, and
@@ -1530,7 +1543,7 @@ fragments that the server would reject for other fields.
 
 **Rejected:** a separate set of end to end examples (it drifts from the fixtures); a
 list of skipped cases outside the fixtures (line numbers move with every edit); running
-only the newest version (Pod Security changed between 1.34 and 1.35, and KL1008 knows
+only the newest version (Pod Security changed between 1.36 and 1.37, and KL1008 knows
 version dependent names); `kubectl create` for every rule (it keeps the null labels that
 `apply` drops, so KL1005 cases would change verdict); for KL1004, one dry run of each
 duplicate pair (the server accepts both) and a delete after every case (a duplicate in a
