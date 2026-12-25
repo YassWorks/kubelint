@@ -1036,7 +1036,9 @@ After importing a new version, run the discovery of
 and add any new cluster-scoped kind to `cluster_scoped_group`
 (`crates/kubelint_k8s/src/gvk.rs`). Probe the names of its new kinds the same way
 ([name syntax](#kubernetes-object-views-not-typed-structs)) and list the ones with a
-DNS subdomain or path segment rule in `name_syntax`.
+DNS subdomain or path segment rule in `name_syntax`. To find the new kinds, compare the
+group and kind of each resource kind of the new schema file with the previous one,
+leaving out lists and the `io.k8s.apimachinery` meta kinds and ignoring the version.
 
 **Why:** the list stays visible in code and the crate needs no build script.
 
