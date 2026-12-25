@@ -313,4 +313,88 @@ error[KL1010]: selector label value `front end` of `tier` is invalid: must be em
     |                                           ^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
 
-44 finding(s) in 48 object(s)
+error[KL1010]: topology key `node name` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:746:22
+    |
+746 |       - topologyKey: node name
+    |                      ^^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `node-name`
+
+error[KL1010]: topology key `` is invalid: its name part must be non-empty
+   --> correctness/KL1010.yaml:761:22
+    |
+761 |       - topologyKey: ""
+    |                      ^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
+
+error[KL1010]: match label key `pod template hash` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:785:51
+    |
+785 |               matchLabelKeys: [pod-template-hash, "pod template hash"]
+    |                                                   ^^^^^^^^^^^^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `pod-template-hash`
+
+error[KL1010]: mismatch label key `team/a/b` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
+   --> correctness/KL1010.yaml:791:234
+    |
+791 | {apiVersion: v1, kind: Pod, metadata: {name: affinity-mismatch-keys}, spec: {affinity: {podAffinity: {requiredDuringSchedulingIgnoredDuringExecution: [{topologyKey: zone, labelSelector: {matchLabels: {app: web}}, mismatchLabelKeys: [team/a/b]}]}}, containers: [{name: app, image: "app:1.0"}]}}
+    |                                                                                                                                                                                                                                          ^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
+
+error[KL1010]: match label key `Zone Group` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:805:22
+    |
+805 |     matchLabelKeys: ["Zone Group"]
+    |                      ^^^^^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `Zone-Group`
+
+error[KL1010]: topology key `` is invalid: its name part must be non-empty
+   --> correctness/KL1010.yaml:819:22
+    |
+819 |       - topologyKey: ~
+    |                      ^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
+
+error[KL1010]: match label key `` is invalid: its name part must be non-empty
+   --> correctness/KL1010.yaml:836:26
+    |
+836 |         matchLabelKeys: [~]
+    |                          ^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
+
+error[KL1010]: topology key `zöne/région` is invalid: its prefix must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1010.yaml:850:22
+    |
+850 |       - topologyKey: zöne/région
+    |                      ^^^^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
+
+error[KL1010]: mismatch label key `bad key` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:867:29
+    |
+867 |         mismatchLabelKeys: [bad key]
+    |                             ^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-key`
+
+error[KL1010]: topology key `bad zone` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:882:22
+    |
+882 |         topologyKey: bad zone
+    |                      ^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-zone`
+
+error[KL1010]: match label key `bad sts` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:907:134
+    |
+907 |       - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: web}}, matchLabelKeys: [bad sts]}
+    |                                                                                                                                      ^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-sts`
+
+error[KL1010]: topology key `bad cron` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1010.yaml:928:48
+    |
+928 |                 podAffinityTerm: {topologyKey: bad cron, labelSelector: {matchLabels: {app: web}}}
+    |                                                ^^^^^^^^
+  = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-cron`
+
+56 finding(s) in 66 object(s)

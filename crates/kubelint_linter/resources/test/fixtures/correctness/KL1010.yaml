@@ -734,6 +734,319 @@ spec:
   - name: app
     image: app:1.0
 ---
+# Reported: the topology key of a required pod affinity term.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-topology
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: node name
+        labelSelector: {matchLabels: {app: cache}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: an empty topology key, which the server also reads as an invalid key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-empty-topology
+spec:
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: ""
+        labelSelector: {matchLabels: {app: cache}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a match label key of a preferred anti-affinity term, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: affinity-match-keys
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              topologyKey: kubernetes.io/hostname
+              labelSelector: {matchLabels: {app: web}}
+              matchLabelKeys: [pod-template-hash, "pod template hash"]
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a mismatch label key with two slashes, in flow style.
+{apiVersion: v1, kind: Pod, metadata: {name: affinity-mismatch-keys}, spec: {affinity: {podAffinity: {requiredDuringSchedulingIgnoredDuringExecution: [{topologyKey: zone, labelSelector: {matchLabels: {app: web}}, mismatchLabelKeys: [team/a/b]}]}}, containers: [{name: app, image: "app:1.0"}]}}
+---
+# Reported: a match label key of a topology spread constraint.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: spread-match-keys
+  labels: {app: web}
+spec:
+  topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector: {matchLabels: {app: web}}
+    matchLabelKeys: ["Zone Group"]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a null topology key, which the server reads as an empty one.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-null-topology
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: ~
+        labelSelector: {matchLabels: {app: web}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a null match label key, which the server reads as an empty one.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-null-match-key
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: zone
+        labelSelector: {matchLabels: {app: web}}
+        matchLabelKeys: [~]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a non-ASCII topology key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-non-ascii
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: zöne/région
+        labelSelector: {matchLabels: {app: web}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a mismatch label key next to an empty `labelSelector`, which is set.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-empty-selector
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: zone
+        labelSelector: {}
+        mismatchLabelKeys: [bad key]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported once: a topology key in a term that an alias and a merge key reuse.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-alias
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - &term
+        topologyKey: bad zone
+        labelSelector: {matchLabels: {app: web}}
+      - *term
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 1
+        podAffinityTerm:
+          <<: *term
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a match label key of a topology spread constraint, in a StatefulSet.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: spread-keys
+spec:
+  serviceName: spread-keys
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      topologySpreadConstraints:
+      - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: web}}, matchLabelKeys: [bad sts]}
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: the topology key of a preferred affinity term, in a CronJob.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-topology
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          affinity:
+            podAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+              - weight: 5
+                podAffinityTerm: {topologyKey: bad cron, labelSelector: {matchLabels: {app: web}}}
+          containers:
+          - name: app
+            image: app:1.0
+---
+# Not reported: a match label key of a topology spread constraint whose `labelSelector`
+# is null, which the server forbids without checking the key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: spread-null-selector
+spec:
+  topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: zone
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector: ~
+    matchLabelKeys: [Bad Key]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: match label keys that YAML reads as a number or boolean, which KL1102
+# reports.
+# e2e-skip: the server fails to decode the number before it validates labels
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-number-keys
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: zone
+        labelSelector: {matchLabels: {app: web}}
+        matchLabelKeys: [1, true]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a valid key in both `matchLabelKeys` and `mismatchLabelKeys`, which the
+# server rejects for another reason than its syntax.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: affinity-duplicate-keys
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: zone
+        labelSelector: {matchLabels: {app: web}}
+        matchLabelKeys: [tier]
+        mismatchLabelKeys: [tier]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: match label keys without a `labelSelector`, which the server forbids
+# without checking them, and the topology key of a topology spread constraint, which it
+# accepts as any text that is not empty.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: keys-without-selector
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: kubernetes.io/hostname
+        labelSelector: ~
+        mismatchLabelKeys: [team a]
+  topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: Any Zone
+    whenUnsatisfiable: ScheduleAnyway
+    matchLabelKeys: [zone a]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: valid label keys in every key field.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: valid-label-keys
+  labels: {app: web}
+spec:
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: topology.kubernetes.io/zone
+        labelSelector: {matchLabels: {app: web}}
+        matchLabelKeys: [pod-template-hash]
+        mismatchLabelKeys: [app.kubernetes.io/name]
+  topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector: {matchLabels: {app: web}}
+    matchLabelKeys: [pod-template-hash]
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a label key with a template placeholder.
+# e2e-skip: a template placeholder, which its tool replaces before the server sees it
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placeholder-label-key
+spec:
+  affinity:
+    podAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+      - topologyKey: "{{ .Values.topologyKey }}"
+        labelSelector: {matchLabels: {app: web}}
+        matchLabelKeys: ["${TENANT_KEY}"]
+  containers:
+  - name: app
+    image: app:1.0
+---
 # Not reported: the selector of a kind of the same name in another API group.
 # e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1

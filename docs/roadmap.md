@@ -89,7 +89,7 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
 - [x] Run the discovery of object scope and name syntax (`architecture.md`) on 1.38 and
   add its new kinds to `cluster_scoped_group` and `name_syntax` (1.38 adds no kind, and a
   v1.38.0 server confirms both lists)
-- [ ] KL1010 checks the `topologyKey`, `matchLabelKeys` and `mismatchLabelKeys` of pod
+- [x] KL1010 checks the `topologyKey`, `matchLabelKeys` and `mismatchLabelKeys` of pod
   affinity terms and the `matchLabelKeys` of topology spread constraints
 - [ ] KL1008 checks the names with a format of their own: APIService, IPAddress,
   StorageVersion, LeaseCandidate and ClusterTrustBundle
@@ -127,12 +127,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   CRLF gets LF lines among CRLF ones (KL2002's and KL2009's fixes, found by KL2002's
   self-review).
 
-- KL1010 does not check the other label keys of a pod affinity term, which the server
-  also rejects with `Invalid value` (v1.34.13 and v1.37.4): its `topologyKey` and the
-  keys of `matchLabelKeys` and `mismatchLabelKeys`. Nor does any rule check the values
-  of a node affinity's `matchFields`, which must be DNS subdomains for `metadata.name`.
-  The keys of a topology spread constraint's `matchLabelKeys` are not checked either
-  (its `topologyKey` is accepted as any text).
+- No rule checks the values of a node affinity's `matchFields`, which must be DNS
+  subdomains for `metadata.name`. Nor does any rule report a key that a pod affinity
+  term or topology spread constraint lists in both `matchLabelKeys` and its
+  `labelSelector`, or in both `matchLabelKeys` and `mismatchLabelKeys`, or these lists
+  without a `labelSelector`, which v1.38.0 rejects (`exists in both`, `must not be
+  specified when labelSelector is not set`).
+- KL1010 reports a null `topologyKey` of a pod affinity term but not a missing one, nor
+  a preferred term written as `podAffinityTerm: ~`. v1.38.0 rejects all three with
+  `topologyKey: Invalid value: ""`, and KL1103 does not report them either.
 
 - KL0003 points every bad rule in a `kubelint/ignore` annotation at the whole value,
   not at the rule's own text, and says nothing about a list or mapping value or an

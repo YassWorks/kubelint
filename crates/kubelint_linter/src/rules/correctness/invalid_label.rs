@@ -24,7 +24,10 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// `labelSelector` and `namespaceSelector` of each pod affinity and anti-affinity term.
 /// The keys and string values of the `matchExpressions` of the same selectors are checked
 /// too, and the keys of the node selector terms of a pod's `nodeAffinity` with the values
-/// of its required terms. A null value is read as an empty string, which is valid.
+/// of its required terms. So are the keys in a pod affinity term's `topologyKey`, and in
+/// the `matchLabelKeys` and `mismatchLabelKeys` of the terms and topology spread
+/// constraints that have a `labelSelector`. A null value is read as an empty string,
+/// which is valid as a label value.
 pub struct InvalidLabel;
 
 static META: RuleMeta = RuleMeta {
@@ -56,6 +59,11 @@ impl Rule for InvalidLabel {
         }
         for (term, required) in node_selector_terms(object) {
             check_expressions(cx, term, "node selector expression", required);
+        }
+        for (node, what, example) in key_fields(object) {
+            if let Some(key) = key_text(node) {
+                check_key(cx, node, key, what, example);
+            }
         }
     }
 }
@@ -203,6 +211,43 @@ fn pod_affinity_terms(pod: &Node) -> impl Iterator<Item = &Node> {
         })
 }
 
+/// The fields of a pod spec that hold a label key, each with how messages call it and an
+/// example key for the help: the `topologyKey` of each pod affinity term, and the
+/// `matchLabelKeys` and `mismatchLabelKeys` of the terms and topology spread constraints
+/// that have a `labelSelector`. Without one, the server forbids the lists and does not
+/// check them.
+fn key_fields(object: Object<'_>) -> Vec<(&Node, &'static str, &'static str)> {
+    let Some(pod) = object.pod_spec().map(PodSpec::node) else {
+        return Vec::new();
+    };
+    let has_selector = |node: &Node| {
+        node.get("labelSelector")
+            .is_some_and(|selector| !selector.is_kubernetes_null())
+    };
+    let mut fields: Vec<(&Node, &'static str, &'static str)> = Vec::new();
+    for term in pod_affinity_terms(pod) {
+        fields.extend(
+            term.get("topologyKey")
+                .map(|key| (key, "topology", "topology.kubernetes.io/zone")),
+        );
+        if has_selector(term) {
+            fields
+                .extend(items(term, "matchLabelKeys").map(|key| (key, "match label", EXAMPLE_KEY)));
+            fields.extend(
+                items(term, "mismatchLabelKeys").map(|key| (key, "mismatch label", EXAMPLE_KEY)),
+            );
+        }
+    }
+    for constraint in
+        items(pod, "topologySpreadConstraints").filter(|constraint| has_selector(constraint))
+    {
+        fields.extend(
+            items(constraint, "matchLabelKeys").map(|key| (key, "match label", EXAMPLE_KEY)),
+        );
+    }
+    distinct(fields.into_iter(), |(node, _, _)| node.range)
+}
+
 /// The node selector terms of a pod's `nodeAffinity`, which have `matchExpressions` but
 /// no `matchLabels`, each with whether it is required: the server checks the values of
 /// required terms only.
@@ -229,21 +274,16 @@ fn items<'a>(node: &'a Node, key: &str) -> impl Iterator<Item = &'a Node> + use<
     node.get(key).into_iter().flat_map(Node::items)
 }
 
-/// Checks the string keys and values of each `matchExpressions` requirement. The API
-/// server reads a null key as an empty one. A number or boolean is a schema problem.
+/// Checks the string keys and values of each `matchExpressions` requirement.
 fn check_expressions(cx: &mut ObjectContext<'_>, selector: &Node, what: &str, values: bool) {
     for requirement in items(selector, "matchExpressions") {
-        let Some((key_node, key)) = requirement.get("key").and_then(|node| {
-            let key = if node.is_kubernetes_null() {
-                Some("")
-            } else {
-                string_value(node)
-            };
-            Some((node, key?))
-        }) else {
+        let Some((key_node, key)) = requirement
+            .get("key")
+            .and_then(|node| Some((node, key_text(node)?)))
+        else {
             continue;
         };
-        check_key(cx, key_node, key, what);
+        check_key(cx, key_node, key, what, EXAMPLE_KEY);
         if !values {
             continue;
         }
@@ -260,7 +300,7 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
     let Some(key) = entry.key_str() else {
         return;
     };
-    check_key(cx, &entry.key, key, what);
+    check_key(cx, &entry.key, key, what, EXAMPLE_KEY);
     let NodeKind::Scalar(scalar) = &entry.value.kind else {
         return;
     };
@@ -290,21 +330,33 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
     cx.report(diagnostic);
 }
 
-fn check_key(cx: &mut ObjectContext<'_>, node: &Node, key: &str, what: &str) {
+/// The text of a node that holds a label key. The API server reads a null key as an
+/// empty one. A number or boolean is a schema problem.
+fn key_text(node: &Node) -> Option<&str> {
+    if node.is_kubernetes_null() {
+        Some("")
+    } else {
+        string_value(node)
+    }
+}
+
+const EXAMPLE_KEY: &str = "app.kubernetes.io/name";
+
+fn check_key(cx: &mut ObjectContext<'_>, node: &Node, key: &str, what: &str, example: &str) {
     if !has_placeholder(key)
         && let Err(error) = is_qualified_name(key)
     {
         let message = format!("{what} key `{}` is invalid: {error}", shown(key));
         // Only a wrong character has one obvious fix. A key that is too long or has two
         // slashes needs the author to choose what to drop.
-        let example = match error.kind {
+        let suggested = match error.kind {
             ValidationErrorKind::Format(_) => key_suggestion(key),
             _ => None,
         };
         let help = format!(
             "write the key as an optional lowercase DNS prefix and `/`, then up to \
              {MAX_LABEL_LENGTH} letters, digits, `-`, `_` and `.`, for example `{}`",
-            example.as_deref().unwrap_or("app.kubernetes.io/name")
+            suggested.as_deref().unwrap_or(example)
         );
         cx.report(cx.diagnostic(node.range, message).with_help(help));
     }
