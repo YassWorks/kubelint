@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.39.0] - 2026-12-25
+
+### Features
+
+- check the label selectors of affinity terms in KL1010 (#247)
+- check the names of the built-in kinds outside BuiltinKind in KL1008 (#245)
+- know the scope of every built-in cluster-scoped kind in KL1004 and KL1008 (#244)
+
 ## [0.38.0] - 2026-12-22
 
 ### Features
