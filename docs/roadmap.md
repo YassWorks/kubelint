@@ -86,8 +86,9 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
 - [x] Add the 1.38 deprecations and removals to the API version lifecycle tables (done
   with the import: the lifecycle tests fail until the tables match the new window, and
   1.38 deprecates nothing new)
-- [ ] Run the discovery of object scope and name syntax (`architecture.md`) on 1.38 and
-  add its new kinds to `cluster_scoped_group` and `name_syntax`
+- [x] Run the discovery of object scope and name syntax (`architecture.md`) on 1.38 and
+  add its new kinds to `cluster_scoped_group` and `name_syntax` (1.38 adds no kind, and a
+  v1.38.0 server confirms both lists)
 - [ ] KL1010 checks the `topologyKey`, `matchLabelKeys` and `mismatchLabelKeys` of pod
   affinity terms and the `matchLabelKeys` of topology spread constraints
 - [ ] KL1008 checks the names with a format of their own: APIService, IPAddress,
