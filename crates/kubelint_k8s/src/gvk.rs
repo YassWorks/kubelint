@@ -257,6 +257,11 @@ pub enum NameSyntax {
     /// A ConfigMap key: letters, digits, `-`, `_` and `.`, at most 253 bytes, not
     /// starting with `..`.
     ConfigMapKey,
+    /// An `APIService`: exactly `<spec.version>.<spec.group>`.
+    VersionGroup,
+    /// A `ClusterTrustBundle`: its `spec.signerName` with `:` for `/`, a `:` and a DNS-1123
+    /// subdomain, or a DNS-1123 subdomain when it has no signer.
+    SignerPrefixed,
 }
 
 /// The syntax of the names of a built-in kind outside [`BuiltinKind`], in its API group,
@@ -281,8 +286,14 @@ pub fn name_syntax(group: &str, kind: &str) -> Option<NameSyntax> {
                 | "ValidatingAdmissionPolicy"
                 | "ValidatingAdmissionPolicyBinding"
         ),
+        "apiregistration.k8s.io" if kind == "APIService" => {
+            return Some(NameSyntax::VersionGroup);
+        }
         "certificates.k8s.io" if kind == "CertificateSigningRequest" => {
             return Some(NameSyntax::PathSegment);
+        }
+        "certificates.k8s.io" if kind == "ClusterTrustBundle" => {
+            return Some(NameSyntax::SignerPrefixed);
         }
         "certificates.k8s.io" => kind == "PodCertificateRequest",
         "coordination.k8s.io" if kind == "LeaseCandidate" => {
