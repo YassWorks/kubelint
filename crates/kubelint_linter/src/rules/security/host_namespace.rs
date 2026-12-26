@@ -2,11 +2,13 @@
 
 use kubelint_diagnostics::Severity;
 
+use super::container_subject;
 use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
-/// Reports a pod spec that sets `hostNetwork`, `hostPID` or `hostIPC` to true. These are
-/// pod-level fields only. Values of the wrong type are schema problems.
+/// Reports a pod spec that sets `hostNetwork`, `hostPID` or `hostIPC` to true, and from
+/// Kubernetes 1.38 a container that sets `hostCgroupNamespace` to true. Values of the
+/// wrong type are schema problems.
 pub struct HostNamespace;
 
 static META: RuleMeta = RuleMeta {
@@ -64,5 +66,29 @@ impl Rule for HostNamespace {
                     .with_help(help),
             );
         }
+        // The field is new in 1.38: older servers reject it as unknown, which KL1101 reports.
+        if cx.kubernetes_version().minor() < 38 {
+            return;
+        }
+        for container in pod.containers() {
+            let Some(entry) = container
+                .node()
+                .get_entry("hostCgroupNamespace")
+                .filter(|entry| entry.value.as_bool() == Some(true))
+            else {
+                continue;
+            };
+            let message = format!(
+                "{} shares the node's cgroup namespace (`hostCgroupNamespace`)",
+                container_subject(container)
+            );
+            cx.report(
+                cx.diagnostic(entry.key.range.cover(entry.value.range), message)
+                    .with_help("remove `hostCgroupNamespace`"),
+            );
+        }
     }
 }
+
+#[cfg(test)]
+mod tests;

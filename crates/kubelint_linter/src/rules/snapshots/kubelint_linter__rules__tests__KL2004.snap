@@ -65,4 +65,25 @@ warning[KL2004]: the Deployment shares the node's network namespace (`hostNetwor
     |       ^^^^^^^^^^^^^^^^^
   = help: remove `hostNetwork` and reach the pod through a Service
 
-9 finding(s) in 12 object(s)
+warning[KL2004]: container `init` shares the node's cgroup namespace (`hostCgroupNamespace`)
+   --> security/KL2004.yaml:187:5
+    |
+187 |     hostCgroupNamespace: true
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `hostCgroupNamespace`
+
+warning[KL2004]: container `shell` shares the node's cgroup namespace (`hostCgroupNamespace`)
+   --> security/KL2004.yaml:191:5
+    |
+191 |     hostCgroupNamespace: true
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `hostCgroupNamespace`
+
+warning[KL2004]: container `agent` shares the node's cgroup namespace (`hostCgroupNamespace`)
+   --> security/KL2004.yaml:205:50
+    |
+205 |       containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
+    |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `hostCgroupNamespace`
+
+12 finding(s) in 17 object(s)

@@ -98,7 +98,7 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
   `spec.signerName`
 - [ ] The end to end check creates CustomResourceDefinitions for the `example.com`
   kinds of the fixtures, so their cases no longer need `# e2e-skip`
-- [ ] KL2004 reports a container's `hostCgroupNamespace: true`, a field new in 1.38 that
+- [x] KL2004 reports a container's `hostCgroupNamespace: true`, a field new in 1.38 that
   the `baseline` host namespaces check of v1.38.0 forbids
   (`pod-security-admission/policy/check_hostNamespaces.go`)
 

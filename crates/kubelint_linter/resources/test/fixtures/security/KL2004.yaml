@@ -173,3 +173,71 @@ spec:
       containers:
       - name: app
         image: app:1.0
+---
+# Reported: containers that share the node's cgroup namespace, from Kubernetes 1.38.
+# e2e-skip: the `CgroupNamespacesSupport` gate is off by default, so the server drops the field
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cgroup-debug
+spec:
+  initContainers:
+  - name: init
+    image: busybox:1.36
+    hostCgroupNamespace: true
+  containers:
+  - name: shell
+    image: busybox:1.36
+    hostCgroupNamespace: true
+---
+# e2e-skip: the `CgroupNamespacesSupport` gate is off by default, so the server drops the field
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cgroup-agent
+spec:
+  selector:
+    matchLabels: {app: cgroup-agent}
+  template:
+    metadata:
+      labels: {app: cgroup-agent}
+    spec:
+      containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
+---
+# Not reported: `hostCgroupNamespace` set to false.
+# e2e-skip 1.35: an unknown field before 1.38, which the server rejects while decoding
+# e2e-skip 1.36: an unknown field before 1.38, which the server rejects while decoding
+# e2e-skip 1.37: an unknown field before 1.38, which the server rejects while decoding
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cgroup-false
+spec:
+  containers:
+  - name: shell
+    image: busybox:1.36
+    hostCgroupNamespace: false
+---
+# Not reported: the pod level has no such field.
+# e2e-skip: an unknown field, which the server rejects while decoding
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cgroup-pod
+spec:
+  hostCgroupNamespace: true
+  containers:
+  - name: shell
+    image: busybox:1.36
+---
+# Not reported: a string is a schema problem.
+# e2e-skip: a schema problem, which kubectl rejects before it sends the object
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cgroup-string
+spec:
+  containers:
+  - name: shell
+    image: busybox:1.36
+    hostCgroupNamespace: "true"
