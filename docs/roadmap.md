@@ -102,6 +102,55 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
   the `baseline` host namespaces check of v1.38.0 forbids
   (`pod-security-admission/policy/check_hostNamespaces.go`)
 
+## M9: The whole `restricted` standard (target: 2027-03-15)
+
+Every `baseline` Pod Security check of v1.38.0 has a rule, on by default (since M6, and
+KL2004's `hostCgroupNamespace` in M8). The `restricted` standard adds checks of its own
+(`pod-security-admission/policy` at v1.38.0). KL2002 covers `allowPrivilegeEscalation`
+and KL2003 covers `runAsNonRoot` and `runAsUser`; five checks have no rule:
+`seccompProfile_restricted`, `capabilities_restricted`, `restrictedVolumes`,
+`procMount_restricted` and `cgroupOptions`. Each new rule ships off by default, like
+KL2002 and KL2003.
+
+Each rule gets a Pod Security end to end check at the `restricted` level, matching the
+reason its check prints: `seccompProfile`, `unrestricted capabilities`, `restricted
+volume types`, `procMount` and `cgroupOptions`. `seccompProfile` and `procMount` are also
+the reasons of KL2011 and KL2017, and at the `restricted` level `restrictedVolumes` and
+`capabilities_restricted` replace the `baseline` checks of KL2005 and KL2006, so a new
+rule's fixture leaves out the cases those rules report. `cgroupOptions` needs the alpha
+`CgroupOptions` gate, off by default in 1.38: a default server drops the field, so its
+cases carry `# e2e-skip` with that reason, and its PR shows the rejection on a server
+started with the gate on.
+
+**Why:** a cluster that enforces `restricted` rejects pods for these five checks
+(`cgroupOptions` only where the `CgroupOptions` gate is on), and kubelint cannot predict
+those rejections today. One rule per check keeps the M6 choice (each rule turns off
+exactly one check, and each end to end check matches the reason its check prints).
+
+**Rejected:** turning the `restricted` rules on by default (most workloads do not meet
+`restricted`, and the low noise requirement in `vision.md` keeps rules that are only
+sometimes appropriate off, as KL2002 and KL2003 are); a single `restricted` rule for all
+five (a team that allows one volume type would lose every other finding); new
+reliability rules first (a cluster's admission rejects a pod, while a reliability rule
+is advice).
+
+- [ ] Allocate the codes in `rules/README.md` and add a rule for
+  `seccompProfile_restricted`: a container with no `seccompProfile.type` of its own and
+  none on its pod, in a pod whose `os.name` is not `windows` (KL2011 already reports
+  `Unconfined`)
+- [ ] A rule for `capabilities_restricted`: a container whose `capabilities.drop` does not
+  include `ALL`, or that adds a capability other than `NET_BIND_SERVICE` that KL2006
+  does not already report, in a pod whose `os.name` is not `windows`
+- [ ] A rule for `restrictedVolumes`: a volume of a type outside `configMap`,
+  `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`, `persistentVolumeClaim`,
+  `ephemeral` and `image` (`hostPath` stays KL2005's)
+- [ ] A rule for `procMount_restricted`: a `procMount` other than `Default` in a pod with
+  `hostUsers: false`, which KL2017 skips because `baseline` allows it there
+- [ ] A rule for `cgroupOptions`: a container `securityContext.cgroupOptions.mountMode`
+  other than `ReadOnly`, new in 1.38 behind the alpha `CgroupOptions` gate
+- [ ] A user docs page that maps every `baseline` and `restricted` check to its rule and
+  shows the `select` line that enables the `restricted` rules
+
 ## Known gaps
 
 Small problems found along the way. Fix one when it fits a milestone, or schedule it.
@@ -302,10 +351,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   server warns about it.
 - KL1101 suggests nothing for two swapped letters (`tpye` for `type`), because the edit
   distance counts a swap as two edits, and a four letter key allows one.
-- No rule reports the `restricted` check that v1.38.0 adds: a container
-  `securityContext.cgroupOptions.mountMode` other than `ReadOnly`
-  (`pod-security-admission/policy/check_cgroupOptions.go`). It would ship off by default,
-  like KL2002 and KL2003.
 - The end to end check skips reported cases that also test input the server rejects
   first: unnamed containers, non-ASCII names or ephemeral containers (KL2001, KL2002,
   KL2003, KL2006), non-ASCII labels (KL2004, KL2007), a `hostPath` without a path or a
