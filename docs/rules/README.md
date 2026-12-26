@@ -213,7 +213,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2001 | `privileged-container` | on | error | implemented | M2 | `securityContext.privileged: true`. |
 | KL2002 | `privilege-escalation-allowed` | off | warning | implemented | M2 | `allowPrivilegeEscalation` is not set to `false`. |
 | KL2003 | `run-as-root` | off | warning | implemented | M2 | The `restricted` checks `runAsNonRoot` and `runAsUser`: `runAsNonRoot` is not `true` or is `false`, or `runAsUser` is `0`, honoring pod-level defaults. |
-| KL2004 | `host-namespace` | on | warning | implemented | M2 | `hostNetwork`, `hostPID` or `hostIPC` is enabled. |
+| KL2004 | `host-namespace` | on | warning | implemented | M2 | `hostNetwork`, `hostPID` or `hostIPC` is enabled, or from 1.38 a container's `hostCgroupNamespace`. |
 | KL2005 | `host-path-volume` | on | warning | implemented | M2 | A `hostPath` volume exposes the node's filesystem. |
 | KL2006 | `dangerous-capability` | on | warning | implemented | M2 | Adds a Linux capability outside the `baseline` Pod Security Standard list, like `SYS_ADMIN`, `NET_ADMIN` or `ALL`. |
 | KL2007 | `docker-socket-mount` | on | error | implemented | M2 | A `hostPath` volume mounts the container runtime socket (`docker.sock`, `containerd.sock`, `crio.sock`...). |
@@ -304,8 +304,8 @@ ephemeral container. The `sysctls` check changes inside the window, and KL2013 f
 `net.ipv4.tcp_notsent_lowat` on top of the 1.32 list. `procMount` is allowed in a pod
 with `hostUsers: false` on every version of the window (since 1.35). The
 `seLinuxOptions` list last changed in 1.31 (`container_engine_t`). 1.38 adds a
-container's `hostCgroupNamespace: true` to the `hostNamespaces` check, which no rule
-reports yet (roadmap). The other checks are the same on 1.35 to 1.38.
+container's `hostCgroupNamespace: true` to the `hostNamespaces` check, which KL2004
+reports from 1.38. The other checks are the same on 1.35 to 1.38.
 KL2015 is an error like KL2001: the Pod Security Standards page says a HostProcess
 container "enables privileged access to the Windows host machine".
 
@@ -319,6 +319,21 @@ matches the reason its check prints in a rejection: `hostPort`, `seccompProfile`
 sysctl and SELinux findings too); grouping by field (`securityContext` options in one
 rule, ports and probes in another), which matches no check name and still mixes
 unrelated reasons.
+
+KL2004 reports a container's `hostCgroupNamespace: true` when the selected version is
+1.38 or later, although a server whose `CgroupNamespacesSupport` gate is off (the
+default in 1.38) drops the field and accepts the pod. With the gate on, a v1.38.0 server
+keeps the field and Pod Security rejects the pod with `host namespaces (containers
+"init", "shell" must not set hostCgroupNamespace=true)`.
+
+**Why:** the manifest asks for the node's cgroup namespace, and the same manifest gets
+it on a cluster that turns the gate on, with no warning from the server. Nobody writes
+the field without wanting the host namespace, so the finding is not noise.
+
+**Rejected:** staying silent until the gate is on by default (a cluster that enables it
+early gets a host namespace kubelint never mentioned); reporting it for 1.35 to 1.37,
+whose servers reject the unknown field (`strict decoding error: unknown field` on
+v1.37.4), which KL1101 already reports there.
 
 KL2010 skips every port of a pod spec with `hostNetwork: true`. Such a pod listens on
 the node's network for every container port: in a Pod the API server sets each
