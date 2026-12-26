@@ -1,5 +1,6 @@
 use kubelint_schema::KubernetesVersion;
 
+use super::formats::OwnFormat;
 use super::{InvalidObjectName, NameFormat, NameRule, mask_trailing_dash, suggestion};
 use crate::testing::{check_fixture, check_fixture_at};
 
@@ -85,4 +86,134 @@ fn prefixes() {
         assert_eq!(rule.check(text).is_ok(), ok, "{text}");
     }
     assert!(NameRule::of(NameFormat::Label).check("web-").is_err());
+}
+
+/// The reason and help `format` gives for `name`, or `None` when it is valid.
+fn own(format: OwnFormat, name: &str) -> Option<(String, Option<String>)> {
+    format
+        .check(name)
+        .err()
+        .map(|invalid| (invalid.reason, invalid.help))
+}
+
+#[test]
+fn ip_addresses() {
+    for name in ["10.0.0.1", "::", "1:0:0:2::3", "1:0:2:3:4:5:6:7"] {
+        assert_eq!(own(OwnFormat::IpAddress, name), None, "{name}");
+    }
+    let leading_zeros = "remove the leading zeros from each part of the address";
+    let not_an_address =
+        "use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`";
+    let cases = [
+        ("010.0.0.1", "must not have leading zeros", leading_zeros),
+        (
+            "::ffff:010.0.0.1",
+            "must not have leading zeros",
+            leading_zeros,
+        ),
+        ("10.0.0.", "must be an IPv4 or IPv6 address", not_an_address),
+        (
+            "fe80::1%eth0",
+            "must be an IPv4 or IPv6 address",
+            not_an_address,
+        ),
+        (
+            "::ffff:10.0.0.1",
+            "must not be an IPv4-mapped IPv6 address",
+            "write the address as `10.0.0.1`",
+        ),
+        (
+            "2001:DB8:0::1",
+            "must be written in canonical form",
+            "write the address as `2001:db8::1`",
+        ),
+        (
+            "1:0:0:2:0:0:3:4",
+            "must be written in canonical form",
+            "write the address as `1::2:0:0:3:4`",
+        ),
+        (
+            "::10.0.0.1",
+            "must be written in canonical form",
+            "write the address as `::a00:1`",
+        ),
+    ];
+    for (name, reason, help) in cases {
+        assert_eq!(
+            own(OwnFormat::IpAddress, name),
+            Some((reason.to_owned(), Some(help.to_owned()))),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn group_resources() {
+    let long_group = format!("{}.pods", "a".repeat(250));
+    for name in [
+        "core.pods",
+        "flowcontrol.apiserver.k8s.io.flowschemas",
+        &long_group,
+    ] {
+        assert_eq!(own(OwnFormat::GroupResource, name), None, "{name}");
+    }
+    for name in [
+        "pods",
+        ".pods",
+        "apps.",
+        "Apps.pods",
+        "apps.1a",
+        "apps.Pods",
+    ] {
+        assert!(own(OwnFormat::GroupResource, name).is_some(), "{name}");
+    }
+    let (reason, _) = own(
+        OwnFormat::GroupResource,
+        &format!("apps.{}", "a".repeat(64)),
+    )
+    .expect("a resource of 64 characters");
+    assert_eq!(
+        reason,
+        "the resource after the last `.` must be no more than 63 characters"
+    );
+}
+
+#[test]
+fn config_map_keys() {
+    for name in ["Cand_1", ".a", "a..b", "cand-", &"a".repeat(253)] {
+        assert_eq!(own(OwnFormat::ConfigMapKey, name), None, "{name}");
+    }
+    let cases = [
+        ("a:b", "must contain only letters, digits, `-`, `_` and `.`"),
+        ("é", "must contain only letters, digits, `-`, `_` and `.`"),
+        (".", "may not be `.`"),
+        ("..", "may not be `..`"),
+        ("..a", "may not start with `..`"),
+        (&"a".repeat(254), "must be no more than 253 characters"),
+    ];
+    for (name, reason) in cases {
+        let found = own(OwnFormat::ConfigMapKey, name).map(|(reason, _)| reason);
+        assert_eq!(found.as_deref(), Some(reason), "{name}");
+    }
+}
+
+#[test]
+fn own_format_prefixes() {
+    let rule = |format, generated| NameRule {
+        generated,
+        ..NameRule::of(NameFormat::Own(format))
+    };
+    let storage = rule(OwnFormat::GroupResource, true);
+    let long = format!("{}.pods", "a".repeat(58));
+    assert!(rule(OwnFormat::GroupResource, false).check(&long).is_ok());
+    assert_eq!(
+        storage.check(&long).map_err(|invalid| invalid.reason),
+        Err(
+            "the name the server generates from its first 58 characters and 5 random ones \
+             must have the form `<group>.<resource>`"
+                .to_owned()
+        )
+    );
+    assert!(storage.check("apps.d").is_ok());
+    assert!(rule(OwnFormat::ConfigMapKey, true).check("cand-").is_ok());
 }

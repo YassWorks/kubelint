@@ -345,4 +345,123 @@ error[KL1008]: `nœud-1` is not a valid `Node` name: must contain only lowercase
     |         ^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit
 
-49 finding(s) in 99 object(s)
+error[KL1008]: `web` is not a valid `IPAddress` name: must be an IPv4 or IPv6 address
+   --> correctness/KL1008.yaml:617:9
+    |
+617 |   name: web
+    |         ^^^
+  = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
+
+error[KL1008]: `2001:DB8:0::1` is not a valid `IPAddress` name: must be written in canonical form
+   --> correctness/KL1008.yaml:623:9
+    |
+623 |   name: "2001:DB8:0::1"
+    |         ^^^^^^^^^^^^^^^
+  = help: write the address as `2001:db8::1`
+
+error[KL1008]: `010.0.0.1` is not a valid `IPAddress` name: must not have leading zeros
+   --> correctness/KL1008.yaml:629:9
+    |
+629 |   name: 010.0.0.1
+    |         ^^^^^^^^^
+  = help: remove the leading zeros from each part of the address
+
+error[KL1008]: `::ffff:10.0.0.1` is not a valid `IPAddress` name: must not be an IPv4-mapped IPv6 address
+   --> correctness/KL1008.yaml:635:9
+    |
+635 |   name: "::ffff:10.0.0.1"
+    |         ^^^^^^^^^^^^^^^^^
+  = help: write the address as `10.0.0.1`
+
+error[KL1008]: `10.0.0.` in `metadata.generateName` is not a valid `IPAddress` name prefix: must be an IPv4 or IPv6 address
+   --> correctness/KL1008.yaml:642:17
+    |
+642 |   generateName: 10.0.0.
+    |                 ^^^^^^^
+  = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
+
+error[KL1008]: `ip-` in `metadata.generateName` is not a valid `IPAddress` name prefix: must be an IPv4 or IPv6 address
+   --> correctness/KL1008.yaml:649:17
+    |
+649 |   generateName: ip-
+    |                 ^^^
+  = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
+
+error[KL1008]: `pods` is not a valid `StorageVersion` name: must have the form `<group>.<resource>`
+   --> correctness/KL1008.yaml:677:9
+    |
+677 |   name: pods
+    |         ^^^^
+  = help: use the API group, a `.` and the resource, such as `apps.deployments`
+
+error[KL1008]: `apps.Deployments` is not a valid `StorageVersion` name: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
+   --> correctness/KL1008.yaml:683:9
+    |
+683 |   name: apps.Deployments
+    |         ^^^^^^^^^^^^^^^^
+  = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
+
+error[KL1008]: `Apps.deployments` is not a valid `StorageVersion` name: the group before the last `.` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:689:9
+    |
+689 |   name: Apps.deployments
+    |         ^^^^^^^^^^^^^^^^
+  = help: use the API group, a `.` and the resource, such as `apps.deployments`
+
+error[KL1008]: `apps.1a` is not a valid `StorageVersion` name: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
+   --> correctness/KL1008.yaml:695:9
+    |
+695 |   name: apps.1a
+    |         ^^^^^^^
+  = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
+
+error[KL1008]: `apps.d-` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
+   --> correctness/KL1008.yaml:705:17
+    |
+705 |   generateName: apps.d-
+    |                 ^^^^^^^
+  = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
+
+error[KL1008]: `apps.` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
+   --> correctness/KL1008.yaml:711:17
+    |
+711 |   generateName: apps.
+    |                 ^^^^^
+  = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
+
+error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the name the server generates from its first 58 characters and 5 random ones must have the form `<group>.<resource>`
+   --> correctness/KL1008.yaml:717:17
+    |
+717 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pods
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: shorten the prefix to at most 58 characters, or set `metadata.name`
+
+error[KL1008]: `a:b` is not a valid `LeaseCandidate` name: must contain only letters, digits, `-`, `_` and `.`
+   --> correctness/KL1008.yaml:750:9
+    |
+750 |   name: "a:b"
+    |         ^^^^^
+  = help: use only letters, digits, `-`, `_` and `.`
+
+error[KL1008]: `..a` is not a valid `LeaseCandidate` name: may not start with `..`
+   --> correctness/KL1008.yaml:760:9
+    |
+760 |   name: ..a
+    |         ^^^
+  = help: start it with a letter, a digit, `-`, `_` or a single `.`
+
+error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `LeaseCandidate` name: must be no more than 253 characters
+   --> correctness/KL1008.yaml:770:9
+    |
+770 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: shorten it to at most 253 characters
+
+error[KL1008]: `a:b-` in `metadata.generateName` is not a valid `LeaseCandidate` name prefix: must contain only letters, digits, `-`, `_` and `.`
+   --> correctness/KL1008.yaml:782:17
+    |
+782 |   generateName: "a:b-"
+    |                 ^^^^^^
+  = help: use only letters, digits, `-`, `_` and `.`
+
+66 finding(s) in 128 object(s)

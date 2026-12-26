@@ -5,11 +5,10 @@ kind, and a `metadata.namespace` that is not a valid namespace name.
 
 Names are checked for the built-in kinds whose name rules kubelint knows: the common
 ones such as Deployment, Service, Namespace and the RBAC kinds, and others such as Node,
-RuntimeClass, EndpointSlice and the `resource.k8s.io` kinds. Kinds whose names follow
-other rules are not checked: a core Event or Binding, the review kinds (TokenReview,
-SubjectAccessReview and the rest), APIService, IPAddress, StorageVersion,
-LeaseCandidate and ClusterTrustBundle. The names of custom resources are not checked
-yet. Their namespace is.
+RuntimeClass, EndpointSlice, the `resource.k8s.io` kinds, IPAddress, StorageVersion and
+LeaseCandidate. These kinds are not checked: a core Event or Binding, the review kinds
+(TokenReview, SubjectAccessReview and the rest), APIService and ClusterTrustBundle. The
+names of custom resources are not checked yet. Their namespace is.
 
 The namespace is not checked on a cluster-scoped kind (Namespace, ClusterRole,
 Node, RuntimeClass and so on), because the API server ignores it there. kubelint knows
@@ -19,7 +18,10 @@ scope is in its definition, the namespace is checked.
 A `generateName` is the start of a name: the server adds 5 random characters, so it may
 end with `-` and is checked with the same format as the name. The `-` does not count
 towards the length. When the object has no `name`, the server also checks the name it
-generates (the first 58 characters of the prefix and 5 more), so `a.-` fails there.
+generates (the first 58 characters of the prefix and 5 more), so `a.-` fails there. The
+`generateName` of an IPAddress, StorageVersion or LeaseCandidate must itself be a valid
+name, so `apps.d-` fails for a StorageVersion while `cand-` is fine for a LeaseCandidate.
+An IPAddress takes its `generateName` as the name, without random characters.
 
 A name, `generateName` or namespace with a template placeholder (`{{ .Values.name }}`,
 `${NAME}`, `$(NAME)`, `$NAME`) is not reported, because its final text is only known
@@ -39,6 +41,9 @@ at apply time. Uppercase letters and underscores are the usual culprits.
 | CronJob | The same as most kinds, and at most 52 characters. Without a `name`, a `generateName` has at most 47. |
 | Job | The same as most kinds, and at most 63 characters unless `spec.manualSelector` is `true`. |
 | Role, ClusterRole, RoleBinding, ClusterRoleBinding, PodDisruptionBudget, CertificateSigningRequest | Any name except `.` and `..`, without `/` or `%`, so `system:controller:foo` is fine. |
+| IPAddress | The address, as the server prints it: `10.96.0.10` or `2001:db8::a`, in lowercase and as short as possible, with no leading zeros and no IPv4-mapped IPv6 address (`::ffff:10.0.0.1`). |
+| StorageVersion | `<group>.<resource>`, such as `apps.deployments`: the group like most kinds, the resource like a Service before 1.36. |
+| LeaseCandidate | Letters, digits, `-`, `_` and `.`, at most 253 characters, not starting with `..`. |
 
 The checks follow the version set with `--kubernetes-version` or the
 `kubernetes-version` config key (the latest by default) where the API server changed. A

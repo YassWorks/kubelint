@@ -299,13 +299,17 @@ format and a new import for about 40 names that change once in several releases)
 
 **Name syntax:** `name_syntax` in `gvk.rs` lists the built-in kinds outside
 `BuiltinKind` whose names KL1008 checks, with the syntax the server checks them
-against: a DNS subdomain, or a path segment for a CertificateSigningRequest. Every
+against: a DNS subdomain, a path segment for a CertificateSigningRequest, or a format of
+the kind's own for an IPAddress (the address in canonical form), a StorageVersion
+(`<group>.<resource>`) and a LeaseCandidate (a ConfigMap key). Every
 listed kind was seen on the servers of the window: a dry run create
 (`kubectl create --raw <resource path>?dryRun=All`) of a minimal object of each
 creatable resource of every group version, named `a.b`, `a:b`, `1a`, `A`, `a_b`, 64
 `a` and 254 `a`, on servers started with every feature gate on as for object scope.
-A subdomain rejects exactly `a:b`, `A`, `a_b` and the 254 `a`. A kind that is not
-listed, such as a core Event or a LeaseCandidate, is not checked.
+A subdomain rejects exactly `a:b`, `A`, `a_b` and the 254 `a`. A kind with a format of
+its own was then probed with the names its validation function tells apart (for an
+IPAddress, 43 spellings of IPv4 and IPv6 addresses, which v1.35.12 judged as kubelint
+does). A kind that is not listed, such as a core Event or an APIService, is not checked.
 
 **Why:** a wrong format is a false positive on a valid name, and several built-in kinds
 have rules of their own (a LeaseCandidate takes a ConfigMap key, a ClusterTrustBundle
