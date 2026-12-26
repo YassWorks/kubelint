@@ -64,7 +64,7 @@ and those references must stay valid and readable across releases.
 | KL1005 | `selector-mismatch` | on | error | implemented | M2 | A workload's `spec.selector` does not match its pod template labels. |
 | KL1006 | `duplicate-container-name` | on | error | implemented | M2 | Two containers (including init containers) in one pod share a name. |
 | KL1007 | `invalid-resource-quantity` | on | error | implemented | M2 | A CPU/memory value like `512mb` or `0.5cores` that Kubernetes cannot parse. |
-| KL1008 | `invalid-object-name` | on | error | implemented | M2 | `metadata.name` or `metadata.generateName` is not valid for its built-in kind (DNS-1123 subdomain or label, DNS-1035 for Services before 1.36, path segment for RBAC, PodDisruptionBudget and CertificateSigningRequest, a canonical IP address for IPAddress, `<group>.<resource>` for StorageVersion and a ConfigMap key for LeaseCandidate, with the CronJob and Job length limits), or `metadata.namespace` is not a valid namespace name. |
+| KL1008 | `invalid-object-name` | on | error | implemented | M2 | `metadata.name` or `metadata.generateName` is not valid for its built-in kind (DNS-1123 subdomain or label, DNS-1035 for Services before 1.36, path segment for RBAC, PodDisruptionBudget and CertificateSigningRequest, a canonical IP address for IPAddress, `<group>.<resource>` for StorageVersion, a ConfigMap key for LeaseCandidate, `<spec.version>.<spec.group>` for APIService and the signer as a prefix for ClusterTrustBundle, with the CronJob and Job length limits), or `metadata.namespace` is not a valid namespace name. |
 | KL1009 | `non-string-env-value` | on | error | implemented | M2 | An env var `value` that YAML reads as a number or boolean (`8080`, `yes`, `true`). |
 | KL1010 | `invalid-label` | on | error | implemented | M2 | A label key or value that breaks Kubernetes' label syntax, or a label value that YAML reads as a number or boolean. |
 | KL1011 | `duplicate-env-name` | on | warning | implemented | M2 | The same env var name is set twice in one container; only the last one wins. |
@@ -154,7 +154,9 @@ IPAddress, StorageVersion or LeaseCandidate is checked with the name's own forma
 no `-` masked, because their name functions ignore the prefix flag. Without a `name`,
 the name generated from a StorageVersion or LeaseCandidate prefix is checked too, while
 an IPAddress takes its `generateName` as the name unchanged (`noopNameGenerator`, seen
-on v1.35.12 and v1.38.0).
+on v1.35.12 and v1.38.0). An APIService prefix must equal the required name, so it is
+always reported without a `name`. A ClusterTrustBundle prefix keeps the signer as it is
+and checks the rest as a DNS subdomain prefix, as `ValidateClusterTrustBundleName` does.
 
 **Why:** without a `name`, every create validates the generated name. With a `name`, the
 server validates only the prefix characters and length of the prefix. Following the

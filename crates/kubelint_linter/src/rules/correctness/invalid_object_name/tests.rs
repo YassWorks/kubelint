@@ -1,6 +1,7 @@
 use kubelint_schema::KubernetesVersion;
 
 use super::formats::OwnFormat;
+use super::spec_names::SpecName;
 use super::{InvalidObjectName, NameFormat, NameRule, mask_trailing_dash, suggestion};
 use crate::testing::{check_fixture, check_fixture_at};
 
@@ -216,4 +217,49 @@ fn own_format_prefixes() {
     );
     assert!(storage.check("apps.d").is_ok());
     assert!(rule(OwnFormat::ConfigMapKey, true).check("cand-").is_ok());
+}
+
+#[test]
+fn spec_names() {
+    let api = SpecName::ApiService {
+        version: "v1beta1",
+        group: "example.com",
+    };
+    let legacy = SpecName::ApiService {
+        version: "v1",
+        group: "",
+    };
+    let bundle = SpecName::SignerPrefixed {
+        signer: "example.com/mysigner",
+    };
+    let cases = [
+        (api, "v1beta1.example.com", false, false, true),
+        (api, "v1.example.com", false, false, false),
+        (api, "v1beta1.example.com", true, false, true),
+        (api, "v1beta1.example.com", true, true, false),
+        (api, "v1-", true, false, false),
+        (legacy, "v1.", false, false, true),
+        (legacy, "v1", false, false, false),
+        (bundle, "example.com:mysigner:b1", false, false, true),
+        (bundle, "example.com:mysigner:b-", true, true, true),
+        (bundle, "example.com:mysigner:a.-", true, false, true),
+        (bundle, "example.com:mysigner:a.-", true, true, false),
+        (bundle, "example.com:mysigner:-", true, false, false),
+        (bundle, "example.com:mysigner:", false, false, false),
+        (bundle, "example.com:mysigner:B", false, false, false),
+        (bundle, "example.com/mysigner:b1", false, false, false),
+    ];
+    for (spec, text, prefix, generated, ok) in cases {
+        assert_eq!(
+            spec.check(text, prefix, generated).is_ok(),
+            ok,
+            "{text} {prefix} {generated}"
+        );
+    }
+    let long_signer = format!("{}:", "a".repeat(60));
+    let long = SpecName::SignerPrefixed {
+        signer: &long_signer[..60],
+    };
+    assert!(long.check(&format!("{long_signer}b"), true, false).is_ok());
+    assert!(long.check(&format!("{long_signer}b"), true, true).is_err());
 }
