@@ -4,6 +4,13 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.40.0] - 2026-12-26
+
+### Features
+
+- check the label keys of affinity terms and spread constraints in KL1010 (#252)
+- support Kubernetes 1.38 and drop 1.34 (#250)
+
 ## [0.39.0] - 2026-12-25
 
 ### Features
