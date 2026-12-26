@@ -150,9 +150,11 @@ characters. It follows `--kubernetes-version` where the server's answer changed:
 Service name or prefix is a DNS-1035 label before 1.36 and a DNS-1123 label from 1.36
 (the `RelaxedServiceNameValidation` gate). A ReplicationController prefix is not checked
 when `name` is set, as no server of the window checks it then. The `generateName` of an
-IPAddress, StorageVersion or LeaseCandidate is checked exactly as a name, with no
-trailing `-` and no generated name: their name functions ignore the prefix flag, and an
-IPAddress takes its `generateName` as the name unchanged (seen on v1.35.12 and v1.38.0).
+IPAddress, StorageVersion or LeaseCandidate is checked with the name's own format, with
+no `-` masked, because their name functions ignore the prefix flag. Without a `name`,
+the name generated from a StorageVersion or LeaseCandidate prefix is checked too, while
+an IPAddress takes its `generateName` as the name unchanged (`noopNameGenerator`, seen
+on v1.35.12 and v1.38.0).
 
 **Why:** without a `name`, every create validates the generated name. With a `name`, the
 server validates only the prefix characters and length of the prefix. Following the

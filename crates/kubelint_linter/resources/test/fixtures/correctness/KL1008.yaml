@@ -696,7 +696,8 @@ metadata:
 spec: {}
 ---
 # Reported: a StorageVersion generateName is checked as a name, so it cannot end with
-# `-` or `.`.
+# `-` or `.`, and without a name the server also checks the name it generates from the
+# first 58 characters, here without a `.`.
 apiVersion: internal.apiserver.k8s.io/v1alpha1
 kind: StorageVersion
 metadata:
@@ -708,6 +709,12 @@ apiVersion: internal.apiserver.k8s.io/v1alpha1
 kind: StorageVersion
 metadata:
   generateName: apps.
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pods
 spec: {}
 ---
 # Not reported: StorageVersion names with a group of several parts and one of 250
@@ -779,8 +786,8 @@ spec:
   strategy: OldestEmulationVersion
   emulationVersion: 1.37.0
 ---
-# Not reported: LeaseCandidate names with uppercase letters and `_`, starting with one
-# dot, or of 253 characters, and such a prefix without a name.
+# Not reported: LeaseCandidate names starting with one dot or of 253 characters, and
+# prefixes with uppercase letters and `_` or a trailing `-`, with or without a name.
 apiVersion: coordination.k8s.io/v1beta1
 kind: LeaseCandidate
 metadata:
@@ -805,6 +812,27 @@ apiVersion: coordination.k8s.io/v1beta1
 kind: LeaseCandidate
 metadata:
   generateName: Cand_
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  generateName: cand-
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: cand
+  generateName: cand-
 spec:
   leaseName: controller
   binaryVersion: 1.37.0

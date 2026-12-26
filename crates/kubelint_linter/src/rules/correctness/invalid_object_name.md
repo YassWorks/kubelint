@@ -19,8 +19,9 @@ A `generateName` is the start of a name: the server adds 5 random characters, so
 end with `-` and is checked with the same format as the name. The `-` does not count
 towards the length. When the object has no `name`, the server also checks the name it
 generates (the first 58 characters of the prefix and 5 more), so `a.-` fails there. The
-server checks the `generateName` of an IPAddress, StorageVersion or LeaseCandidate
-exactly like a name, so there it may not end with `-`.
+`generateName` of an IPAddress, StorageVersion or LeaseCandidate must itself be a valid
+name, so `apps.d-` fails for a StorageVersion while `cand-` is fine for a LeaseCandidate.
+An IPAddress takes its `generateName` as the name, without random characters.
 
 A name, `generateName` or namespace with a template placeholder (`{{ .Values.name }}`,
 `${NAME}`, `$(NAME)`, `$NAME`) is not reported, because its final text is only known
