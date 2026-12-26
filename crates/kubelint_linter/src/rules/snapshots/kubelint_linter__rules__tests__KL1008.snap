@@ -443,4 +443,88 @@ error[KL1008]: `a:b-` in `metadata.generateName` is not a valid `LeaseCandidate`
     |                 ^^^^^^
   = help: use only letters, digits, `-`, `_` and `.`
 
-63 finding(s) in 128 object(s)
+error[KL1008]: `v1.example.com` is not a valid `APIService` name: must be `spec.version` and `spec.group` joined by `.`, `v1beta1.example.com`
+   --> correctness/KL1008.yaml:847:9
+    |
+847 |   name: v1.example.com
+    |         ^^^^^^^^^^^^^^
+  = help: name it `v1beta1.example.com`
+
+error[KL1008]: `example.com.v1beta1` is not a valid `APIService` name: must be `spec.version` and `spec.group` joined by `.`, `v1beta1.example.com`
+   --> correctness/KL1008.yaml:857:9
+    |
+857 |   name: example.com.v1beta1
+    |         ^^^^^^^^^^^^^^^^^^^
+  = help: name it `v1beta1.example.com`
+
+error[KL1008]: `v1beta1/example.com` is not a valid `APIService` name: may not contain '/'
+   --> correctness/KL1008.yaml:867:9
+    |
+867 |   name: v1beta1/example.com
+    |         ^^^^^^^^^^^^^^^^^^^
+  = help: name it `v1beta1.example.com`
+
+error[KL1008]: `v1` is not a valid `APIService` name: must be `spec.version` and `spec.group` joined by `.`, `v1.`
+   --> correctness/KL1008.yaml:877:9
+    |
+877 |   name: v1
+    |         ^^
+  = help: name it `v1.`
+
+error[KL1008]: `v1beta1.example.com` in `metadata.generateName` is not a valid `APIService` name prefix: the server adds 5 random characters to it, so the name never equals `v1beta1.example.com`
+   --> correctness/KL1008.yaml:888:17
+    |
+888 |   generateName: v1beta1.example.com
+    |                 ^^^^^^^^^^^^^^^^^^^
+  = help: set `metadata.name: v1beta1.example.com` instead of `generateName`
+
+error[KL1008]: `v1-` in `metadata.generateName` is not a valid `APIService` name prefix: must be `spec.version` and `spec.group` joined by `.`, `v1beta1.example.com`
+   --> correctness/KL1008.yaml:899:17
+    |
+899 |   generateName: v1-
+    |                 ^^^
+  = help: name it `v1beta1.example.com`
+
+error[KL1008]: `bundle1` is not a valid `ClusterTrustBundle` name: must start with `example.com:mysigner:`, from `spec.signerName`
+   --> correctness/KL1008.yaml:947:9
+    |
+947 |   name: bundle1
+    |         ^^^^^^^
+  = help: start the name with `example.com:mysigner:`, followed by lowercase letters, digits, `-` and `.`
+
+error[KL1008]: `example.com:other:bundle1` is not a valid `ClusterTrustBundle` name: must start with `example.com:mysigner:`, from `spec.signerName`
+   --> correctness/KL1008.yaml:967:9
+    |
+967 |   name: example.com:other:bundle1
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: start the name with `example.com:mysigner:`, followed by lowercase letters, digits, `-` and `.`
+
+error[KL1008]: `example.com:mysigner:Bundle_1` is not a valid `ClusterTrustBundle` name: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+   --> correctness/KL1008.yaml:987:9
+    |
+987 |   name: example.com:mysigner:Bundle_1
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
+
+error[KL1008]: `example.com:mysigner:a:b` is not a valid `ClusterTrustBundle` name: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+    --> correctness/KL1008.yaml:1007:9
+     |
+1007 |   name: example.com:mysigner:a:b
+     |         ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
+
+error[KL1008]: `example.com:mysigner:-` in `metadata.generateName` is not a valid `ClusterTrustBundle` name prefix: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
+    --> correctness/KL1008.yaml:1028:17
+     |
+1028 |   generateName: "example.com:mysigner:-"
+     |                 ^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
+
+error[KL1008]: `a:b` is not a valid `ClusterTrustBundle` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+    --> correctness/KL1008.yaml:1049:9
+     |
+1049 |   name: "a:b"
+     |         ^^^^^
+  = help: use lowercase letters, digits, `-` and `.`, for example `a-b`
+
+75 finding(s) in 147 object(s)

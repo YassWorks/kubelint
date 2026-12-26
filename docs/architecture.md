@@ -301,7 +301,10 @@ format and a new import for about 40 names that change once in several releases)
 `BuiltinKind` whose names KL1008 checks, with the syntax the server checks them
 against: a DNS subdomain, a path segment for a CertificateSigningRequest, or a format of
 the kind's own for an IPAddress (the address in canonical form), a StorageVersion
-(`<group>.<resource>`) and a LeaseCandidate (a ConfigMap key). Every
+(`<group>.<resource>`) and a LeaseCandidate (a ConfigMap key). Two kinds take their
+name from their `spec`: an APIService (`<spec.version>.<spec.group>`) and a
+ClusterTrustBundle (`<spec.signerName with : for />:` and a DNS subdomain, or a DNS
+subdomain without a signer). Every
 listed kind was seen on the servers of the window: a dry run create
 (`kubectl create --raw <resource path>?dryRun=All`) of a minimal object of each
 creatable resource of every group version, named `a.b`, `a:b`, `1a`, `A`, `a_b`, 64
@@ -309,7 +312,7 @@ creatable resource of every group version, named `a.b`, `a:b`, `1a`, `A`, `a_b`,
 A subdomain rejects exactly `a:b`, `A`, `a_b` and the 254 `a`. A kind with a format of
 its own was then probed with the names its validation function tells apart (for an
 IPAddress, 43 spellings of IPv4 and IPv6 addresses, which v1.35.12 judged as kubelint
-does). A kind that is not listed, such as a core Event or an APIService, is not checked.
+does). A kind that is not listed, such as a core Event or a TokenReview, is not checked.
 
 **Why:** a wrong format is a false positive on a valid name, and several built-in kinds
 have rules of their own (a LeaseCandidate takes a ConfigMap key, a ClusterTrustBundle

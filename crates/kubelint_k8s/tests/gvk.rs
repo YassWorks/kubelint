@@ -186,8 +186,16 @@ fn name_syntaxes() {
         ("coordination.k8s.io", "Lease", None),
         ("", "Event", None),
         ("", "Binding", None),
-        ("certificates.k8s.io", "ClusterTrustBundle", None),
-        ("apiregistration.k8s.io", "APIService", None),
+        (
+            "certificates.k8s.io",
+            "ClusterTrustBundle",
+            Some(NameSyntax::SignerPrefixed),
+        ),
+        (
+            "apiregistration.k8s.io",
+            "APIService",
+            Some(NameSyntax::VersionGroup),
+        ),
         ("authorization.k8s.io", "SubjectAccessReview", None),
         ("example.com", "Node", None),
         ("", "node", None),

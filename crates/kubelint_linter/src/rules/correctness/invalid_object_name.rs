@@ -11,6 +11,7 @@ use kubelint_schema::KubernetesVersion;
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use self::formats::{Invalid, OwnFormat};
+use self::spec_names::SpecName;
 use super::{has_placeholder, shown};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -24,7 +25,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// the RBAC kinds, `PodDisruptionBudget` and `CertificateSigningRequest` only a valid path
 /// segment (so `system:controller:foo` is fine). An `IPAddress` name is the address in
 /// canonical form, a `StorageVersion` name `<group>.<resource>` and a `LeaseCandidate`
-/// name a ConfigMap key. A `CronJob` name has at most 52 characters and a `Job` name at
+/// name a ConfigMap key. An `APIService` and a `ClusterTrustBundle` with a signer take a
+/// name from their `spec`. A `CronJob` name has at most 52 characters and a `Job` name at
 /// most 63, unless `spec.manualSelector` is `true`. A `generateName` is a prefix and may
 /// end with `-`, except on the last three kinds, which check it as a name. A namespace is
 /// not checked on a cluster-scoped kind, where the server ignores it. Values that are not
@@ -58,11 +60,12 @@ impl<'a> Kind<'a> {
         }
         let gvk = object.gvk()?;
         let format = match name_syntax(gvk.group, gvk.kind)? {
-            NameSyntax::Subdomain => NameFormat::Subdomain,
+            NameSyntax::Subdomain | NameSyntax::SignerPrefixed => NameFormat::Subdomain,
             NameSyntax::PathSegment => NameFormat::PathSegment,
             NameSyntax::IpAddress => NameFormat::Own(OwnFormat::IpAddress),
             NameSyntax::GroupResource => NameFormat::Own(OwnFormat::GroupResource),
             NameSyntax::ConfigMapKey => NameFormat::Own(OwnFormat::ConfigMapKey),
+            NameSyntax::VersionGroup => return None,
         };
         Some(Self::Other(gvk.kind, format))
     }
@@ -167,10 +170,7 @@ impl NameRule {
         object: Object<'_>,
         version: KubernetesVersion,
     ) -> Option<Self> {
-        let has_name = object
-            .name()
-            .and_then(Node::as_str)
-            .is_some_and(|name| !name.trim().is_empty());
+        let has_name = has_name(object);
         // `ValidateReplicationController` skips `generateName`.
         if has_name && matches!(kind, Kind::Listed(BuiltinKind::ReplicationController)) {
             return None;
@@ -270,6 +270,13 @@ impl Rule for InvalidObjectName {
             let what = "in `metadata.namespace` is not a valid namespace name".to_owned();
             check_node(cx, namespace, NameRule::of(NameFormat::Label), &what);
         }
+        if let Some(gvk) = object.gvk()
+            && let Some(syntax) = name_syntax(gvk.group, gvk.kind)
+            && let Some(spec) = SpecName::of(object, syntax)
+        {
+            check_spec_names(cx, object, gvk.kind, spec);
+            return;
+        }
         let version = cx.kubernetes_version();
         let Some(kind) = Kind::of(object) else {
             return;
@@ -286,6 +293,52 @@ impl Rule for InvalidObjectName {
                 kind.as_str()
             );
             check_node(cx, generate_name, rule, &what);
+        }
+    }
+}
+
+/// Whether `object` has a `name`, so the server does not generate one.
+fn has_name(object: Object<'_>) -> bool {
+    object
+        .name()
+        .and_then(Node::as_str)
+        .is_some_and(|name| !name.trim().is_empty())
+}
+
+/// Reports the name and `generateName` of `object` that break `spec`.
+fn check_spec_names(
+    cx: &mut ObjectContext<'_>,
+    object: Object<'_>,
+    kind: &str,
+    spec: SpecName<'_>,
+) {
+    let generated = !has_name(object);
+    let nodes = [
+        (
+            object.name(),
+            false,
+            format!("is not a valid `{kind}` name"),
+        ),
+        (
+            object.generate_name(),
+            true,
+            format!("in `metadata.generateName` is not a valid `{kind}` name prefix"),
+        ),
+    ];
+    for (node, prefix, what) in nodes {
+        let Some(node) = node else {
+            continue;
+        };
+        let Some(text) = string_value(node) else {
+            continue;
+        };
+        if let Err(Invalid { reason, help }) = spec.check(text, prefix, prefix && generated) {
+            let message = format!("`{}` {what}: {reason}", shown(text));
+            let diagnostic = cx.diagnostic(node.range, message);
+            cx.report(match help {
+                Some(help) => diagnostic.with_help(help),
+                None => diagnostic,
+            });
         }
     }
 }
@@ -465,5 +518,6 @@ fn suggestion(name: &str, format: NameFormat) -> Option<String> {
 }
 
 mod formats;
+mod spec_names;
 #[cfg(test)]
 mod tests;

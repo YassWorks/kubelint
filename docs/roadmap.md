@@ -93,7 +93,7 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
   affinity terms and the `matchLabelKeys` of topology spread constraints
 - [x] KL1008 checks the names with a format of their own that the name alone decides:
   IPAddress, StorageVersion and LeaseCandidate
-- [ ] KL1008 checks the names that depend on the object's `spec`: an APIService name is
+- [x] KL1008 checks the names that depend on the object's `spec`: an APIService name is
   `<spec.version>.<spec.group>`, and a ClusterTrustBundle name starts with its
   `spec.signerName`
 - [ ] The end to end check creates CustomResourceDefinitions for the `example.com`
@@ -153,10 +153,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   could create CustomResourceDefinitions first, which a trial did with
   `kubectl apply` and `kubectl wait --for=condition=Established`, to check the
   `example.com` cases of other rules that now carry `# e2e-skip`.
-- KL1008 does not check the names of the built-in kinds whose names depend on their
-  `spec`: an APIService (`<version>.<group>`) and a ClusterTrustBundle (`<signer name
-  with : for />:<suffix>` when it sets `spec.signerName`, else a DNS subdomain without
-  `:`).
 
 - The CLI tests repeat their helpers: `without_timing` and a temporary project type are
   written again in `crates/kubelint/tests/cli.rs`, `gitignore.rs` and `fix.rs`. A shared
