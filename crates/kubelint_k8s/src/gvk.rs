@@ -250,6 +250,13 @@ pub enum NameSyntax {
     Subdomain,
     /// Any name except `.` and `..`, without `/` or `%`.
     PathSegment,
+    /// An IP address in the form the server prints it: `10.0.0.1`, `2001:db8::1`.
+    IpAddress,
+    /// `<group>.<resource>`: a DNS-1123 subdomain, a `.` and a DNS-1035 label.
+    GroupResource,
+    /// A ConfigMap key: letters, digits, `-`, `_` and `.`, at most 253 bytes, not
+    /// starting with `..`.
+    ConfigMapKey,
 }
 
 /// The syntax of the names of a built-in kind outside [`BuiltinKind`], in its API group,
@@ -278,12 +285,19 @@ pub fn name_syntax(group: &str, kind: &str) -> Option<NameSyntax> {
             return Some(NameSyntax::PathSegment);
         }
         "certificates.k8s.io" => kind == "PodCertificateRequest",
+        "coordination.k8s.io" if kind == "LeaseCandidate" => {
+            return Some(NameSyntax::ConfigMapKey);
+        }
         "discovery.k8s.io" => kind == "EndpointSlice",
         "events.k8s.io" => kind == "Event",
         "flowcontrol.apiserver.k8s.io" => {
             matches!(kind, "FlowSchema" | "PriorityLevelConfiguration")
         }
+        "internal.apiserver.k8s.io" if kind == "StorageVersion" => {
+            return Some(NameSyntax::GroupResource);
+        }
         "lifecycle.k8s.io" => matches!(kind, "Eviction" | "EvictionRequest"),
+        "networking.k8s.io" if kind == "IPAddress" => return Some(NameSyntax::IpAddress),
         "networking.k8s.io" => kind == "ServiceCIDR",
         "node.k8s.io" => kind == "RuntimeClass",
         "resource.k8s.io" => matches!(

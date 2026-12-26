@@ -21,7 +21,9 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// kinds need a DNS-1123 subdomain, `Namespace` and `StatefulSet` a DNS-1123 label,
 /// `Service` a DNS-1035 label before Kubernetes 1.36 and a DNS-1123 label from it, and
 /// the RBAC kinds, `PodDisruptionBudget` and `CertificateSigningRequest` only a valid path
-/// segment (so `system:controller:foo` is fine). A `CronJob` name has at most 52
+/// segment (so `system:controller:foo` is fine). An `IPAddress` name is the address in
+/// canonical form, a `StorageVersion` name `<group>.<resource>` and a `LeaseCandidate`
+/// name a ConfigMap key, and their `generateName` is checked as a name. A `CronJob` name has at most 52
 /// characters and a `Job` name at most 63, unless `spec.manualSelector` is `true`. A
 /// `generateName` is a prefix and may end with `-`. A namespace is not checked on a
 /// cluster-scoped kind, where the server ignores it. Values that are not strings are
@@ -57,6 +59,9 @@ impl<'a> Kind<'a> {
         let format = match name_syntax(gvk.group, gvk.kind)? {
             NameSyntax::Subdomain => NameFormat::Subdomain,
             NameSyntax::PathSegment => NameFormat::PathSegment,
+            NameSyntax::IpAddress => NameFormat::IpAddress,
+            NameSyntax::GroupResource => NameFormat::GroupResource,
+            NameSyntax::ConfigMapKey => NameFormat::ConfigMapKey,
         };
         Some(Self::Other(gvk.kind, format))
     }
@@ -76,16 +81,29 @@ enum NameFormat {
     Label,
     Dns1035,
     PathSegment,
+    IpAddress,
+    GroupResource,
+    ConfigMapKey,
 }
 
 impl NameFormat {
-    /// The longest name allowed, in bytes. Path segments have no limit of their own.
+    /// The longest name allowed, in bytes. Path segments, IP addresses and
+    /// `<group>.<resource>` names have no limit of their own.
     fn max_len(self) -> usize {
         match self {
-            Self::Subdomain => MAX_SUBDOMAIN_LENGTH,
+            Self::Subdomain | Self::ConfigMapKey => MAX_SUBDOMAIN_LENGTH,
             Self::Label | Self::Dns1035 => MAX_LABEL_LENGTH,
-            Self::PathSegment => usize::MAX,
+            Self::PathSegment | Self::IpAddress | Self::GroupResource => usize::MAX,
         }
+    }
+
+    /// Whether the server checks a `generateName` exactly as a name, with no trailing `-`
+    /// allowed and no check of the name it generates.
+    fn prefix_is_a_name(self) -> bool {
+        matches!(
+            self,
+            Self::IpAddress | Self::GroupResource | Self::ConfigMapKey
+        )
     }
 }
 
@@ -168,6 +186,9 @@ impl NameRule {
             return None;
         }
         let name = Self::name(kind, object, version);
+        if name.format.prefix_is_a_name() {
+            return Some(name);
+        }
         // The generated name has at most 63 characters, so only a lower limit binds.
         let max_len = name
             .max_len
@@ -292,6 +313,18 @@ fn check_node(cx: &mut ObjectContext<'_>, node: &Node, rule: NameRule, what: &st
         (NameFormat::PathSegment, _) => {
             format!("remove `/` and `%` from the {noun}; other characters are allowed")
         }
+        (NameFormat::IpAddress, Some(address)) => format!("write the address as `{address}`"),
+        (NameFormat::IpAddress, None) if formats::has_leading_zero(text) => {
+            "remove the leading zeros from each part of the address".to_owned()
+        }
+        (NameFormat::IpAddress, None) => {
+            "use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`"
+                .to_owned()
+        }
+        (NameFormat::GroupResource, _) => "use the API group, a `.` and the resource in \
+             lowercase, such as `apps.deployments`"
+            .to_owned(),
+        (NameFormat::ConfigMapKey, _) => format!("use {}, not starting with `..`", allowed(format)),
         (NameFormat::Dns1035, None) => {
             format!("use {}, starting with a letter", allowed(format))
         }
@@ -314,6 +347,9 @@ fn allowed(format: NameFormat) -> &'static str {
         NameFormat::Subdomain => "lowercase letters, digits, `-` and `.`",
         NameFormat::Label | NameFormat::Dns1035 => "lowercase letters, digits and `-`",
         NameFormat::PathSegment => "any characters except `/` and `%`",
+        NameFormat::IpAddress => "an IP address",
+        NameFormat::GroupResource => "`<group>.<resource>`",
+        NameFormat::ConfigMapKey => "letters, digits, `-`, `_` and `.`",
     }
 }
 
@@ -368,6 +404,9 @@ fn check(name: &str, format: NameFormat) -> Result<(), String> {
         NameFormat::Label => is_dns1123_label(name),
         NameFormat::Dns1035 => is_dns1035_label(name),
         NameFormat::PathSegment => return check_path_segment(name),
+        NameFormat::IpAddress => return formats::check_ip_address(name),
+        NameFormat::GroupResource => return formats::check_group_resource(name),
+        NameFormat::ConfigMapKey => return formats::check_config_map_key(name),
     };
     result.map_err(|error| error.to_string())
 }
@@ -395,8 +434,13 @@ pub(super) fn subdomain_suggestion(name: &str) -> Option<String> {
 /// usable is left, and for non-ASCII names, where dropping letters (`café` to `caf`)
 /// would change the word.
 fn suggestion(name: &str, format: NameFormat) -> Option<String> {
-    if matches!(format, NameFormat::PathSegment) || !name.is_ascii() {
-        return None;
+    match format {
+        NameFormat::IpAddress => return formats::canonical_ip_address(name),
+        NameFormat::PathSegment | NameFormat::GroupResource | NameFormat::ConfigMapKey => {
+            return None;
+        }
+        _ if !name.is_ascii() => return None,
+        _ => {}
     }
     let keep_dots = matches!(format, NameFormat::Subdomain);
     let max = format.max_len();
@@ -428,5 +472,6 @@ fn suggestion(name: &str, format: NameFormat) -> Option<String> {
         .then(|| shortened.to_owned())
 }
 
+mod formats;
 #[cfg(test)]
 mod tests;

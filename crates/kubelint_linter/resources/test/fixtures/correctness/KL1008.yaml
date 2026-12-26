@@ -562,9 +562,9 @@ metadata:
   name: Any_Name
 spec: {resourceAttributes: {verb: get, resource: pods}}
 ---
-# Not reported: built-in kinds whose names follow other rules. A LeaseCandidate name is a
-# ConfigMap key, a ClusterTrustBundle with a signer starts with the signer, and an
-# IPAddress name is the address.
+# Not reported: built-in kinds whose names have a format of their own. A LeaseCandidate
+# name is a ConfigMap key, a ClusterTrustBundle with a signer starts with the signer, and
+# an IPAddress name is the address.
 apiVersion: coordination.k8s.io/v1beta1
 kind: LeaseCandidate
 metadata:
@@ -608,6 +608,208 @@ apiVersion: v1
 kind: Node
 metadata:
   name: nœud-1
+---
+# Reported: an IPAddress name that is not an address, or not in the canonical form the
+# server prints (lowercase, shortest), with leading zeros, or an IPv4-mapped IPv6 address.
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: web
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: "2001:DB8:0::1"
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: 010.0.0.1
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: "::ffff:10.0.0.1"
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+# Reported: an IPAddress generateName is checked as a name, with or without a name.
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  generateName: 10.0.0.
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: 10.0.0.1
+  generateName: ip-
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+# Not reported: IPAddress names in canonical form, and a generateName that is one, which
+# the server takes as the name.
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: 10.96.0.10
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  name: "::"
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+apiVersion: networking.k8s.io/v1
+kind: IPAddress
+metadata:
+  generateName: 10.0.0.2
+spec: {parentRef: {resource: services, name: web, namespace: default}}
+---
+# Reported: a StorageVersion name is `<group>.<resource>`, the group a DNS subdomain and
+# the resource a DNS-1035 label.
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: pods
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: apps.Deployments
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: Apps.deployments
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: apps.1a
+spec: {}
+---
+# Reported: a StorageVersion generateName is checked as a name, so it cannot end with
+# `-` or `.`.
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: apps.deployments
+  generateName: apps.d-
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  generateName: apps.
+spec: {}
+---
+# Not reported: StorageVersion names with a group of several parts and one of 250
+# characters, and a prefix without a name.
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: core.pods
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: flowcontrol.apiserver.k8s.io.flowschemas
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pods
+spec: {}
+---
+apiVersion: internal.apiserver.k8s.io/v1alpha1
+kind: StorageVersion
+metadata:
+  generateName: apps.d
+spec: {}
+---
+# Reported: a LeaseCandidate name with a `:`, starting with `..`, or of 254 characters.
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: "a:b"
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: ..a
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+# Reported: a LeaseCandidate generateName is checked as a name.
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: cand
+  generateName: "a:b-"
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+# Not reported: LeaseCandidate names with uppercase letters and `_`, starting with one
+# dot, or of 253 characters, and such a prefix without a name.
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: .a
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
+---
+apiVersion: coordination.k8s.io/v1beta1
+kind: LeaseCandidate
+metadata:
+  generateName: Cand_
+spec:
+  leaseName: controller
+  binaryVersion: 1.37.0
+  strategy: OldestEmulationVersion
+  emulationVersion: 1.37.0
 ---
 # Not reported: a kind of a built-in group that the schemas do not have.
 # e2e-skip: a kind unknown to the server
