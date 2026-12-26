@@ -7,7 +7,7 @@ container, init container or ephemeral container that sets `hostCgroupNamespace`
 
 `hostCgroupNamespace` is new in 1.38 and needs the `CgroupNamespacesSupport` feature
 gate, which is off by default: without it the API server drops the field, and the
-container gets a cgroup namespace of its own. It is reported anyway, because the
+container gets the container runtime's default cgroup namespace. It is reported anyway, because the
 manifest asks for the node's namespace and a cluster with the gate on grants it.
 
 ## Why it matters

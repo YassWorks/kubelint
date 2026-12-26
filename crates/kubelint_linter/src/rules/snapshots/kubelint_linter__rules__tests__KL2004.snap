@@ -79,11 +79,18 @@ warning[KL2004]: container `shell` shares the node's cgroup namespace (`hostCgro
     |     ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 
-warning[KL2004]: container `agent` shares the node's cgroup namespace (`hostCgroupNamespace`)
-   --> security/KL2004.yaml:205:50
+warning[KL2004]: container `debug` shares the node's cgroup namespace (`hostCgroupNamespace`)
+   --> security/KL2004.yaml:195:5
     |
-205 |       containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
+195 |     hostCgroupNamespace: true
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `hostCgroupNamespace`
+
+warning[KL2004]: container `agent` shares the node's cgroup namespace (`hostCgroupNamespace`)
+   --> security/KL2004.yaml:210:50
+    |
+210 |       containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
     |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 
-12 finding(s) in 17 object(s)
+13 finding(s) in 17 object(s)
