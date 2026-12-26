@@ -10,10 +10,12 @@ LeaseCandidate, APIService and ClusterTrustBundle. These kinds are not checked: 
 Event or Binding and the review kinds (TokenReview, SubjectAccessReview and the rest).
 The names of custom resources are not checked yet. Their namespace is.
 
-An APIService name must be its `spec.version`, a `.` and its `spec.group`, and is not
-checked when `spec.version` is missing or not a plain string. A ClusterTrustBundle with
-a `spec.signerName` must be named after the signer, with `:` for `/`, then a `:` and a
-DNS subdomain. Without a signer, its name is a DNS subdomain.
+An APIService name must be its `spec.version`, a `.` and its `spec.group`. When
+`spec.version` is missing, or `spec.version` or `spec.group` is not a plain string (a
+placeholder, a number), only `/`, `%`, `.` and `..` are reported. A ClusterTrustBundle
+with a `spec.signerName` must be named after the signer, with `:` for `/`, then a `:` and
+a DNS subdomain. Without a signer, its name is a DNS subdomain. When the signer is not a
+plain string, the name is not checked.
 
 The namespace is not checked on a cluster-scoped kind (Namespace, ClusterRole,
 Node, RuntimeClass and so on), because the API server ignores it there. kubelint knows

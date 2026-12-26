@@ -248,7 +248,6 @@ fn spec_names() {
         (bundle, "example.com:mysigner:", false, false, false),
         (bundle, "example.com:mysigner:B", false, false, false),
         (bundle, "example.com/mysigner:b1", false, false, false),
-        (SpecName::Unknown, "Any_Name", false, false, true),
     ];
     for (spec, text, prefix, generated, ok) in cases {
         assert_eq!(

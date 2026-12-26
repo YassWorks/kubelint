@@ -1143,6 +1143,109 @@ spec:
     AiBX8pyVu6uhA+ygFZM08kgUxz//dviT0qYHC2HCOgFWBg==
     -----END CERTIFICATE-----
 ---
+# Reported: an APIService in flow style.
+{apiVersion: apiregistration.k8s.io/v1, kind: APIService, metadata: {name: v1.metrics}, spec: {group: metrics.k8s.io, version: v1beta1, groupPriorityMinimum: 100, versionPriority: 10}}
+---
+# Reported: an APIService whose spec has a placeholder still needs a path segment.
+# e2e-skip: a template placeholder, which its tool replaces before the server sees it
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: x%y
+spec:
+  group: example.com
+  version: "${VERSION}"
+  groupPriorityMinimum: 100
+  versionPriority: 10
+---
+# Not reported: a name of spaces is KL1003's, and the server generates no name for it, so
+# a prefix equal to the required name is fine.
+# e2e-skip: a name of spaces, which KL1003 reports
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: " "
+  generateName: v1beta1.example.com
+spec:
+  group: example.com
+  version: v1beta1
+  groupPriorityMinimum: 100
+  versionPriority: 10
+---
+# Not reported: the name of a legacy APIService without a group.
+# e2e-skip: the server already has this APIService
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1.
+spec:
+  version: v1
+  groupPriorityMinimum: 100
+  versionPriority: 10
+---
+# Reported: a ClusterTrustBundle name with non-ASCII text after the signer.
+# e2e-skip 1.35: a server serves this version only with its feature gate, off by default
+# e2e-skip 1.36: a server serves this version only with its feature gate, off by default
+apiVersion: certificates.k8s.io/v1
+kind: ClusterTrustBundle
+metadata:
+  name: example.com:mysigner:bündel
+spec:
+  signerName: example.com/mysigner
+  trustBundle: |
+    -----BEGIN CERTIFICATE-----
+    MIIBbjCCARWgAwIBAgIUTPoqgTBzIP9kUElfHzTifyg5mWQwCgYIKoZIzj0EAwIw
+    DTELMAkGA1UEAwwCY2EwHhcNMjYxMjI0MTMyODUyWhcNMjcwMTIzMTMyODUyWjAN
+    MQswCQYDVQQDDAJjYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHin/Cm7J6Bv
+    WztK+ZuZcOC8suSKp/ULleDWVzuPcmVBvaUqvfd16qjuASh5a1E2HrbXxaQfNjTm
+    cdzfVYWLfMqjUzBRMB0GA1UdDgQWBBSuRWE92dSZFMZvkzk9mFR2AgPYmjAfBgNV
+    HSMEGDAWgBSuRWE92dSZFMZvkzk9mFR2AgPYmjAPBgNVHRMBAf8EBTADAQH/MAoG
+    CCqGSM49BAMCA0cAMEQCIFLA6JNvh2/uEVzJHaD+4xNjjvBjdIfkBLbgtS1TcmYt
+    AiBX8pyVu6uhA+ygFZM08kgUxz//dviT0qYHC2HCOgFWBg==
+    -----END CERTIFICATE-----
+---
+# Reported: without a name, the generated name has a part that starts with `-`, and a
+# signer of 72 characters leaves nothing of the prefix after the 58 the server keeps.
+# e2e-skip 1.35: a server serves this version only with its feature gate, off by default
+# e2e-skip 1.36: a server serves this version only with its feature gate, off by default
+apiVersion: certificates.k8s.io/v1
+kind: ClusterTrustBundle
+metadata:
+  generateName: "example.com:mysigner:a.-"
+spec:
+  signerName: example.com/mysigner
+  trustBundle: |
+    -----BEGIN CERTIFICATE-----
+    MIIBbjCCARWgAwIBAgIUTPoqgTBzIP9kUElfHzTifyg5mWQwCgYIKoZIzj0EAwIw
+    DTELMAkGA1UEAwwCY2EwHhcNMjYxMjI0MTMyODUyWhcNMjcwMTIzMTMyODUyWjAN
+    MQswCQYDVQQDDAJjYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHin/Cm7J6Bv
+    WztK+ZuZcOC8suSKp/ULleDWVzuPcmVBvaUqvfd16qjuASh5a1E2HrbXxaQfNjTm
+    cdzfVYWLfMqjUzBRMB0GA1UdDgQWBBSuRWE92dSZFMZvkzk9mFR2AgPYmjAfBgNV
+    HSMEGDAWgBSuRWE92dSZFMZvkzk9mFR2AgPYmjAPBgNVHRMBAf8EBTADAQH/MAoG
+    CCqGSM49BAMCA0cAMEQCIFLA6JNvh2/uEVzJHaD+4xNjjvBjdIfkBLbgtS1TcmYt
+    AiBX8pyVu6uhA+ygFZM08kgUxz//dviT0qYHC2HCOgFWBg==
+    -----END CERTIFICATE-----
+---
+# e2e-skip 1.35: a server serves this version only with its feature gate, off by default
+# e2e-skip 1.36: a server serves this version only with its feature gate, off by default
+apiVersion: certificates.k8s.io/v1
+kind: ClusterTrustBundle
+metadata:
+  generateName: example.com:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:bundle-
+spec:
+  signerName: example.com/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+  trustBundle: |
+    -----BEGIN CERTIFICATE-----
+    MIIBbjCCARWgAwIBAgIUTPoqgTBzIP9kUElfHzTifyg5mWQwCgYIKoZIzj0EAwIw
+    DTELMAkGA1UEAwwCY2EwHhcNMjYxMjI0MTMyODUyWhcNMjcwMTIzMTMyODUyWjAN
+    MQswCQYDVQQDDAJjYTBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABHin/Cm7J6Bv
+    WztK+ZuZcOC8suSKp/ULleDWVzuPcmVBvaUqvfd16qjuASh5a1E2HrbXxaQfNjTm
+    cdzfVYWLfMqjUzBRMB0GA1UdDgQWBBSuRWE92dSZFMZvkzk9mFR2AgPYmjAfBgNV
+    HSMEGDAWgBSuRWE92dSZFMZvkzk9mFR2AgPYmjAPBgNVHRMBAf8EBTADAQH/MAoG
+    CCqGSM49BAMCA0cAMEQCIFLA6JNvh2/uEVzJHaD+4xNjjvBjdIfkBLbgtS1TcmYt
+    AiBX8pyVu6uhA+ygFZM08kgUxz//dviT0qYHC2HCOgFWBg==
+    -----END CERTIFICATE-----
+---
 # Not reported: a kind of a built-in group that the schemas do not have.
 # e2e-skip: a kind unknown to the server
 apiVersion: v1
