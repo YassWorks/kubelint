@@ -77,6 +77,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
   kinds.
 - **"Kubernetes 1.38" (M8):** the version window moved to 1.35 to 1.38, and the checks
   of the server that M7 left as known gaps.
+- **"The whole `restricted` standard" (M9):** a rule for every check that the
+  `restricted` Pod Security Standard adds to `baseline`, off by default, so a team that
+  enforces it can select the rules that predict its rejections.
 
 ## Non-goals (for now)
 
