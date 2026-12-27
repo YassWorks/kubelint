@@ -191,38 +191,7 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
         if store {
             delete(&stored)?;
         }
-        let mut namespaces = vec!["default"];
-        namespaces.extend(
-            cases
-                .iter()
-                .filter(|case| case.skip.is_none())
-                .flat_map(|case| case.namespaces.iter().map(String::as_str)),
-        );
-        namespaces.sort_unstable();
-        namespaces.dedup();
-        for namespace in namespaces {
-            let manifest = serde_json::json!({
-                "apiVersion": "v1",
-                "kind": "Namespace",
-                "metadata": {
-                    "name": namespace,
-                    "labels": match check.stage {
-                        e2e::Stage::PodSecurity(level) => serde_json::json!({
-                            "pod-security.kubernetes.io/enforce": level.as_str(),
-                        }),
-                        _ => serde_json::json!({}),
-                    },
-                },
-            });
-            let outcome = kubectl(&["apply", "-f", "-"], Some(&manifest.to_string()))?;
-            if outcome.output.contains(" is invalid:") {
-                println!("no namespace {namespace}: the server rejects the name");
-            } else if !outcome.accepted {
-                return Err(
-                    format!("cannot create namespace {namespace}: {}", outcome.output).into(),
-                );
-            }
-        }
+        create_namespaces(check, cases)?;
         for (case, place, file) in &files {
             let mut args = check.request.args().to_vec();
             args.extend(["-f", file]);
@@ -243,6 +212,42 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
             "{mismatches} case(s) disagree with the Kubernetes {version} API server"
         )
         .into());
+    }
+    Ok(())
+}
+
+/// Creates `default` and every namespace that a case without a skip marker uses, labeled
+/// for a Pod Security check.
+fn create_namespaces(check: &e2e::Check, cases: &[e2e::Case]) -> Result<(), Box<dyn Error>> {
+    let mut namespaces = vec!["default"];
+    namespaces.extend(
+        cases
+            .iter()
+            .filter(|case| case.skip.is_none())
+            .flat_map(|case| case.namespaces.iter().map(String::as_str)),
+    );
+    namespaces.sort_unstable();
+    namespaces.dedup();
+    for namespace in namespaces {
+        let manifest = serde_json::json!({
+            "apiVersion": "v1",
+            "kind": "Namespace",
+            "metadata": {
+                "name": namespace,
+                "labels": match check.stage {
+                    e2e::Stage::PodSecurity(level) => serde_json::json!({
+                        "pod-security.kubernetes.io/enforce": level.as_str(),
+                    }),
+                    _ => serde_json::json!({}),
+                },
+            },
+        });
+        let outcome = kubectl(&["apply", "-f", "-"], Some(&manifest.to_string()))?;
+        if outcome.output.contains(" is invalid:") {
+            println!("no namespace {namespace}: the server rejects the name");
+        } else if !outcome.accepted {
+            return Err(format!("cannot create namespace {namespace}: {}", outcome.output).into());
+        }
     }
     Ok(())
 }
