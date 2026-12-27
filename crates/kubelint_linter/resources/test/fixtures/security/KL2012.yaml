@@ -243,7 +243,6 @@ spec:
     image: app:1.0
 ---
 # Not reported: a custom resource shaped like a pod.
-# e2e-skip: a custom resource the server does not know
 apiVersion: example.com/v1
 kind: Pod
 metadata:

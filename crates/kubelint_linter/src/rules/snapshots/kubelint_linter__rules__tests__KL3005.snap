@@ -17,9 +17,9 @@ info[KL3005]: StatefulSet `base-de-données` runs a single replica (`replicas: 1
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 
 info[KL3005]: the Deployment runs a single replica (`replicas: 1`)
-   --> reliability/KL3005.yaml:158:3
+   --> reliability/KL3005.yaml:157:3
     |
-158 |   replicas: 1
+157 |   replicas: 1
     |   ^^^^^^^^^^^
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 

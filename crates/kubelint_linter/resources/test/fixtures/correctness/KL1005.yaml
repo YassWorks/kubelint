@@ -151,7 +151,6 @@ spec:
       containers: []
 ---
 # Not reported: a custom resource named Deployment.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

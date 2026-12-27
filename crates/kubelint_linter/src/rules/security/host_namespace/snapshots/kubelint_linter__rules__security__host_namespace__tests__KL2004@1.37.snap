@@ -59,9 +59,9 @@ warning[KL2004]: Job `migrate` shares the node's process namespace (`hostPID`)
   = help: remove `hostPID`; to share processes between the containers of one pod, set `shareProcessNamespace: true`
 
 warning[KL2004]: the Deployment shares the node's network namespace (`hostNetwork`)
-   --> security/KL2004.yaml:172:7
+   --> security/KL2004.yaml:171:7
     |
-172 |       hostNetwork: true
+171 |       hostNetwork: true
     |       ^^^^^^^^^^^^^^^^^
   = help: remove `hostNetwork` and reach the pod through a Service
 

@@ -7,6 +7,8 @@ use xtask::e2e::{self, CHECKS, Case, Outcome};
 const FIXTURE: &str = include_str!("../resources/test/e2e/KL2001.yaml");
 const SEPARATOR_FIXTURE: &str = include_str!("../resources/test/e2e/KL0001.yaml");
 const FIXES_FIXTURE: &str = include_str!("../resources/test/e2e/fixes.yaml");
+const CUSTOM_FIXTURE: &str = include_str!("../resources/test/e2e/custom.yaml");
+const CUSTOM_CASE_FIXTURE: &str = include_str!("../resources/test/e2e/custom-case.yaml");
 
 fn version(text: &str) -> KubernetesVersion {
     KubernetesVersion::parse(text).expect("a supported version")
@@ -68,6 +70,35 @@ fn a_finding_on_a_separator_belongs_to_the_case_above() {
 fn a_version_marker_skips_only_that_version() {
     assert_eq!(cases("1.35")[2].skip.as_deref(), Some("differs on 1.35"));
     assert_eq!(cases("1.36")[2].skip, None);
+}
+
+#[test]
+fn defines_each_custom_kind_that_a_checked_case_uses() {
+    let rule = e2e::rule("KL2001").expect("KL2001 exists");
+    for version in ["1.35", "1.38"] {
+        let cases = e2e::cases(rule, CUSTOM_FIXTURE.as_bytes(), self::version(version))
+            .expect("valid markers");
+        let definitions = serde_json::Value::Array(e2e::definitions(&cases).expect("distinct"));
+        insta::assert_snapshot!(
+            format!("custom_kinds_{version}"),
+            serde_json::to_string_pretty(&definitions).expect("JSON values serialize")
+        );
+    }
+}
+
+#[test]
+fn rejects_custom_kinds_that_differ_only_in_case() {
+    let rule = e2e::rule("KL2001").expect("KL2001 exists");
+    let cases = e2e::cases(
+        rule,
+        CUSTOM_CASE_FIXTURE.as_bytes(),
+        KubernetesVersion::LATEST,
+    )
+    .expect("valid markers");
+    assert_eq!(
+        e2e::definitions(&cases).err().as_deref(),
+        Some("the example.com kinds `Widget` and `widget` differ only in case")
+    );
 }
 
 #[test]
@@ -328,6 +359,7 @@ fn judges_server_answers() {
             reported,
             skip: None,
             namespaces: Vec::new(),
+            custom_kinds: Vec::new(),
             fixed: None,
         };
         let outcome = Outcome {

@@ -331,7 +331,7 @@ error[KL1103]: VolumeAttachment `no-spec` has no `spec`
     | ^^^^^^^^^^
   = help: add a `spec` with the `attacher`, the `nodeName` and the volume `source`
 
-error[KL1103]: CustomResourceDefinition `widgets.example.com` has no `spec`
+error[KL1103]: CustomResourceDefinition `widgets.example.org` has no `spec`
    --> correctness/KL1103.yaml:346:1
     |
 346 | apiVersion: apiextensions.k8s.io/v1
@@ -346,226 +346,226 @@ error[KL1103]: ReplicaSet `no-template` has no `spec.template`
   = help: add a pod `template` with the labels of the selector and at least one container
 
 error[KL1103]: Pod `empty-name` has an empty `spec.containers[0].name`
-   --> correctness/KL1103.yaml:487:13
+   --> correctness/KL1103.yaml:486:13
     |
-487 |     - name: ""
+486 |     - name: ""
     |             ^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Deployment `empty-template` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:524:13
+   --> correctness/KL1103.yaml:523:13
     |
-524 |   template: {}
+523 |   template: {}
     |             ^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: CronJob `empty-schedule` has an empty `spec.schedule`
-   --> correctness/KL1103.yaml:532:13
+   --> correctness/KL1103.yaml:531:13
     |
-532 |   schedule: ''
+531 |   schedule: ''
     |             ^^
   = help: add a `schedule` in cron format, such as `"0 * * * *"`
 
 error[KL1103]: CronJob `empty-containers` has an empty `spec.jobTemplate.spec.template.spec.containers`
-   --> correctness/KL1103.yaml:552:23
+   --> correctness/KL1103.yaml:551:23
     |
-552 |           containers: []
+551 |           containers: []
     |                       ^^
   = help: add a `containers` list with at least one container
 
 error[KL1103]: Job `template-without-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:561:5
+   --> correctness/KL1103.yaml:560:5
     |
-561 |     metadata:
+560 |     metadata:
     |     ^^^^^^^^
   = help: add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or `Never`
 
 error[KL1103]: Service `empty-spec` has no `spec.ports`
-   --> correctness/KL1103.yaml:607:7
+   --> correctness/KL1103.yaml:605:7
     |
-607 | spec: {}
+605 | spec: {}
     |       ^^
   = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
 
 error[KL1103]: ReplicationController `no-template` has no `spec.template`
-   --> correctness/KL1103.yaml:615:3
+   --> correctness/KL1103.yaml:613:3
     |
-615 |   selector: {app: web}
+613 |   selector: {app: web}
     |   ^^^^^^^^
   = help: add a pod `template` with the labels of the selector and at least one container
 
 error[KL1103]: PodTemplate `no-template` has no `template`
-   --> correctness/KL1103.yaml:618:1
+   --> correctness/KL1103.yaml:616:1
     |
-618 | apiVersion: v1
+616 | apiVersion: v1
     | ^^^^^^^^^^
   = help: add a pod `template` with at least one container
 
 error[KL1103]: PodTemplate `no-pod-spec` has no `template.spec`
-   --> correctness/KL1103.yaml:628:3
+   --> correctness/KL1103.yaml:626:3
     |
-628 |   metadata:
+626 |   metadata:
     |   ^^^^^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: Deployment `no-pod-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:641:5
+   --> correctness/KL1103.yaml:639:5
     |
-641 |     metadata:
+639 |     metadata:
     |     ^^^^^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: StatefulSet `no-pod-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:647:72
+   --> correctness/KL1103.yaml:645:72
     |
-647 | spec: {serviceName: db, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}}}
+645 | spec: {serviceName: db, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}}}
     |                                                                        ^^^^^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: DaemonSet `no-pod-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:659:5
+   --> correctness/KL1103.yaml:657:5
     |
-659 |     spec: ~
+657 |     spec: ~
     |     ^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: ReplicaSet `no-pod-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:669:5
+   --> correctness/KL1103.yaml:667:5
     |
-669 |     metadata:
+667 |     metadata:
     |     ^^^^^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: ReplicationController `no-pod-spec` has no `spec.template.spec`
-   --> correctness/KL1103.yaml:679:5
+   --> correctness/KL1103.yaml:677:5
     |
-679 |     metadata:
+677 |     metadata:
     |     ^^^^^^^^
   = help: add a pod `spec` with at least one container
 
 error[KL1103]: CronJob `no-job-spec` has no `spec.jobTemplate.spec`
-   --> correctness/KL1103.yaml:690:5
+   --> correctness/KL1103.yaml:688:5
     |
-690 |     metadata:
+688 |     metadata:
     |     ^^^^^^^^
   = help: add a `spec` with the pod `template` of the Jobs
 
 error[KL1103]: CronJob `no-pod-spec` has no `spec.jobTemplate.spec.template.spec`
-   --> correctness/KL1103.yaml:703:9
+   --> correctness/KL1103.yaml:701:9
     |
-703 |         metadata:
+701 |         metadata:
     |         ^^^^^^^^
   = help: add a pod `spec` with at least one container and a `restartPolicy` of `OnFailure` or `Never`
 
 error[KL1103]: HorizontalPodAutoscaler `no-target-api-version` has no `spec.scaleTargetRef.apiVersion`
-   --> correctness/KL1103.yaml:714:20
+   --> correctness/KL1103.yaml:712:20
     |
-714 |   scaleTargetRef: {kind: Deployment, name: web}
+712 |   scaleTargetRef: {kind: Deployment, name: web}
     |                    ^^^^
   = help: add the `apiVersion` of the workload to scale, such as `apps/v1`
 
 error[KL1103]: HorizontalPodAutoscaler `no-target-api-version-v1` has no `spec.scaleTargetRef.apiVersion`
-   --> correctness/KL1103.yaml:723:5
+   --> correctness/KL1103.yaml:721:5
     |
-723 |     apiVersion:
+721 |     apiVersion:
     |     ^^^^^^^^^^
   = help: add the `apiVersion` of the workload to scale, such as `apps/v1`
 
 error[KL1103]: Service `no-ports` has no `spec.ports`
-   --> correctness/KL1103.yaml:733:3
+   --> correctness/KL1103.yaml:731:3
     |
-733 |   selector: {app: web}
+731 |   selector: {app: web}
     |   ^^^^^^^^
   = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
 
 error[KL1103]: Service `null-ports` has no `spec.ports`
-   --> correctness/KL1103.yaml:743:3
+   --> correctness/KL1103.yaml:741:3
     |
-743 |   ports: ~
+741 |   ports: ~
     |   ^^^^^
   = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
 
 error[KL1103]: Pod `empty-init-name` has an empty `spec.initContainers[0].name`
-   --> correctness/KL1103.yaml:832:27
+   --> correctness/KL1103.yaml:830:27
     |
-832 |   initContainers: [{name: "", image: "busybox:1.36"}]
+830 |   initContainers: [{name: "", image: "busybox:1.36"}]
     |                           ^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Service `empty-ports` has an empty `spec.ports`
-   --> correctness/KL1103.yaml:842:10
+   --> correctness/KL1103.yaml:840:10
     |
-842 |   ports: []
+840 |   ports: []
     |          ^^
   = help: add the `ports` the Service exposes, or set `clusterIP: None` for a headless Service
 
 error[KL1103]: HorizontalPodAutoscaler `empty-target-api-version` has an empty `spec.scaleTargetRef.apiVersion`
-   --> correctness/KL1103.yaml:851:32
+   --> correctness/KL1103.yaml:849:32
     |
-851 |   scaleTargetRef: {apiVersion: "", kind: Deployment, name: web}
+849 |   scaleTargetRef: {apiVersion: "", kind: Deployment, name: web}
     |                                ^^
   = help: add the `apiVersion` of the workload to scale, such as `apps/v1`
 
 error[KL1103]: HorizontalPodAutoscaler `empty-target-kind` has an empty `spec.scaleTargetRef.kind`
-   --> correctness/KL1103.yaml:860:47
+   --> correctness/KL1103.yaml:858:47
     |
-860 |   scaleTargetRef: {apiVersion: apps/v1, kind: "", name: web}
+858 |   scaleTargetRef: {apiVersion: apps/v1, kind: "", name: web}
     |                                               ^^
   = help: add the `kind` of the workload to scale, such as `Deployment`
 
 error[KL1103]: HorizontalPodAutoscaler `empty-target-name` has an empty `spec.scaleTargetRef.name`
-   --> correctness/KL1103.yaml:869:65
+   --> correctness/KL1103.yaml:867:65
     |
-869 |   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ""}
+867 |   scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: ""}
     |                                                                 ^^
   = help: add the `name` of the workload to scale
 
 error[KL1103]: Pod `aliased-empty-name` has an empty `spec.containers[0].name`
-   --> correctness/KL1103.yaml:908:17
+   --> correctness/KL1103.yaml:906:17
     |
-908 |   containers: [{name: *empty, image: "nginx:1.27"}]
+906 |   containers: [{name: *empty, image: "nginx:1.27"}]
     |                 ^^^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Pod `merged-empty-name` has an empty `spec.initContainers[0].name`
-   --> correctness/KL1103.yaml:916:33
+   --> correctness/KL1103.yaml:914:33
     |
-916 |   initContainers: [&base {name: "", image: "busybox:1.36"}]
+914 |   initContainers: [&base {name: "", image: "busybox:1.36"}]
     |                                 ^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Pod `merged-empty-name` has an empty `spec.containers[0].name`
-   --> correctness/KL1103.yaml:917:28
+   --> correctness/KL1103.yaml:915:28
     |
-917 |   containers: [{<<: *base, image: "nginx:1.27"}]
+915 |   containers: [{<<: *base, image: "nginx:1.27"}]
     |                            ^^^^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Pod `block-empty-name` has an empty `spec.containers[0].name`
-   --> correctness/KL1103.yaml:926:7
+   --> correctness/KL1103.yaml:924:7
     |
-926 |     - name: |
+924 |     - name: |
     |       ^^^^
   = help: add a `name` that no other container of the pod uses
 
 error[KL1103]: Job `no-restart-policy` has no `spec.template.spec.restartPolicy`
-   --> correctness/KL1103.yaml:969:7
+   --> correctness/KL1103.yaml:967:7
     |
-969 |       containers:
+967 |       containers:
     |       ^^^^^^^^^^
   = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
 
 error[KL1103]: CronJob `null-restart-policy` has no `spec.jobTemplate.spec.template.spec.restartPolicy`
-   --> correctness/KL1103.yaml:977:70
+   --> correctness/KL1103.yaml:975:70
     |
-977 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: ~, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+975 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {template: {spec: {restartPolicy: ~, containers: [{name: report, image: "busybox:1.36"}]}}}}}
     |                                                                      ^^^^^^^^^^^^^
   = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
 
 error[KL1103]: Job `empty-restart-policy` has an empty `spec.template.spec.restartPolicy`
-   --> correctness/KL1103.yaml:987:22
+   --> correctness/KL1103.yaml:985:22
     |
-987 |       restartPolicy: ""
+985 |       restartPolicy: ""
     |                      ^^
   = help: add a `restartPolicy` of `OnFailure` or `Never`, the only values a Job's pods accept
 

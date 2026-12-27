@@ -1,0 +1,37 @@
+# A kind of the custom group in two versions.
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: one
+---
+apiVersion: example.com/v1beta1
+kind: Widget
+metadata:
+  name: two
+---
+# A list item of the custom group, next to a built-in kind.
+apiVersion: v1
+kind: List
+items:
+- {apiVersion: example.com/v1, kind: Gear, metadata: {name: a}}
+- {apiVersion: v1, kind: ConfigMap, metadata: {name: b}}
+---
+# A skipped case defines nothing.
+# e2e-skip: a test
+apiVersion: example.com/v1
+kind: Sprocket
+metadata:
+  name: skipped
+---
+# A kind skipped on 1.35 only is defined on the other versions.
+# e2e-skip 1.35: a test
+apiVersion: example.com/v1
+kind: Cog
+metadata:
+  name: newer
+---
+# Another group is left unknown.
+apiVersion: other.example.org/v1
+kind: Widget
+metadata:
+  name: elsewhere

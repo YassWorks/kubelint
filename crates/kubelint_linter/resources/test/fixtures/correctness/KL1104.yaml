@@ -140,7 +140,6 @@ metadata:
   name: web
 ---
 # Not reported: a custom resource whose group version looks like a removed one.
-# e2e-skip: a custom resource without its definition, which kubectl cannot look up
 apiVersion: example.com/v1beta1
 kind: Ingress
 metadata:

@@ -59,37 +59,37 @@ warning[KL2004]: Job `migrate` shares the node's process namespace (`hostPID`)
   = help: remove `hostPID`; to share processes between the containers of one pod, set `shareProcessNamespace: true`
 
 warning[KL2004]: the Deployment shares the node's network namespace (`hostNetwork`)
-   --> security/KL2004.yaml:172:7
+   --> security/KL2004.yaml:171:7
     |
-172 |       hostNetwork: true
+171 |       hostNetwork: true
     |       ^^^^^^^^^^^^^^^^^
   = help: remove `hostNetwork` and reach the pod through a Service
 
 warning[KL2004]: container `init` shares the node's cgroup namespace (`hostCgroupNamespace`)
-   --> security/KL2004.yaml:187:5
+   --> security/KL2004.yaml:186:5
     |
-187 |     hostCgroupNamespace: true
+186 |     hostCgroupNamespace: true
     |     ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 
 warning[KL2004]: container `shell` shares the node's cgroup namespace (`hostCgroupNamespace`)
-   --> security/KL2004.yaml:191:5
+   --> security/KL2004.yaml:190:5
     |
-191 |     hostCgroupNamespace: true
+190 |     hostCgroupNamespace: true
     |     ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 
 warning[KL2004]: container `debug` shares the node's cgroup namespace (`hostCgroupNamespace`)
-   --> security/KL2004.yaml:195:5
+   --> security/KL2004.yaml:194:5
     |
-195 |     hostCgroupNamespace: true
+194 |     hostCgroupNamespace: true
     |     ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 
 warning[KL2004]: container `agent` shares the node's cgroup namespace (`hostCgroupNamespace`)
-   --> security/KL2004.yaml:210:50
+   --> security/KL2004.yaml:209:50
     |
-210 |       containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
+209 |       containers: [{name: agent, image: agent:3, hostCgroupNamespace: yes}]
     |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^
   = help: remove `hostCgroupNamespace`
 

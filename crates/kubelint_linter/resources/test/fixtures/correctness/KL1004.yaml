@@ -55,8 +55,7 @@ metadata:
 spec: {ports: [{port: 80}]}
 ---
 # Not reported: same kind name in another API group.
-# e2e-skip: a custom resource, unknown to the server
-apiVersion: cert-manager.io/v1
+apiVersion: example.com/v1
 kind: Deployment
 metadata:
   name: web
@@ -123,14 +122,12 @@ kind: Node
 metadata: {name: worker-1}
 ---
 # Not reported: a custom resource's scope is unknown, so the written namespace counts.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Widget
 metadata:
   name: gear
   namespace: a
 ---
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Widget
 metadata:
@@ -139,12 +136,10 @@ metadata:
 ---
 # Not reported: a kind named like a cluster-scoped one, in another API group, keeps its
 # namespace in the identity.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: RuntimeClass
 metadata: {name: gvisor, namespace: a}
 ---
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: RuntimeClass
 metadata: {name: gvisor, namespace: b}

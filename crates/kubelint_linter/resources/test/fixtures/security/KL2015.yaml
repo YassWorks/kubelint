@@ -137,7 +137,6 @@ spec:
     securityContext: {windowsOptions: {hostProcess: true}}
 ---
 # Not reported: a custom resource.
-# e2e-skip: a custom resource the server does not know
 apiVersion: example.com/v1
 kind: Agent
 metadata:

@@ -1,0 +1,10 @@
+# Two kinds that differ only in case.
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: one
+---
+apiVersion: example.com/v1
+kind: widget
+metadata:
+  name: two

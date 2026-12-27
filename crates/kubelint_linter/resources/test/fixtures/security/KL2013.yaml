@@ -255,24 +255,25 @@ spec:
   - name: app
     image: app:1.0
 ---
-# Not reported: `sysctls` on a container, where the field does not exist, and on a
-# custom resource.
-# e2e-skip: the server rejects the unknown container field and does not know the custom resource
+# Not reported: `sysctls` on a container, where the field does not exist.
+# e2e-skip: the server rejects the unknown container field
+apiVersion: v1
+kind: Pod
+metadata:
+  name: container-field
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      sysctls:
+      - name: kernel.msgmax
+        value: "1"
+---
+# Not reported: `sysctls` on a custom resource.
 apiVersion: v1
 kind: List
 items:
-- apiVersion: v1
-  kind: Pod
-  metadata:
-    name: container-field
-  spec:
-    containers:
-    - name: app
-      image: app:1.0
-      securityContext:
-        sysctls:
-        - name: kernel.msgmax
-          value: "1"
 - apiVersion: example.com/v1
   kind: Tuner
   metadata:
