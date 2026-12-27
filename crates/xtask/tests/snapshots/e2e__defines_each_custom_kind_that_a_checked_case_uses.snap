@@ -1,0 +1,77 @@
+---
+source: crates/xtask/tests/e2e.rs
+expression: "serde_json::to_string_pretty(&definitions).expect(\"JSON values serialize\")"
+---
+[
+  {
+    "apiVersion": "apiextensions.k8s.io/v1",
+    "kind": "CustomResourceDefinition",
+    "metadata": {
+      "name": "gears.example.com"
+    },
+    "spec": {
+      "group": "example.com",
+      "names": {
+        "kind": "Gear",
+        "listKind": "GearList",
+        "plural": "gears",
+        "singular": "gear"
+      },
+      "scope": "Namespaced",
+      "versions": [
+        {
+          "name": "v1",
+          "schema": {
+            "openAPIV3Schema": {
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            }
+          },
+          "served": true,
+          "storage": true
+        }
+      ]
+    }
+  },
+  {
+    "apiVersion": "apiextensions.k8s.io/v1",
+    "kind": "CustomResourceDefinition",
+    "metadata": {
+      "name": "widgets.example.com"
+    },
+    "spec": {
+      "group": "example.com",
+      "names": {
+        "kind": "Widget",
+        "listKind": "WidgetList",
+        "plural": "widgets",
+        "singular": "widget"
+      },
+      "scope": "Namespaced",
+      "versions": [
+        {
+          "name": "v1",
+          "schema": {
+            "openAPIV3Schema": {
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            }
+          },
+          "served": true,
+          "storage": true
+        },
+        {
+          "name": "v1beta1",
+          "schema": {
+            "openAPIV3Schema": {
+              "type": "object",
+              "x-kubernetes-preserve-unknown-fields": true
+            }
+          },
+          "served": true,
+          "storage": false
+        }
+      ]
+    }
+  }
+]

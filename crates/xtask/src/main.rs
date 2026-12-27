@@ -168,6 +168,7 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
         let path = e2e::fixture_path(rule);
         let cases = e2e::cases(rule, &std::fs::read(root.join(&path))?, version)
             .map_err(|error| format!("{path}: {error}"))?;
+        define(&e2e::definitions(&cases))?;
         let mut files = Vec::new();
         for case in &cases {
             let place = format!("{path}:{}", case.line);
@@ -236,6 +237,30 @@ fn run_e2e(codes: &[String]) -> Result<(), Box<dyn Error>> {
             "{mismatches} case(s) disagree with the Kubernetes {version} API server"
         )
         .into());
+    }
+    Ok(())
+}
+
+/// Creates `definitions`, or updates them, and waits until the server serves their kinds.
+fn define(definitions: &[serde_json::Value]) -> Result<(), Box<dyn Error>> {
+    if definitions.is_empty() {
+        return Ok(());
+    }
+    let list = serde_json::json!({"apiVersion": "v1", "kind": "List", "items": definitions});
+    let outcome = kubectl(&["apply", "-f", "-"], Some(&list.to_string()))?;
+    if !outcome.accepted {
+        return Err(format!("cannot define the custom resources: {}", outcome.output).into());
+    }
+    let mut args = vec!["wait", "--for=condition=Established", "--timeout=60s"];
+    let names: Vec<String> = definitions
+        .iter()
+        .filter_map(|definition| definition["metadata"]["name"].as_str())
+        .map(|name| format!("customresourcedefinition/{name}"))
+        .collect();
+    args.extend(names.iter().map(String::as_str));
+    let outcome = kubectl(&args, None)?;
+    if !outcome.accepted {
+        return Err(format!("the custom resources are not served: {}", outcome.output).into());
     }
     Ok(())
 }

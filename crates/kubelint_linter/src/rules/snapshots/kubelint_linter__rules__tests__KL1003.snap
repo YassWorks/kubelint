@@ -38,23 +38,23 @@ error[KL1003]: `Pod` object has an empty `metadata.name`
   = help: add a name under `metadata`, such as `name: web`
 
 error[KL1003]: `Certificate` object has no `metadata.name`
-  --> correctness/KL1003.yaml:36:1
+  --> correctness/KL1003.yaml:35:1
    |
-36 | metadata: {}
+35 | metadata: {}
    | ^^^^^^^^
   = help: add a name under `metadata`, such as `name: web`
 
 error[KL1003]: `Namespace` object has no `metadata.name`
-  --> correctness/KL1003.yaml:41:1
+  --> correctness/KL1003.yaml:40:1
    |
-41 | metadata:
+40 | metadata:
    | ^^^^^^^^
   = help: add a name under `metadata`, such as `name: web`
 
 error[KL1003]: `ServiceAccount` object has no `metadata.name`
-  --> correctness/KL1003.yaml:53:3
+  --> correctness/KL1003.yaml:52:3
    |
-53 |   metadata:
+52 |   metadata:
    |   ^^^^^^^^
   = help: add a name under `metadata`, such as `name: web`
 

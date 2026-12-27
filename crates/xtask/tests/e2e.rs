@@ -7,6 +7,7 @@ use xtask::e2e::{self, CHECKS, Case, Outcome};
 const FIXTURE: &str = include_str!("../resources/test/e2e/KL2001.yaml");
 const SEPARATOR_FIXTURE: &str = include_str!("../resources/test/e2e/KL0001.yaml");
 const FIXES_FIXTURE: &str = include_str!("../resources/test/e2e/fixes.yaml");
+const CUSTOM_FIXTURE: &str = include_str!("../resources/test/e2e/custom.yaml");
 
 fn version(text: &str) -> KubernetesVersion {
     KubernetesVersion::parse(text).expect("a supported version")
@@ -68,6 +69,17 @@ fn a_finding_on_a_separator_belongs_to_the_case_above() {
 fn a_version_marker_skips_only_that_version() {
     assert_eq!(cases("1.35")[2].skip.as_deref(), Some("differs on 1.35"));
     assert_eq!(cases("1.36")[2].skip, None);
+}
+
+#[test]
+fn defines_each_custom_kind_that_a_checked_case_uses() {
+    let rule = e2e::rule("KL2001").expect("KL2001 exists");
+    let cases = e2e::cases(rule, CUSTOM_FIXTURE.as_bytes(), KubernetesVersion::LATEST)
+        .expect("valid markers");
+    let definitions = serde_json::Value::Array(e2e::definitions(&cases));
+    insta::assert_snapshot!(
+        serde_json::to_string_pretty(&definitions).expect("JSON values serialize")
+    );
 }
 
 #[test]
@@ -328,6 +340,7 @@ fn judges_server_answers() {
             reported,
             skip: None,
             namespaces: Vec::new(),
+            custom_kinds: Vec::new(),
             fixed: None,
         };
         let outcome = Outcome {

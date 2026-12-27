@@ -204,7 +204,6 @@ spec:
       requests: [cpu, memory]
 ---
 # Not reported: a custom resource with a pod-like shape, and a ConfigMap.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

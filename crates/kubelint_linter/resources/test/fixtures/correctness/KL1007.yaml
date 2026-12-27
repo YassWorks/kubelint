@@ -170,7 +170,6 @@ spec:
 ---
 # Not reported: a custom resource that happens to be called ResourceQuota, and a
 # ConfigMap whose data looks like resources.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: ResourceQuota
 metadata:

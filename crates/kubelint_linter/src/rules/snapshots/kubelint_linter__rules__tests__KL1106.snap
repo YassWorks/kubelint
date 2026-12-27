@@ -52,198 +52,198 @@ error[KL1106]: `restartPolicy` of the pod template of Deployment `never-restart`
   = help: this pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of StatefulSet `on-failure` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:189:128
+   --> correctness/KL1106.yaml:188:128
     |
-189 | spec: {serviceName: web, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {restartPolicy: OnFailure, containers: [{name: web, image: "nginx:1.27"}]}}}
+188 | spec: {serviceName: web, selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {restartPolicy: OnFailure, containers: [{name: web, image: "nginx:1.27"}]}}}
     |                                                                                                                                ^^^^^^^^^
   = help: this pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of DaemonSet `on-failure` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:202:22
+   --> correctness/KL1106.yaml:201:22
     |
-202 |       restartPolicy: OnFailure
+201 |       restartPolicy: OnFailure
     |                      ^^^^^^^^^
   = help: this pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of ReplicaSet `on-failure` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:218:22
+   --> correctness/KL1106.yaml:217:22
     |
-218 |       restartPolicy: OnFailure
+217 |       restartPolicy: OnFailure
     |                      ^^^^^^^^^
   = help: this pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of ReplicationController `on-failure` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:233:22
+   --> correctness/KL1106.yaml:232:22
     |
-233 |       restartPolicy: "OnFailure"
+232 |       restartPolicy: "OnFailure"
     |                      ^^^^^^^^^^^
   = help: this pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of Job `always` cannot be `Always`
-   --> correctness/KL1106.yaml:246:22
+   --> correctness/KL1106.yaml:245:22
     |
-246 |       restartPolicy: Always
+245 |       restartPolicy: Always
     |                      ^^^^^^
   = help: this pod template accepts only `OnFailure` or `Never`
 
 error[KL1106]: `restartPolicy` of the pod template of CronJob `always` cannot be `Always`
-   --> correctness/KL1106.yaml:261:26
+   --> correctness/KL1106.yaml:260:26
     |
-261 |           restartPolicy: Always
+260 |           restartPolicy: Always
     |                          ^^^^^^
   = help: this pod template accepts only `OnFailure` or `Never`
 
 error[KL1106]: `restartPolicy` of the pod template of Job `sometimes` cannot be `Sometimes`
-   --> correctness/KL1106.yaml:315:22
+   --> correctness/KL1106.yaml:314:22
     |
-315 |       restartPolicy: Sometimes
+314 |       restartPolicy: Sometimes
     |                      ^^^^^^^^^
   = help: this pod template accepts only `OnFailure` or `Never`
 
 error[KL1106]: `restartPolicy` of the pod template of Deployment `lowercase-restart` cannot be `always`
-   --> correctness/KL1106.yaml:344:22
+   --> correctness/KL1106.yaml:342:22
     |
-344 |       restartPolicy: always
+342 |       restartPolicy: always
     |                      ^^^^^^
   = help: did you mean `Always`? This pod template accepts only `Always`
 
 error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-on-failure` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:390:22
+   --> correctness/KL1106.yaml:388:22
     |
-390 |       restartPolicy: OnFailure
+388 |       restartPolicy: OnFailure
     |                      ^^^^^^^^^
   = help: only `Never` is accepted when the Job has a `podFailurePolicy`
 
 error[KL1106]: `restartPolicy` of the pod template of CronJob `empty-failure-policy` cannot be `OnFailure`
-   --> correctness/KL1106.yaml:399:107
+   --> correctness/KL1106.yaml:397:107
     |
-399 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {podFailurePolicy: {}, template: {spec: {restartPolicy: OnFailure, containers: [{name: report, image: "busybox:1.36"}]}}}}}
+397 | spec: {schedule: "0 * * * *", jobTemplate: {spec: {podFailurePolicy: {}, template: {spec: {restartPolicy: OnFailure, containers: [{name: report, image: "busybox:1.36"}]}}}}}
     |                                                                                                           ^^^^^^^^^
   = help: only `Never` is accepted when the Job has a `podFailurePolicy`
 
 error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-always` cannot be `Always`
-   --> correctness/KL1106.yaml:410:22
+   --> correctness/KL1106.yaml:408:22
     |
-410 |       restartPolicy: Always
+408 |       restartPolicy: Always
     |                      ^^^^^^
   = help: only `Never` is accepted when the Job has a `podFailurePolicy`
 
 error[KL1106]: `restartPolicy` of the pod template of Job `failure-policy-lowercase` cannot be `never`
-   --> correctness/KL1106.yaml:472:22
+   --> correctness/KL1106.yaml:470:22
     |
-472 |       restartPolicy: never
+470 |       restartPolicy: never
     |                      ^^^^^
   = help: did you mean `Never`? Only `Never` is accepted when the Job has a `podFailurePolicy`
 
 error[KL1106]: `restartPolicy` of container `web` of Pod `container-restart-policy` cannot be `Sometimes`
-   --> correctness/KL1106.yaml:566:22
+   --> correctness/KL1106.yaml:564:22
     |
-566 |       restartPolicy: Sometimes
+564 |       restartPolicy: Sometimes
     |                      ^^^^^^^^^
   = help: use one of `Always`, `OnFailure`, `Never`, or leave it out
 
 error[KL1106]: `restartPolicy` of container `proxy` of Deployment `init-restart-policy` cannot be `always`
-   --> correctness/KL1106.yaml:572:164
+   --> correctness/KL1106.yaml:570:164
     |
-572 | spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {initContainers: [{name: proxy, image: "busybox:1.36", restartPolicy: always}], containers: [{name: web, image: "nginx:1.27"}]}}}
+570 | spec: {selector: {matchLabels: {app: web}}, template: {metadata: {labels: {app: web}}, spec: {initContainers: [{name: proxy, image: "busybox:1.36", restartPolicy: always}], containers: [{name: web, image: "nginx:1.27"}]}}}
     |                                                                                                                                                                    ^^^^^^
   = help: did you mean `Always`? The values are `Always`, `OnFailure`, `Never`
 
 error[KL1106]: `restartPolicy` of container `report` of Job `empty-container-restart-policy` cannot be empty
-   --> correctness/KL1106.yaml:586:26
+   --> correctness/KL1106.yaml:584:26
     |
-586 |           restartPolicy: ""
+584 |           restartPolicy: ""
     |                          ^^
   = help: use one of `Always`, `OnFailure`, `Never`, or leave it out
 
 error[KL1106]: `restartPolicy` of container `web` of StatefulSet `non-ascii-container-restart-policy` cannot be `nevér`
-   --> correctness/KL1106.yaml:657:26
+   --> correctness/KL1106.yaml:655:26
     |
-657 |           restartPolicy: nevér
+655 |           restartPolicy: nevér
     |                          ^^^^^
   = help: did you mean `Never`? The values are `Always`, `OnFailure`, `Never`
 
 error[KL1106]: `spec.externalTrafficPolicy` of Service `external-traffic-policy` cannot be `local`
-   --> correctness/KL1106.yaml:695:26
+   --> correctness/KL1106.yaml:693:26
     |
-695 |   externalTrafficPolicy: local
+693 |   externalTrafficPolicy: local
     |                          ^^^^^
   = help: did you mean `Local`? The values are `Cluster`, `Local`
 
 error[KL1106]: `spec.internalTrafficPolicy` of Service `internal-traffic-policy` cannot be `cluster`
-   --> correctness/KL1106.yaml:705:26
+   --> correctness/KL1106.yaml:703:26
     |
-705 |   internalTrafficPolicy: cluster
+703 |   internalTrafficPolicy: cluster
     |                          ^^^^^^^
   = help: did you mean `Cluster`? The values are `Cluster`, `Local`
 
 error[KL1106]: `spec.ipFamilyPolicy` of Service `ip-family-policy` cannot be `singleStack`
-   --> correctness/KL1106.yaml:715:19
+   --> correctness/KL1106.yaml:713:19
     |
-715 |   ipFamilyPolicy: singleStack
+713 |   ipFamilyPolicy: singleStack
     |                   ^^^^^^^^^^^
   = help: did you mean `SingleStack`? The values are `PreferDualStack`, `RequireDualStack`, `SingleStack`
 
 error[KL1106]: `spec.sessionAffinity` of Service `session-affinity` cannot be `clientip`
-   --> correctness/KL1106.yaml:723:25
+   --> correctness/KL1106.yaml:721:25
     |
-723 | spec: {sessionAffinity: clientip, selector: {app: web}, ports: [{port: 80}]}
+721 | spec: {sessionAffinity: clientip, selector: {app: web}, ports: [{port: 80}]}
     |                         ^^^^^^^^
   = help: did you mean `ClientIP`? The values are `ClientIP`, `None`
 
 error[KL1106]: `spec.containers[0].volumeMounts[0].mountPropagation` of Pod `mount-propagation` cannot be `hostToContainer`
-   --> correctness/KL1106.yaml:737:29
+   --> correctness/KL1106.yaml:735:29
     |
-737 |           mountPropagation: hostToContainer
+735 |           mountPropagation: hostToContainer
     |                             ^^^^^^^^^^^^^^^
   = help: did you mean `HostToContainer`? The values are `Bidirectional`, `HostToContainer`, `None`
 
 error[KL1106]: `ports[0].protocol` of EndpointSlice `endpoint-protocol` cannot be `tcp`
-   --> correctness/KL1106.yaml:752:15
+   --> correctness/KL1106.yaml:750:15
     |
-752 |     protocol: tcp
+750 |     protocol: tcp
     |               ^^^
   = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
 
 error[KL1106]: `spec.ephemeralContainers[0].imagePullPolicy` of Pod `ephemeral-pull-policy` cannot be `always`
-   --> correctness/KL1106.yaml:767:24
+   --> correctness/KL1106.yaml:765:24
     |
-767 |       imagePullPolicy: always
+765 |       imagePullPolicy: always
     |                        ^^^^^^
   = help: did you mean `Always`? The values are `Always`, `IfNotPresent`, `Never`
 
 error[KL1106]: `spec.internalTrafficPolicy` of Service `empty-internal-traffic-policy` cannot be empty
-   --> correctness/KL1106.yaml:775:26
+   --> correctness/KL1106.yaml:773:26
     |
-775 |   internalTrafficPolicy: ""
+773 |   internalTrafficPolicy: ""
     |                          ^^
   = help: use one of `Cluster`, `Local`
 
 error[KL1106]: `spec.ipFamilyPolicy` of Service `empty-ip-family-policy` cannot be empty
-   --> correctness/KL1106.yaml:785:19
+   --> correctness/KL1106.yaml:783:19
     |
-785 |   ipFamilyPolicy: ""
+783 |   ipFamilyPolicy: ""
     |                   ^^
   = help: use one of `PreferDualStack`, `RequireDualStack`, `SingleStack`
 
 error[KL1106]: `spec.containers[0].volumeMounts[0].mountPropagation` of Pod `empty-mount-propagation` cannot be empty
-   --> correctness/KL1106.yaml:801:29
+   --> correctness/KL1106.yaml:799:29
     |
-801 |           mountPropagation: ""
+799 |           mountPropagation: ""
     |                             ^^
   = help: use one of `Bidirectional`, `HostToContainer`, `None`
 
 error[KL1106]: `ports[0].protocol` of EndpointSlice `empty-endpoint-protocol` cannot be empty
-   --> correctness/KL1106.yaml:816:15
+   --> correctness/KL1106.yaml:814:15
     |
-816 |     protocol: ""
+814 |     protocol: ""
     |               ^^
   = help: use one of `SCTP`, `TCP`, `UDP`
 
 error[KL1106]: `subsets[0].ports[0].protocol` of Endpoints `endpoints-protocol` cannot be `tcp`
-   --> correctness/KL1106.yaml:883:19
+   --> correctness/KL1106.yaml:881:19
     |
-883 |         protocol: tcp
+881 |         protocol: tcp
     |                   ^^^
   = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
 

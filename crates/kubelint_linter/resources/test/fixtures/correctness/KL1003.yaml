@@ -30,8 +30,7 @@ metadata:
   generateName: "  "
 ---
 # Reported: an empty metadata mapping on a custom resource.
-# e2e-skip: a custom resource, unknown to the server
-apiVersion: cert-manager.io/v1
+apiVersion: example.com/v1
 kind: Certificate
 metadata: {}
 ---

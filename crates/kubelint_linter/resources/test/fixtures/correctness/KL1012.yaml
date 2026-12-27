@@ -212,7 +212,6 @@ spec:
         image: nginx:1.27
 ---
 # Not reported: a custom resource named like a workload.
-# e2e-skip: a custom resource, which the server does not know.
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

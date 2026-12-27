@@ -91,57 +91,57 @@ error[KL1005]: `ReplicationController` selector requires `app: legacy`, but the 
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
 error[KL1005]: `Deployment` selector requires `app: web`, but the pod template has `app: other`
-   --> correctness/KL1005.yaml:193:7
+   --> correctness/KL1005.yaml:192:7
     |
-193 |       app: web
+192 |       app: web
     |       ^^^^^^^^
-   --> correctness/KL1005.yaml:198:9
+   --> correctness/KL1005.yaml:197:9
     |
-198 |         app: other
+197 |         app: other
     |         ---------- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
 error[KL1005]: `Deployment` selector requires `k: "null"`, but the pod template has `k: null`
-   --> correctness/KL1005.yaml:211:7
+   --> correctness/KL1005.yaml:210:7
     |
-211 |       k: "null"
+210 |       k: "null"
     |       ^^^^^^^^^
-   --> correctness/KL1005.yaml:216:9
+   --> correctness/KL1005.yaml:215:9
     |
-216 |         k: null
+215 |         k: null
     |         ------- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
 error[KL1005]: `StatefulSet` selector requires `k: x`, but the pod template has `k: ~`
-   --> correctness/KL1005.yaml:230:7
+   --> correctness/KL1005.yaml:229:7
     |
-230 |       k: x
+229 |       k: x
     |       ^^^^
-   --> correctness/KL1005.yaml:235:9
+   --> correctness/KL1005.yaml:234:9
     |
-235 |         k: ~
+234 |         k: ~
     |         ---- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
 error[KL1005]: `ReplicaSet` selector requires `k` in [""], but the pod template has `k: x`
-   --> correctness/KL1005.yaml:248:7
+   --> correctness/KL1005.yaml:247:7
     |
-248 |     - {key: k, operator: In, values: [null]}
+247 |     - {key: k, operator: In, values: [null]}
     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   --> correctness/KL1005.yaml:253:9
+   --> correctness/KL1005.yaml:252:9
     |
-253 |         k: x
+252 |         k: x
     |         ---- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
 error[KL1005]: `ReplicationController` selector requires `k: x`, but the pod template has `k: null`
-   --> correctness/KL1005.yaml:265:5
+   --> correctness/KL1005.yaml:264:5
     |
-265 |     k: x
+264 |     k: x
     |     ^^^^
-   --> correctness/KL1005.yaml:270:9
+   --> correctness/KL1005.yaml:269:9
     |
-270 |         k: null
+269 |         k: null
     |         ------- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 

@@ -1,6 +1,7 @@
 //! Splits rule fixtures into cases and judges each one against what a real API server
 //! answered for it.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use kubelint_diagnostics::Applicability;
@@ -11,6 +12,10 @@ use kubelint_source::{SourceFile, TextSize};
 /// The comment that takes a case out of the end to end check: `# e2e-skip: <reason>`
 /// for every version, `# e2e-skip 1.35: <reason>` for one.
 const SKIP_MARKER: &str = "# e2e-skip";
+
+/// The API group of the custom resources in fixtures. The check defines each of its
+/// kinds that a case uses before it sends the case ([`definitions`]).
+pub const CUSTOM_GROUP: &str = "example.com";
 
 /// A rule and the server answers that mean the rule's field is wrong: a case is reported
 /// exactly when the server gives one of `needles`. A needle matches within one line of
@@ -444,6 +449,9 @@ pub struct Case {
     /// The `metadata.namespace` of the case and of its `kind: List` items, which must
     /// exist before it is sent.
     pub namespaces: Vec<String>,
+    /// The version and kind of each object of the case and of its `kind: List` items whose
+    /// `apiVersion` is in [`CUSTOM_GROUP`].
+    pub custom_kinds: Vec<(String, String)>,
     /// For a reported case without a skip marker that the rule's fixes (safe and unsafe)
     /// change when it is linted alone: the fixed text, or why the fixes failed.
     pub fixed: Option<Result<String, String>>,
@@ -572,6 +580,19 @@ fn case(
             skip = Some(reason.trim().to_owned());
         }
     }
+    let tree = kubelint_yaml::parse(body);
+    let objects: Vec<&kubelint_yaml::Node> = tree
+        .documents
+        .iter()
+        .filter_map(|document| document.root.as_ref())
+        .flat_map(|root| {
+            std::iter::once(root).chain(
+                root.get("items")
+                    .and_then(kubelint_yaml::Node::as_sequence)
+                    .unwrap_or_default(),
+            )
+        })
+        .collect();
     Ok(Case {
         line,
         text: body.to_owned(),
@@ -581,21 +602,76 @@ fn case(
             .then(|| fixed(linter, body))
             .flatten(),
         skip,
-        namespaces: kubelint_yaml::parse(body)
-            .documents
+        namespaces: objects
             .iter()
-            .filter_map(|document| document.root.as_ref())
-            .flat_map(|root| {
-                std::iter::once(root).chain(
-                    root.get("items")
-                        .and_then(kubelint_yaml::Node::as_sequence)
-                        .unwrap_or_default(),
-                )
-            })
             .filter_map(|object| object.get_path(&["metadata", "namespace"])?.as_str())
             .map(str::to_owned)
             .collect(),
+        custom_kinds: objects
+            .iter()
+            .filter_map(|object| {
+                let version = object
+                    .get("apiVersion")?
+                    .as_str()?
+                    .strip_prefix(CUSTOM_GROUP)?
+                    .strip_prefix('/')?;
+                Some((version.to_owned(), object.get("kind")?.as_str()?.to_owned()))
+            })
+            .collect(),
     })
+}
+
+/// A `CustomResourceDefinition` for each kind of [`CUSTOM_GROUP`] that a case without a
+/// skip marker uses, serving every version the cases give it. Each kind is namespaced
+/// and keeps every field, so the server checks only what it checks on any custom
+/// resource: the `metadata`.
+pub fn definitions(cases: &[Case]) -> Vec<serde_json::Value> {
+    let mut kinds: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+    for (version, kind) in cases
+        .iter()
+        .filter(|case| case.skip.is_none())
+        .flat_map(|case| &case.custom_kinds)
+    {
+        kinds.entry(kind).or_default().insert(version);
+    }
+    kinds
+        .into_iter()
+        .map(|(kind, versions)| {
+            let singular = kind.to_ascii_lowercase();
+            let plural = format!("{singular}s");
+            let versions: Vec<_> = versions
+                .into_iter()
+                .enumerate()
+                .map(|(index, name)| {
+                    serde_json::json!({
+                        "name": name,
+                        "served": true,
+                        "storage": index == 0,
+                        "schema": {"openAPIV3Schema": {
+                            "type": "object",
+                            "x-kubernetes-preserve-unknown-fields": true,
+                        }},
+                    })
+                })
+                .collect();
+            serde_json::json!({
+                "apiVersion": "apiextensions.k8s.io/v1",
+                "kind": "CustomResourceDefinition",
+                "metadata": {"name": format!("{plural}.{CUSTOM_GROUP}")},
+                "spec": {
+                    "group": CUSTOM_GROUP,
+                    "scope": "Namespaced",
+                    "names": {
+                        "kind": kind,
+                        "listKind": format!("{kind}List"),
+                        "plural": plural,
+                        "singular": singular,
+                    },
+                    "versions": versions,
+                },
+            })
+        })
+        .collect()
 }
 
 /// `body` after `linter`'s fixes, `None` when it has none to apply. Every finding whose

@@ -41,7 +41,6 @@ metadata:
   name: team/reader
 ---
 # Reported: an invalid namespace on a custom resource.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Widget
 metadata:
@@ -88,7 +87,6 @@ metadata:
 spec: {drivers: []}
 ---
 # Reported: a kind named like a cluster-scoped one, in another API group.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: RuntimeClass
 metadata:
@@ -128,7 +126,8 @@ metadata:
   name: system:controller:Reader
 ---
 # Not reported: custom resources and other API groups choose their own name rules.
-# e2e-skip: a custom resource, unknown to the server
+# e2e-skip: the server checks a custom resource's name, which KL1008 leaves alone
+# (rules/README.md)
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

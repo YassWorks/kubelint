@@ -103,297 +103,297 @@ error[KL1010]: selector label value `web_` of `app.kubernetes.io/name` is invali
   = help: use letters, digits, `-`, `_` and `.`, for example `web`; free text belongs in an annotation
 
 error[KL1010]: label value `costs-$5` of `price` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:188:12
+   --> correctness/KL1010.yaml:187:12
     |
-188 |     price: costs-$5
+187 |     price: costs-$5
     |            ^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `costs-5`; free text belongs in an annotation
 
 error[KL1010]: label value `{team}` of `team` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:189:11
+   --> correctness/KL1010.yaml:188:11
     |
-189 |     team: "{team}"
+188 |     team: "{team}"
     |           ^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `team`; free text belongs in an annotation
 
 error[KL1010]: label key `bad label` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:204:7
+   --> correctness/KL1010.yaml:203:7
     |
-204 |       bad label: x
+203 |       bad label: x
     |       ^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-label`
 
 error[KL1010]: label key `bad label` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:227:17
+   --> correctness/KL1010.yaml:226:17
     |
-227 |   labels: {<<: {bad label: x}}
+226 |   labels: {<<: {bad label: x}}
     |                 ^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-label`
 
 error[KL1010]: node selector key `disk type` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:240:5
+   --> correctness/KL1010.yaml:239:5
     |
-240 |     disk type: ssd
+239 |     disk type: ssd
     |     ^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `disk-type`
 
 error[KL1010]: node selector value `eu west` of `zone` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:241:11
+   --> correctness/KL1010.yaml:240:11
     |
-241 |     zone: eu west
+240 |     zone: eu west
     |           ^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `eu-west`; free text belongs in an annotation
 
 error[KL1010]: node selector `gpu` has a value that YAML reads as a number, not a string
-   --> correctness/KL1010.yaml:259:27
+   --> correctness/KL1010.yaml:258:27
     |
-259 |       nodeSelector: {gpu: 1}
+258 |       nodeSelector: {gpu: 1}
     |                           ^
   = help: quote the value: `gpu: "1"`
-  = safe fix at 259:27: replace "1" with "\"1\""
+  = safe fix at 258:27: replace "1" with "\"1\""
 
 error[KL1010]: selector label value `café` of `app` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:272:106
+   --> correctness/KL1010.yaml:271:106
     |
-272 |   - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: café}}}
+271 |   - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: café}}}
     |                                                                                                          ^^^^
   = help: use letters, digits, `-`, `_` and `.`; free text belongs in an annotation
 
 error[KL1010]: selector label value `web app` of `app` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:286:12
+   --> correctness/KL1010.yaml:285:12
     |
-286 |       app: web app
+285 |       app: web app
     |            ^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `web-app`; free text belongs in an annotation
 
 error[KL1010]: selector label key `tier/` is invalid: its name part must be non-empty
-   --> correctness/KL1010.yaml:298:7
+   --> correctness/KL1010.yaml:297:7
     |
-298 |       tier/: fast
+297 |       tier/: fast
     |       ^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: selector label value `web app` of `app` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:307:24
+   --> correctness/KL1010.yaml:306:24
     |
-307 |     matchLabels: {app: web app}
+306 |     matchLabels: {app: web app}
     |                        ^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `web-app`; free text belongs in an annotation
 
 error[KL1010]: selector label value `front end` of `role` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:319:29
+   --> correctness/KL1010.yaml:318:29
     |
-319 |         matchLabels: {role: front end}
+318 |         matchLabels: {role: front end}
     |                             ^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
 
 error[KL1010]: selector label value `a@b` of `team` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:331:29
+   --> correctness/KL1010.yaml:330:29
     |
-331 |         matchLabels: {team: "a@b"}
+330 |         matchLabels: {team: "a@b"}
     |                             ^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `a-b`; free text belongs in an annotation
 
 error[KL1010]: selector label value `fast disk` of `disk` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:356:29
+   --> correctness/KL1010.yaml:355:29
     |
-356 |         matchLabels: {disk: fast disk}
+355 |         matchLabels: {disk: fast disk}
     |                             ^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `fast-disk`; free text belongs in an annotation
 
 error[KL1010]: selector label value `fast disk` of `disk` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:375:33
+   --> correctness/KL1010.yaml:374:33
     |
-375 |             matchLabels: {disk: fast disk}
+374 |             matchLabels: {disk: fast disk}
     |                                 ^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `fast-disk`; free text belongs in an annotation
 
 error[KL1010]: selector expression key `release track` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:386:12
+   --> correctness/KL1010.yaml:385:12
     |
-386 |     - key: release track
+385 |     - key: release track
     |            ^^^^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `release-track`
 
 error[KL1010]: selector expression value `next week` of `release track` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:388:24
+   --> correctness/KL1010.yaml:387:24
     |
-388 |       values: [stable, "next week"]
+387 |       values: [stable, "next week"]
     |                        ^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `next-week`; free text belongs in an annotation
 
 error[KL1010]: selector expression value `front end` of `tier` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:389:45
+   --> correctness/KL1010.yaml:388:45
     |
-389 |     - {key: tier, operator: NotIn, values: ["front end"]}
+388 |     - {key: tier, operator: NotIn, values: ["front end"]}
     |                                             ^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
 
 error[KL1010]: selector expression key `zoné` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:390:13
+   --> correctness/KL1010.yaml:389:13
     |
-390 |     - {key: "zoné", operator: DoesNotExist}
+389 |     - {key: "zoné", operator: DoesNotExist}
     |             ^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: selector expression key `` is invalid: its name part must be non-empty
-   --> correctness/KL1010.yaml:407:30
+   --> correctness/KL1010.yaml:406:30
     |
-407 |     matchExpressions: [{key: ~, operator: In, values: [web]}]
+406 |     matchExpressions: [{key: ~, operator: In, values: [web]}]
     |                              ^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: selector expression value `a@b` of `team` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:419:63
+   --> correctness/KL1010.yaml:418:63
     |
-419 |         matchExpressions: [{key: team, operator: In, values: ["a@b"]}]
+418 |         matchExpressions: [{key: team, operator: In, values: ["a@b"]}]
     |                                                               ^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `a-b`; free text belongs in an annotation
 
 error[KL1010]: selector label key `app tier` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:432:25
+   --> correctness/KL1010.yaml:431:25
     |
-432 |           matchLabels: {app tier: cache}
+431 |           matchLabels: {app tier: cache}
     |                         ^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app-tier`
 
 error[KL1010]: selector expression value `web app` of `app` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:456:53
+   --> correctness/KL1010.yaml:455:53
     |
-456 |                 - {key: app, operator: In, values: ["web app"]}
+455 |                 - {key: app, operator: In, values: ["web app"]}
     |                                                     ^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `web-app`; free text belongs in an annotation
 
 error[KL1010]: selector label value `data team` of `team` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:473:31
+   --> correctness/KL1010.yaml:472:31
     |
-473 |           matchLabels: {team: "data team"}
+472 |           matchLabels: {team: "data team"}
     |                               ^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `data-team`; free text belongs in an annotation
 
 error[KL1010]: node selector expression key `disk type` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:489:19
+   --> correctness/KL1010.yaml:488:19
     |
-489 |           - {key: disk type, operator: Exists}
+488 |           - {key: disk type, operator: Exists}
     |                   ^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `disk-type`
 
 error[KL1010]: node selector expression value `zoné a` of `zone` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:501:153
+   --> correctness/KL1010.yaml:500:153
     |
-501 |   affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: zone, operator: In, values: ["zoné a"]}]}]}}}
+500 |   affinity: {nodeAffinity: {requiredDuringSchedulingIgnoredDuringExecution: {nodeSelectorTerms: [{matchExpressions: [{key: zone, operator: In, values: ["zoné a"]}]}]}}}
     |                                                                                                                                                         ^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`; free text belongs in an annotation
 
 error[KL1010]: node selector expression key `zone/a/b` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
-   --> correctness/KL1010.yaml:517:36
+   --> correctness/KL1010.yaml:516:36
     |
-517 |           matchExpressions: [{key: "zone/a/b", operator: Exists}]
+516 |           matchExpressions: [{key: "zone/a/b", operator: Exists}]
     |                                    ^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: selector label key `a/b/c` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
-   --> correctness/KL1010.yaml:600:41
+   --> correctness/KL1010.yaml:599:41
     |
-600 |           labelSelector: {matchLabels: {a/b/c: web}}
+599 |           labelSelector: {matchLabels: {a/b/c: web}}
     |                                         ^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: node selector expression value `batch pool` of `pool` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:621:73
+   --> correctness/KL1010.yaml:620:73
     |
-621 |                 - matchExpressions: [{key: pool, operator: In, values: ["batch pool"]}]
+620 |                 - matchExpressions: [{key: pool, operator: In, values: ["batch pool"]}]
     |                                                                         ^^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `batch-pool`; free text belongs in an annotation
 
 error[KL1010]: selector label value `front end` of `tier` is invalid: must be empty, or contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:633:43
+   --> correctness/KL1010.yaml:632:43
     |
-633 |     matchLabels: &labels {app: web, tier: "front end"}
+632 |     matchLabels: &labels {app: web, tier: "front end"}
     |                                           ^^^^^^^^^^^
   = help: use letters, digits, `-`, `_` and `.`, for example `front-end`; free text belongs in an annotation
 
 error[KL1010]: topology key `node name` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:746:22
+   --> correctness/KL1010.yaml:745:22
     |
-746 |       - topologyKey: node name
+745 |       - topologyKey: node name
     |                      ^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `node-name`
 
 error[KL1010]: topology key `` is invalid: its name part must be non-empty
-   --> correctness/KL1010.yaml:761:22
+   --> correctness/KL1010.yaml:760:22
     |
-761 |       - topologyKey: ""
+760 |       - topologyKey: ""
     |                      ^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
 
 error[KL1010]: match label key `pod template hash` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:785:51
+   --> correctness/KL1010.yaml:784:51
     |
-785 |               matchLabelKeys: [pod-template-hash, "pod template hash"]
+784 |               matchLabelKeys: [pod-template-hash, "pod template hash"]
     |                                                   ^^^^^^^^^^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `pod-template-hash`
 
 error[KL1010]: mismatch label key `team/a/b` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
-   --> correctness/KL1010.yaml:791:234
+   --> correctness/KL1010.yaml:790:234
     |
-791 | {apiVersion: v1, kind: Pod, metadata: {name: affinity-mismatch-keys}, spec: {affinity: {podAffinity: {requiredDuringSchedulingIgnoredDuringExecution: [{topologyKey: zone, labelSelector: {matchLabels: {app: web}}, mismatchLabelKeys: [team/a/b]}]}}, containers: [{name: app, image: "app:1.0"}]}}
+790 | {apiVersion: v1, kind: Pod, metadata: {name: affinity-mismatch-keys}, spec: {affinity: {podAffinity: {requiredDuringSchedulingIgnoredDuringExecution: [{topologyKey: zone, labelSelector: {matchLabels: {app: web}}, mismatchLabelKeys: [team/a/b]}]}}, containers: [{name: app, image: "app:1.0"}]}}
     |                                                                                                                                                                                                                                          ^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: match label key `Zone Group` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:805:22
+   --> correctness/KL1010.yaml:804:22
     |
-805 |     matchLabelKeys: ["Zone Group"]
+804 |     matchLabelKeys: ["Zone Group"]
     |                      ^^^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `Zone-Group`
 
 error[KL1010]: topology key `` is invalid: its name part must be non-empty
-   --> correctness/KL1010.yaml:819:22
+   --> correctness/KL1010.yaml:818:22
     |
-819 |       - topologyKey: ~
+818 |       - topologyKey: ~
     |                      ^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
 
 error[KL1010]: match label key `` is invalid: its name part must be non-empty
-   --> correctness/KL1010.yaml:836:26
+   --> correctness/KL1010.yaml:835:26
     |
-836 |         matchLabelKeys: [~]
+835 |         matchLabelKeys: [~]
     |                          ^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `app.kubernetes.io/name`
 
 error[KL1010]: topology key `zöne/région` is invalid: its prefix must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1010.yaml:850:22
+   --> correctness/KL1010.yaml:849:22
     |
-850 |       - topologyKey: zöne/région
+849 |       - topologyKey: zöne/région
     |                      ^^^^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `topology.kubernetes.io/zone`
 
 error[KL1010]: mismatch label key `bad key` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:867:29
+   --> correctness/KL1010.yaml:866:29
     |
-867 |         mismatchLabelKeys: [bad key]
+866 |         mismatchLabelKeys: [bad key]
     |                             ^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-key`
 
 error[KL1010]: topology key `bad zone` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:882:22
+   --> correctness/KL1010.yaml:881:22
     |
-882 |         topologyKey: bad zone
+881 |         topologyKey: bad zone
     |                      ^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-zone`
 
 error[KL1010]: match label key `bad sts` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:907:134
+   --> correctness/KL1010.yaml:906:134
     |
-907 |       - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: web}}, matchLabelKeys: [bad sts]}
+906 |       - {maxSkew: 1, topologyKey: zone, whenUnsatisfiable: DoNotSchedule, labelSelector: {matchLabels: {app: web}}, matchLabelKeys: [bad sts]}
     |                                                                                                                                      ^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-sts`
 
 error[KL1010]: topology key `bad cron` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
-   --> correctness/KL1010.yaml:928:48
+   --> correctness/KL1010.yaml:927:48
     |
-928 |                 podAffinityTerm: {topologyKey: bad cron, labelSelector: {matchLabels: {app: web}}}
+927 |                 podAffinityTerm: {topologyKey: bad cron, labelSelector: {matchLabels: {app: web}}}
     |                                                ^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-cron`
 

@@ -52,534 +52,534 @@ error[KL1008]: `team/reader` is not a valid `ClusterRole` name: may not contain 
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `Team_A` in `metadata.namespace` is not a valid namespace name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-  --> correctness/KL1008.yaml:49:14
+  --> correctness/KL1008.yaml:48:14
    |
-49 |   namespace: Team_A
+48 |   namespace: Team_A
    |              ^^^^^^
   = help: use lowercase letters, digits and `-`, for example `team-a`
 
 error[KL1008]: `Team_A` in `metadata.namespace` is not a valid namespace name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-  --> correctness/KL1008.yaml:96:14
+  --> correctness/KL1008.yaml:94:14
    |
-96 |   namespace: Team_A
+94 |   namespace: Team_A
    |              ^^^^^^
   = help: use lowercase letters, digits and `-`, for example `team-a`
 
 error[KL1008]: `Team_A` in `metadata.namespace` is not a valid namespace name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-   --> correctness/KL1008.yaml:103:14
+   --> correctness/KL1008.yaml:101:14
     |
-103 |   namespace: Team_A
+101 |   namespace: Team_A
     |              ^^^^^^
   = help: use lowercase letters, digits and `-`, for example `team-a`
 
 error[KL1008]: `Team_A` is not a valid `Namespace` name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-   --> correctness/KL1008.yaml:109:9
+   --> correctness/KL1008.yaml:107:9
     |
-109 |   name: Team_A
+107 |   name: Team_A
     |         ^^^^^^
   = help: use lowercase letters, digits and `-`, for example `team-a`
 
 error[KL1008]: `price-$5` is not a valid `ConfigMap` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:173:9
+   --> correctness/KL1008.yaml:172:9
     |
-173 |   name: price-$5
+172 |   name: price-$5
     |         ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `price-5`
 
 error[KL1008]: `a/b` is not a valid `PodDisruptionBudget` name: may not contain '/'
-   --> correctness/KL1008.yaml:179:9
+   --> correctness/KL1008.yaml:178:9
     |
-179 |   name: a/b
+178 |   name: a/b
     |         ^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `a%b` is not a valid `PodDisruptionBudget` name: may not contain '%'
-   --> correctness/KL1008.yaml:184:9
+   --> correctness/KL1008.yaml:183:9
     |
-184 |   name: a%b
+183 |   name: a%b
     |         ^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `..` is not a valid `PodDisruptionBudget` name: may not be '..'
-   --> correctness/KL1008.yaml:189:9
+   --> correctness/KL1008.yaml:188:9
     |
-189 |   name: ".."
+188 |   name: ".."
     |         ^^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `web.v2` is not a valid `StatefulSet` name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-   --> correctness/KL1008.yaml:211:9
+   --> correctness/KL1008.yaml:210:9
     |
-211 |   name: web.v2
+210 |   name: web.v2
     |         ^^^^^^
   = help: use lowercase letters, digits and `-`, for example `web-v2`
 
 error[KL1008]: `Web` is not a valid `StatefulSet` name: must contain only lowercase letters, digits and `-`, and start and end with a letter or digit
-   --> correctness/KL1008.yaml:216:9
+   --> correctness/KL1008.yaml:215:9
     |
-216 |   name: Web
+215 |   name: Web
     |         ^^^
   = help: use lowercase letters, digits and `-`, for example `web`
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `StatefulSet` name: must be no more than 63 characters
-   --> correctness/KL1008.yaml:221:9
+   --> correctness/KL1008.yaml:220:9
     |
-221 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+220 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the name to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `CronJob` name: must be no more than 52 characters
-   --> correctness/KL1008.yaml:238:9
+   --> correctness/KL1008.yaml:237:9
     |
-238 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+237 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the name to at most 52 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `Job` name: must be no more than 63 characters
-   --> correctness/KL1008.yaml:255:9
+   --> correctness/KL1008.yaml:254:9
     |
-255 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+254 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the name to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `Job` name: must be no more than 63 characters
-   --> correctness/KL1008.yaml:260:9
+   --> correctness/KL1008.yaml:259:9
     |
-260 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+259 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the name to at most 63 characters
 
 error[KL1008]: `Bad_Name-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:287:17
+   --> correctness/KL1008.yaml:286:17
     |
-287 |   generateName: Bad_Name-
+286 |   generateName: Bad_Name-
     |                 ^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-name-`
 
 error[KL1008]: `web_` in `metadata.generateName` is not a valid `Deployment` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:292:17
+   --> correctness/KL1008.yaml:291:17
     |
-292 |   generateName: web_
+291 |   generateName: web_
     |                 ^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `web-`
 
 error[KL1008]: `a.b-` in `metadata.generateName` is not a valid `Namespace` name prefix: must contain only lowercase letters, digits and `-`, and start with a letter or digit
-   --> correctness/KL1008.yaml:297:17
+   --> correctness/KL1008.yaml:296:17
     |
-297 |   generateName: a.b-
+296 |   generateName: a.b-
     |                 ^^^^
   = help: use lowercase letters, digits and `-`, for example `a-b-`
 
 error[KL1008]: `-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:302:17
+   --> correctness/KL1008.yaml:301:17
     |
-302 |   generateName: "-"
+301 |   generateName: "-"
     |                 ^^^
   = help: use lowercase letters, digits, `-` and `.`, starting with a letter or digit, and optionally ending with `-`
 
 error[KL1008]: `a.-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: a part between dots cannot start with `-`
-   --> correctness/KL1008.yaml:308:17
+   --> correctness/KL1008.yaml:307:17
     |
-308 |   generateName: a.-
+307 |   generateName: a.-
     |                 ^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `a-`
 
 error[KL1008]: `café-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:313:17
+   --> correctness/KL1008.yaml:312:17
     |
-313 |   generateName: "café-"
+312 |   generateName: "café-"
     |                 ^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, starting with a letter or digit, and optionally ending with `-`
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must be no more than 253 characters
-   --> correctness/KL1008.yaml:319:17
+   --> correctness/KL1008.yaml:318:17
     |
-319 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+318 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 253 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `Namespace` name prefix: must be no more than 63 characters
-   --> correctness/KL1008.yaml:324:17
+   --> correctness/KL1008.yaml:323:17
     |
-324 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+323 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `Namespace` name prefix: must be no more than 63 characters
-   --> correctness/KL1008.yaml:329:17
+   --> correctness/KL1008.yaml:328:17
     |
-329 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-
+328 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `StatefulSet` name prefix: must be no more than 63 characters
-   --> correctness/KL1008.yaml:334:17
+   --> correctness/KL1008.yaml:333:17
     |
-334 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-
+333 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `Service` name prefix: must be no more than 63 characters
-   --> correctness/KL1008.yaml:339:17
+   --> correctness/KL1008.yaml:338:17
     |
-339 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+338 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 63 characters
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `CronJob` name prefix: must be no more than 47 characters
-   --> correctness/KL1008.yaml:381:17
+   --> correctness/KL1008.yaml:380:17
     |
-381 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+380 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 47 characters
 
 error[KL1008]: `a/b-` in `metadata.generateName` is not a valid `PodDisruptionBudget` name prefix: may not contain '/'
-   --> correctness/KL1008.yaml:409:17
+   --> correctness/KL1008.yaml:408:17
     |
-409 |   generateName: a/b-
+408 |   generateName: a/b-
     |                 ^^^^
   = help: remove `/` and `%` from the prefix; other characters are allowed
 
 error[KL1008]: `1abc-` in `metadata.generateName` is not a valid `Service` name prefix: must contain only lowercase letters, digits and `-`, and start with a letter
-   --> correctness/KL1008.yaml:417:17
+   --> correctness/KL1008.yaml:416:17
     |
-417 |   generateName: 1abc-
+416 |   generateName: 1abc-
     |                 ^^^^^
   = help: use lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `Web-` in `metadata.generateName` is not a valid `Service` name prefix: must contain only lowercase letters, digits and `-`, and start with a letter
-   --> correctness/KL1008.yaml:422:17
+   --> correctness/KL1008.yaml:421:17
     |
-422 |   generateName: Web-
+421 |   generateName: Web-
     |                 ^^^^
   = help: use lowercase letters, digits and `-`, for example `web-`
 
 error[KL1008]: `1-` in `metadata.generateName` is not a valid `Service` name prefix: must contain only lowercase letters, digits and `-`, and start with a letter
-   --> correctness/KL1008.yaml:429:17
+   --> correctness/KL1008.yaml:428:17
     |
-429 |   generateName: 1-
+428 |   generateName: 1-
     |                 ^^
   = help: use lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `Bad_Gen-` in `metadata.generateName` is not a valid `ReplicationController` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:484:17
+   --> correctness/KL1008.yaml:483:17
     |
-484 |   generateName: Bad_Gen-
+483 |   generateName: Bad_Gen-
     |                 ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-gen-`
 
 error[KL1008]: `Bad_Gen-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:490:17
+   --> correctness/KL1008.yaml:489:17
     |
-490 |   generateName: Bad_Gen-
+489 |   generateName: Bad_Gen-
     |                 ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-gen-`
 
 error[KL1008]: `Bad_Name` is not a valid `ConfigMap` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:496:9
+   --> correctness/KL1008.yaml:495:9
     |
-496 |   name: Bad_Name
+495 |   name: Bad_Name
     |         ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-name`
 
 error[KL1008]: `Bad_Prefix-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:497:17
+   --> correctness/KL1008.yaml:496:17
     |
-497 |   generateName: Bad_Prefix-
+496 |   generateName: Bad_Prefix-
     |                 ^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-prefix-`
 
 error[KL1008]: `Bad_Flow-` in `metadata.generateName` is not a valid `ConfigMap` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:500:60
+   --> correctness/KL1008.yaml:499:60
     |
-500 | {apiVersion: v1, kind: ConfigMap, metadata: {generateName: "Bad_Flow-"}}
+499 | {apiVersion: v1, kind: ConfigMap, metadata: {generateName: "Bad_Flow-"}}
     |                                                            ^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `bad-flow-`
 
 error[KL1008]: `Worker_1` is not a valid `Node` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:506:9
+   --> correctness/KL1008.yaml:505:9
     |
-506 |   name: Worker_1
+505 |   name: Worker_1
     |         ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `worker-1`
 
 error[KL1008]: `gVisor` is not a valid `RuntimeClass` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:511:9
+   --> correctness/KL1008.yaml:510:9
     |
-511 |   name: gVisor
+510 |   name: gVisor
     |         ^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `gvisor`
 
 error[KL1008]: `web:http` is not a valid `EndpointSlice` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:517:9
+   --> correctness/KL1008.yaml:516:9
     |
-517 |   name: web:http
+516 |   name: web:http
     |         ^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `web-http`
 
 error[KL1008]: `GPU_` in `metadata.generateName` is not a valid `DeviceClass` name prefix: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-   --> correctness/KL1008.yaml:525:17
+   --> correctness/KL1008.yaml:524:17
     |
-525 |   generateName: GPU_
+524 |   generateName: GPU_
     |                 ^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `gpu-`
 
 error[KL1008]: `node/worker-1` is not a valid `CertificateSigningRequest` name: may not contain '/'
-   --> correctness/KL1008.yaml:531:9
+   --> correctness/KL1008.yaml:530:9
     |
-531 |   name: node/worker-1
+530 |   name: node/worker-1
     |         ^^^^^^^^^^^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `Fast_Runtime` is not a valid `RuntimeClass` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:605:67
+   --> correctness/KL1008.yaml:604:67
     |
-605 | {apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
+604 | {apiVersion: node.k8s.io/v1, kind: RuntimeClass, metadata: {name: "Fast_Runtime"}, handler: runc}
     |                                                                   ^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `fast-runtime`
 
 error[KL1008]: `nœud-1` is not a valid `Node` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:610:9
+   --> correctness/KL1008.yaml:609:9
     |
-610 |   name: nœud-1
+609 |   name: nœud-1
     |         ^^^^^^
   = help: use lowercase letters, digits, `-` and `.`, starting and ending with a letter or digit
 
 error[KL1008]: `web` is not a valid `IPAddress` name: must be an IPv4 or IPv6 address
-   --> correctness/KL1008.yaml:617:9
+   --> correctness/KL1008.yaml:616:9
     |
-617 |   name: web
+616 |   name: web
     |         ^^^
   = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
 
 error[KL1008]: `2001:DB8:0::1` is not a valid `IPAddress` name: must be written in canonical form
-   --> correctness/KL1008.yaml:623:9
+   --> correctness/KL1008.yaml:622:9
     |
-623 |   name: "2001:DB8:0::1"
+622 |   name: "2001:DB8:0::1"
     |         ^^^^^^^^^^^^^^^
   = help: write the address as `2001:db8::1`
 
 error[KL1008]: `010.0.0.1` is not a valid `IPAddress` name: must not have leading zeros
-   --> correctness/KL1008.yaml:629:9
+   --> correctness/KL1008.yaml:628:9
     |
-629 |   name: 010.0.0.1
+628 |   name: 010.0.0.1
     |         ^^^^^^^^^
   = help: remove the leading zeros from each part of the address
 
 error[KL1008]: `::ffff:10.0.0.1` is not a valid `IPAddress` name: must not be an IPv4-mapped IPv6 address
-   --> correctness/KL1008.yaml:635:9
+   --> correctness/KL1008.yaml:634:9
     |
-635 |   name: "::ffff:10.0.0.1"
+634 |   name: "::ffff:10.0.0.1"
     |         ^^^^^^^^^^^^^^^^^
   = help: write the address as `10.0.0.1`
 
 error[KL1008]: `10.0.0.` in `metadata.generateName` is not a valid `IPAddress` name prefix: must be an IPv4 or IPv6 address
-   --> correctness/KL1008.yaml:642:17
+   --> correctness/KL1008.yaml:641:17
     |
-642 |   generateName: 10.0.0.
+641 |   generateName: 10.0.0.
     |                 ^^^^^^^
   = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
 
 error[KL1008]: `ip-` in `metadata.generateName` is not a valid `IPAddress` name prefix: must be an IPv4 or IPv6 address
-   --> correctness/KL1008.yaml:649:17
+   --> correctness/KL1008.yaml:648:17
     |
-649 |   generateName: ip-
+648 |   generateName: ip-
     |                 ^^^
   = help: use the IP address the object stands for, such as `10.96.0.10` or `2001:db8::a`
 
 error[KL1008]: `pods` is not a valid `StorageVersion` name: must have the form `<group>.<resource>`
-   --> correctness/KL1008.yaml:677:9
+   --> correctness/KL1008.yaml:676:9
     |
-677 |   name: pods
+676 |   name: pods
     |         ^^^^
   = help: use the API group, a `.` and the resource, such as `apps.deployments`
 
 error[KL1008]: `apps.Deployments` is not a valid `StorageVersion` name: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
-   --> correctness/KL1008.yaml:683:9
+   --> correctness/KL1008.yaml:682:9
     |
-683 |   name: apps.Deployments
+682 |   name: apps.Deployments
     |         ^^^^^^^^^^^^^^^^
   = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `Apps.deployments` is not a valid `StorageVersion` name: the group before the last `.` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:689:9
+   --> correctness/KL1008.yaml:688:9
     |
-689 |   name: Apps.deployments
+688 |   name: Apps.deployments
     |         ^^^^^^^^^^^^^^^^
   = help: use the API group, a `.` and the resource, such as `apps.deployments`
 
 error[KL1008]: `apps.1a` is not a valid `StorageVersion` name: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
-   --> correctness/KL1008.yaml:695:9
+   --> correctness/KL1008.yaml:694:9
     |
-695 |   name: apps.1a
+694 |   name: apps.1a
     |         ^^^^^^^
   = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `apps.d-` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
-   --> correctness/KL1008.yaml:705:17
+   --> correctness/KL1008.yaml:704:17
     |
-705 |   generateName: apps.d-
+704 |   generateName: apps.d-
     |                 ^^^^^^^
   = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `apps.` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the resource after the last `.` must contain only lowercase letters, digits and `-`, start with a letter and end with a letter or digit
-   --> correctness/KL1008.yaml:711:17
+   --> correctness/KL1008.yaml:710:17
     |
-711 |   generateName: apps.
+710 |   generateName: apps.
     |                 ^^^^^
   = help: write the resource with at most 63 lowercase letters, digits and `-`, starting with a letter
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` in `metadata.generateName` is not a valid `StorageVersion` name prefix: the name the server generates from its first 58 characters and 5 random ones must have the form `<group>.<resource>`
-   --> correctness/KL1008.yaml:717:17
+   --> correctness/KL1008.yaml:716:17
     |
-717 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pods
+716 |   generateName: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pods
     |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten the prefix to at most 58 characters, or set `metadata.name`
 
 error[KL1008]: `a:b` is not a valid `LeaseCandidate` name: must contain only letters, digits, `-`, `_` and `.`
-   --> correctness/KL1008.yaml:750:9
+   --> correctness/KL1008.yaml:749:9
     |
-750 |   name: "a:b"
+749 |   name: "a:b"
     |         ^^^^^
   = help: use only letters, digits, `-`, `_` and `.`
 
 error[KL1008]: `..a` is not a valid `LeaseCandidate` name: may not start with `..`
-   --> correctness/KL1008.yaml:760:9
+   --> correctness/KL1008.yaml:759:9
     |
-760 |   name: ..a
+759 |   name: ..a
     |         ^^^
   = help: start it with a letter, a digit, `-`, `_` or a single `.`
 
 error[KL1008]: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...` is not a valid `LeaseCandidate` name: must be no more than 253 characters
-   --> correctness/KL1008.yaml:770:9
+   --> correctness/KL1008.yaml:769:9
     |
-770 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+769 |   name: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: shorten it to at most 253 characters
 
 error[KL1008]: `a:b-` in `metadata.generateName` is not a valid `LeaseCandidate` name prefix: must contain only letters, digits, `-`, `_` and `.`
-   --> correctness/KL1008.yaml:782:17
+   --> correctness/KL1008.yaml:781:17
     |
-782 |   generateName: "a:b-"
+781 |   generateName: "a:b-"
     |                 ^^^^^^
   = help: use only letters, digits, `-`, `_` and `.`
 
 error[KL1008]: `v1.example.com` is not a valid `APIService` name: must be `<spec.version>.<spec.group>`
-   --> correctness/KL1008.yaml:847:9
+   --> correctness/KL1008.yaml:846:9
     |
-847 |   name: v1.example.com
+846 |   name: v1.example.com
     |         ^^^^^^^^^^^^^^
   = help: name it `v1beta1.example.com`
 
 error[KL1008]: `example.com.v1beta1` is not a valid `APIService` name: must be `<spec.version>.<spec.group>`
-   --> correctness/KL1008.yaml:857:9
+   --> correctness/KL1008.yaml:856:9
     |
-857 |   name: example.com.v1beta1
+856 |   name: example.com.v1beta1
     |         ^^^^^^^^^^^^^^^^^^^
   = help: name it `v1beta1.example.com`
 
 error[KL1008]: `v1beta1/example.com` is not a valid `APIService` name: may not contain '/'
-   --> correctness/KL1008.yaml:867:9
+   --> correctness/KL1008.yaml:866:9
     |
-867 |   name: v1beta1/example.com
+866 |   name: v1beta1/example.com
     |         ^^^^^^^^^^^^^^^^^^^
   = help: name it `v1beta1.example.com`
 
 error[KL1008]: `v1` is not a valid `APIService` name: must be `<spec.version>.<spec.group>`
-   --> correctness/KL1008.yaml:877:9
+   --> correctness/KL1008.yaml:876:9
     |
-877 |   name: v1
+876 |   name: v1
     |         ^^
   = help: name it `v1.`
 
 error[KL1008]: `v1beta1.example.com` in `metadata.generateName` is not a valid `APIService` name prefix: the server adds random characters to it, so the name never matches `spec.version` and `spec.group`
-   --> correctness/KL1008.yaml:888:17
+   --> correctness/KL1008.yaml:887:17
     |
-888 |   generateName: v1beta1.example.com
+887 |   generateName: v1beta1.example.com
     |                 ^^^^^^^^^^^^^^^^^^^
   = help: set `metadata.name: v1beta1.example.com` instead of `generateName`
 
 error[KL1008]: `v1-` in `metadata.generateName` is not a valid `APIService` name prefix: must be `<spec.version>.<spec.group>`
-   --> correctness/KL1008.yaml:899:17
+   --> correctness/KL1008.yaml:898:17
     |
-899 |   generateName: v1-
+898 |   generateName: v1-
     |                 ^^^
   = help: name it `v1beta1.example.com`
 
 error[KL1008]: `bundle1` is not a valid `ClusterTrustBundle` name: must start with `spec.signerName`, with `:` for `/`, and a `:`
-   --> correctness/KL1008.yaml:947:9
+   --> correctness/KL1008.yaml:946:9
     |
-947 |   name: bundle1
+946 |   name: bundle1
     |         ^^^^^^^
   = help: start the name with `example.com:mysigner:`
 
 error[KL1008]: `example.com:other:bundle1` is not a valid `ClusterTrustBundle` name: must start with `spec.signerName`, with `:` for `/`, and a `:`
-   --> correctness/KL1008.yaml:967:9
+   --> correctness/KL1008.yaml:966:9
     |
-967 |   name: example.com:other:bundle1
+966 |   name: example.com:other:bundle1
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: start the name with `example.com:mysigner:`
 
 error[KL1008]: `example.com:mysigner:Bundle_1` is not a valid `ClusterTrustBundle` name: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-   --> correctness/KL1008.yaml:987:9
+   --> correctness/KL1008.yaml:986:9
     |
-987 |   name: example.com:mysigner:Bundle_1
+986 |   name: example.com:mysigner:Bundle_1
     |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
 
 error[KL1008]: `example.com:mysigner:a:b` is not a valid `ClusterTrustBundle` name: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-    --> correctness/KL1008.yaml:1007:9
+    --> correctness/KL1008.yaml:1006:9
      |
-1007 |   name: example.com:mysigner:a:b
+1006 |   name: example.com:mysigner:a:b
      |         ^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
 
 error[KL1008]: `example.com:mysigner:-` in `metadata.generateName` is not a valid `ClusterTrustBundle` name prefix: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start with a letter or digit
-    --> correctness/KL1008.yaml:1028:17
+    --> correctness/KL1008.yaml:1027:17
      |
-1028 |   generateName: "example.com:mysigner:-"
+1027 |   generateName: "example.com:mysigner:-"
      |                 ^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
 
 error[KL1008]: `a:b` is not a valid `ClusterTrustBundle` name: must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-    --> correctness/KL1008.yaml:1049:9
+    --> correctness/KL1008.yaml:1048:9
      |
-1049 |   name: "a:b"
+1048 |   name: "a:b"
      |         ^^^^^
   = help: use lowercase letters, digits, `-` and `.`, for example `a-b`
 
 error[KL1008]: `v1.metrics` is not a valid `APIService` name: must be `<spec.version>.<spec.group>`
-    --> correctness/KL1008.yaml:1147:76
+    --> correctness/KL1008.yaml:1146:76
      |
-1147 | {apiVersion: apiregistration.k8s.io/v1, kind: APIService, metadata: {name: v1.metrics}, spec: {group: metrics.k8s.io, version: v1beta1, groupPriorityMinimum: 100, versionPriority: 10}}
+1146 | {apiVersion: apiregistration.k8s.io/v1, kind: APIService, metadata: {name: v1.metrics}, spec: {group: metrics.k8s.io, version: v1beta1, groupPriorityMinimum: 100, versionPriority: 10}}
      |                                                                            ^^^^^^^^^^
   = help: name it `v1beta1.metrics.k8s.io`
 
 error[KL1008]: `x%y` is not a valid `APIService` name: may not contain '%'
-    --> correctness/KL1008.yaml:1154:9
+    --> correctness/KL1008.yaml:1153:9
      |
-1154 |   name: x%y
+1153 |   name: x%y
      |         ^^^
   = help: remove `/` and `%` from the name; other characters are allowed
 
 error[KL1008]: `example.com:mysigner:bündel` is not a valid `ClusterTrustBundle` name: the part after `example.com:mysigner:` must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
-    --> correctness/KL1008.yaml:1192:9
+    --> correctness/KL1008.yaml:1191:9
      |
-1192 |   name: example.com:mysigner:bündel
+1191 |   name: example.com:mysigner:bündel
      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: use lowercase letters, digits, `-` and `.` after `example.com:mysigner:`, each part between dots starting and ending with a letter or digit
 
 error[KL1008]: `example.com:mysigner:a.-` in `metadata.generateName` is not a valid `ClusterTrustBundle` name prefix: the name the server generates from it has a part between dots that starts with `-`
-    --> correctness/KL1008.yaml:1214:17
+    --> correctness/KL1008.yaml:1213:17
      |
-1214 |   generateName: "example.com:mysigner:a.-"
+1213 |   generateName: "example.com:mysigner:a.-"
      |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: end the prefix with a letter or digit, or set `metadata.name`
 
 error[KL1008]: `example.com:bbbbbbbbbbbbbbbbbbbb...` in `metadata.generateName` is not a valid `ClusterTrustBundle` name prefix: the server keeps only its first 58 characters, which cut the signer short
-    --> correctness/KL1008.yaml:1234:17
+    --> correctness/KL1008.yaml:1233:17
      |
-1234 |   generateName: example.com:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:bundle-
+1233 |   generateName: example.com:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:bundle-
      |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: set `metadata.name` instead of `generateName`
 

@@ -114,7 +114,6 @@ spec:
     - port: 5432
 ---
 # Not reported: a custom resource named Endpoints.
-# e2e-skip: a custom resource without its definition, which kubectl cannot look up
 apiVersion: example.com/v1
 kind: Endpoints
 metadata:

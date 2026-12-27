@@ -132,7 +132,6 @@ spec:
       hostPID: true
 ---
 # Not reported: a custom resource with a pod-like shape.
-# e2e-skip: a custom resource, unknown to the server
 apiVersion: example.com/v1
 kind: Deployment
 metadata:

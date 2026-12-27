@@ -175,7 +175,6 @@ spec:
     ports: {containerPort: 80, hostPort: 8080}
 ---
 # Not reported: a custom resource shaped like a pod.
-# e2e-skip: a custom resource the server does not know
 apiVersion: example.com/v1
 kind: Runner
 metadata:

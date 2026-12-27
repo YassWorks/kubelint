@@ -96,7 +96,7 @@ four for binary size, and upstream no longer supports 1.34 once 1.38 is out); th
 - [x] KL1008 checks the names that depend on the object's `spec`: an APIService name is
   `<spec.version>.<spec.group>`, and a ClusterTrustBundle name starts with its
   `spec.signerName`
-- [ ] The end to end check creates CustomResourceDefinitions for the `example.com`
+- [x] The end to end check creates CustomResourceDefinitions for the `example.com`
   kinds of the fixtures, so their cases no longer need `# e2e-skip`
 - [x] KL2004 reports a container's `hostCgroupNamespace: true`, a field new in 1.38 that
   the `baseline` host namespaces check of v1.38.0 forbids
@@ -199,9 +199,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1008 does not check the names of custom resources, which the server checks as DNS
   subdomains: a manifest does not say whether a kind is a custom resource, an aggregated
   API or a configuration file (decision in `rules/README.md`). The end to end check
-  could create CustomResourceDefinitions first, which a trial did with
-  `kubectl apply` and `kubectl wait --for=condition=Established`, to check the
-  `example.com` cases of other rules that now carry `# e2e-skip`.
+  defines the `example.com` kinds, so the KL1008 case with such a name carries
+  `# e2e-skip` for this reason.
 
 - The CLI tests repeat their helpers: `without_timing` and a temporary project type are
   written again in `crates/kubelint/tests/cli.rs`, `gitignore.rs` and `fix.rs`. A shared

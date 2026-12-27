@@ -418,7 +418,6 @@ data:
   released: 2024-01-01
 ---
 # Not reported: a custom resource.
-# e2e-skip: the API server does not know the kind
 apiVersion: example.com/v1
 kind: Widget
 metadata:

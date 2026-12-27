@@ -136,16 +136,16 @@ warning[KL2003]: container `setup` does not set `runAsNonRoot: true`
   = help: set `runAsNonRoot: true` in the container or pod `securityContext`
 
 warning[KL2003]: container `a` runs as root (`runAsUser: 0`)
-   --> security/KL2003.yaml:381:23
+   --> security/KL2003.yaml:380:23
     |
-381 |     securityContext: {runAsUser: 0.0}
+380 |     securityContext: {runAsUser: 0.0}
     |                       ^^^^^^^^^^^^^^
   = help: set a non-zero `runAsUser`, or remove it and set `runAsNonRoot: true`
 
 warning[KL2003]: container `b` runs as root (`runAsUser: 0`)
-   --> security/KL2003.yaml:384:23
+   --> security/KL2003.yaml:383:23
     |
-384 |     securityContext: {runAsUser: 0e0}
+383 |     securityContext: {runAsUser: 0e0}
     |                       ^^^^^^^^^^^^^^
   = help: set a non-zero `runAsUser`, or remove it and set `runAsNonRoot: true`
 

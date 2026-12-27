@@ -1525,13 +1525,19 @@ disagreement fails CI.
   A Pod Security needle is a check name (`privileged`, `runAsNonRoot != true`...),
   given in a rejection for a Pod and in a warning for a workload. A case the server
   rejects before the rule's stage is a disagreement too, because it proves nothing.
+- Custom resources in fixtures use the `example.com` group. Before it sends a rule's
+  cases, the check creates a CustomResourceDefinition for each `example.com` kind that
+  a case without a marker uses (an item of a `kind: List` included), with every version
+  the cases give it, and waits until the server serves it. Each kind is namespaced and
+  keeps every field, so the server checks only the `metadata` of such a case, as it
+  does for any custom resource: its name as a DNS-1123 subdomain, and its namespace.
 - A reported case that the rule's fixes change when it is linted alone is sent a second
   time after its fixes, and printed with `(fixed)`
   ([checking a fix end to end](#autofix)).
 - A case the server cannot judge carries a marker comment with the reason:
   `# e2e-skip: <reason>` on every version, `# e2e-skip 1.35: <reason>` on one (a marker
   with no reason or an unsupported version stops the run). Typical
-  reasons are custom resources, schema problems, invalid names and fields that are
+  reasons are schema problems, invalid names and fields that are
   rejected first, cases where `kubectl apply` and `kubectl create` disagree, and
   deliberate differences between the rule and the server. The
   run prints every skipped case with its reason.
@@ -1568,6 +1574,24 @@ fields, which would need markers that say nothing about the rules); for KL0001, 
 `Client` stage, which reads the server's answer to a case `kubectl` did not parse, and a
 marker on each case whose error the parser finds at the next `---` (the finding is the
 rule's answer for that case, so it belongs to it).
+
+The CustomResourceDefinitions come from the cases themselves.
+
+**Why:** most rules have a "Not reported" case for a custom resource that looks like a
+built-in kind, and a server that does not know the kind answers `no matches for kind`
+before it judges anything, so 44 such cases carried `# e2e-skip`. Defined, they show
+that the server accepts what the rules pass, and that it rejects what KL1003 and KL1008
+report on a custom resource. Deriving the definitions from the cases means a new
+`example.com` case is checked without a second file to edit. One group keeps the
+definitions apart from a misspelled or removed group that a rule must leave unknown (the
+KL1104 cases). KL1008 does not check custom resource names (`rules/README.md`), so its
+case with such a name keeps a marker.
+
+**Rejected:** a file of CustomResourceDefinitions next to the fixtures (it must list
+every kind a case uses, by hand); defining every group the embedded schemas lack (a case
+about an unknown group would then be accepted); a schema with the fields of the kind a
+custom resource imitates (the rules under test pass those cases whatever the fields
+hold, and the server checks nothing else of a custom resource without such a schema).
 
 ## Performance budget
 

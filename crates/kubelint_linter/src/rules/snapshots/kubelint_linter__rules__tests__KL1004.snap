@@ -36,79 +36,79 @@ error[KL1004]: `HorizontalPodAutoscaler` `web` in namespace `prod` is defined mo
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `ClusterRole` `reader` is defined more than once
-  --> correctness/KL1004.yaml:74:3
+  --> correctness/KL1004.yaml:73:3
    |
-74 |   name: "reader"
+73 |   name: "reader"
    |   ^^^^^^^^^^^^^^
-  --> correctness/KL1004.yaml:69:3
+  --> correctness/KL1004.yaml:68:3
    |
-69 |   name: reader
+68 |   name: reader
    |   ------------ first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `Namespace` `tools` is defined more than once
-  --> correctness/KL1004.yaml:87:3
+  --> correctness/KL1004.yaml:86:3
    |
-87 |   name: tools
+86 |   name: tools
    |   ^^^^^^^^^^^
-  --> correctness/KL1004.yaml:81:3
+  --> correctness/KL1004.yaml:80:3
    |
-81 |   name: tools
+80 |   name: tools
    |   ----------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `Namespace` `tools` is defined more than once
-  --> correctness/KL1004.yaml:93:3
+  --> correctness/KL1004.yaml:92:3
    |
-93 |   name: tools
+92 |   name: tools
    |   ^^^^^^^^^^^
-  --> correctness/KL1004.yaml:81:3
+  --> correctness/KL1004.yaml:80:3
    |
-81 |   name: tools
+80 |   name: tools
    |   ----------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `ClusterRole` `reader` is defined more than once
-  --> correctness/KL1004.yaml:98:3
+  --> correctness/KL1004.yaml:97:3
    |
-98 |   name: reader
+97 |   name: reader
    |   ^^^^^^^^^^^^
-  --> correctness/KL1004.yaml:69:3
+  --> correctness/KL1004.yaml:68:3
    |
-69 |   name: reader
+68 |   name: reader
    |   ------------ first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `RuntimeClass` `gvisor` is defined more than once
-   --> correctness/KL1004.yaml:113:3
+   --> correctness/KL1004.yaml:112:3
     |
-113 |   name: gvisor
+112 |   name: gvisor
     |   ^^^^^^^^^^^^
-   --> correctness/KL1004.yaml:106:3
+   --> correctness/KL1004.yaml:105:3
     |
-106 |   name: gvisor
+105 |   name: gvisor
     |   ------------ first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `Node` `worker-1` is defined more than once
-   --> correctness/KL1004.yaml:123:12
+   --> correctness/KL1004.yaml:122:12
     |
-123 | metadata: {name: worker-1}
+122 | metadata: {name: worker-1}
     |            ^^^^^^^^^^^^^^
-   --> correctness/KL1004.yaml:119:12
+   --> correctness/KL1004.yaml:118:12
     |
-119 | metadata: {name: worker-1, namespace: a}
+118 | metadata: {name: worker-1, namespace: a}
     |            -------------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
 error[KL1004]: `ConfigMap` `settings` is defined more than once
-   --> correctness/KL1004.yaml:176:5
+   --> correctness/KL1004.yaml:171:5
     |
-176 |     name: settings
+171 |     name: settings
     |     ^^^^^^^^^^^^^^
-   --> correctness/KL1004.yaml:172:5
+   --> correctness/KL1004.yaml:167:5
     |
-172 |     name: settings
+167 |     name: settings
     |     -------------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 

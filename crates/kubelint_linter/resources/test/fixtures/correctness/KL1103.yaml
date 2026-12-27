@@ -468,7 +468,6 @@ spec:
       "{{ .Values.nameKey }}": web
 ---
 # Not reported: a custom resource.
-# e2e-skip: the API server does not know the kind
 apiVersion: example.com/v1
 kind: Widget
 metadata:
@@ -593,7 +592,6 @@ metadata:
 "{{ .Values.specKey }}": {containers: [{name: web, image: "nginx:1.27"}]}
 ---
 # Not reported: a custom resource called Pod, without `spec`.
-# e2e-skip: the API server does not know the kind
 apiVersion: example.com/v1
 kind: Pod
 metadata:
