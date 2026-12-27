@@ -11,9 +11,9 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M8: Kubernetes 1.38, and the rest of the server's checks.** Move the version window to
-1.35 to 1.38, then close the gaps M7 found where kubelint still passes an object the
-server refuses.
+**M9: The whole `restricted` standard.** One rule per check that the `restricted` Pod
+Security Standard adds to `baseline`, off by default, then a user docs page that maps
+every check to its rule.
 
 ## Done
 
@@ -65,42 +65,13 @@ server refuses.
   terms; KL1004 and KL1008 knowing the scope of every built-in cluster-scoped kind; and
   KL1008 checking the names of the other built-in kinds. Custom resource names stay
   unchecked (`rules/README.md`).
-
-## M8: Kubernetes 1.38, and the rest of the server's checks (target: 2027-02-15)
-
-Kubernetes v1.38.0 is tagged. The version window is the latest four minor releases
-(`architecture.md`, "Version window"), so 1.38 comes in and 1.34 goes out. Then the
-checks M7 left as known gaps, each judged end to end like M7's.
-
-**Why:** a user on a 1.38 cluster cannot select it today, and the default should be the
-newest release. The M7 gaps are objects the server refuses that kubelint passes, the
-same promise as M7, and each has a server that judges it.
-
-**Rejected:** a fifth version in the window instead of dropping 1.34 (the decision keeps
-four for binary size, and upstream no longer supports 1.34 once 1.38 is out); the
-`restricted` Pod Security rules or new reliability rules first (M7's reasons hold).
-
-- [x] Import the 1.38 schemas, drop 1.34 and make 1.38 the default: `embed!`, the end
-  to end matrix in `ci.yml`, the snapshots per version, the version tests and docs. A
-  `--kubernetes-version 1.34` becomes an error, so the title carries a `!`
-- [x] Add the 1.38 deprecations and removals to the API version lifecycle tables (done
-  with the import: the lifecycle tests fail until the tables match the new window, and
-  1.38 deprecates nothing new)
-- [x] Run the discovery of object scope and name syntax (`architecture.md`) on 1.38 and
-  add its new kinds to `cluster_scoped_group` and `name_syntax` (1.38 adds no kind, and a
-  v1.38.0 server confirms both lists)
-- [x] KL1010 checks the `topologyKey`, `matchLabelKeys` and `mismatchLabelKeys` of pod
-  affinity terms and the `matchLabelKeys` of topology spread constraints
-- [x] KL1008 checks the names with a format of their own that the name alone decides:
-  IPAddress, StorageVersion and LeaseCandidate
-- [x] KL1008 checks the names that depend on the object's `spec`: an APIService name is
-  `<spec.version>.<spec.group>`, and a ClusterTrustBundle name starts with its
-  `spec.signerName`
-- [x] The end to end check creates CustomResourceDefinitions for the `example.com`
-  kinds of the fixtures, so their cases no longer need `# e2e-skip`
-- [x] KL2004 reports a container's `hostCgroupNamespace: true`, a field new in 1.38 that
-  the `baseline` host namespaces check of v1.38.0 forbids
-  (`pod-security-admission/policy/check_hostNamespaces.go`)
+- **M8: Kubernetes 1.38, and the rest of the server's checks** (2026-12-27). The version
+  window moved to 1.35 to 1.38, with 1.38 the default; KL1010 for the `topologyKey`,
+  `matchLabelKeys` and `mismatchLabelKeys` of affinity terms and spread constraints;
+  KL1008 for the names of IPAddress, StorageVersion and LeaseCandidate, and for
+  APIService and ClusterTrustBundle names against their `spec`; KL2004 for a
+  container's `hostCgroupNamespace`; and the end to end check defining the `example.com`
+  custom resource kinds of the fixtures.
 
 ## M9: The whole `restricted` standard (target: 2027-03-15)
 
@@ -383,6 +354,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   when KL2007 is off.
 - Some rule explanation examples are not complete objects. An explanation is right only
   once its examples ran against the API server or in a container.
+
+- KL2006 reads `capabilities.add` items with `Node::as_str`, which also returns the text
+  of a number or boolean, so `add: [SYS_ADMIN, 1]` gets two KL2006 findings (`1` is
+  one), although the server rejects the object while decoding (`cannot unmarshal
+  number`) and never runs Pod Security. KL2019 skips such a list (`string_value`), and
+  KL2006 could do the same.
 
 ### CLI and output
 
