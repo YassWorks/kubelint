@@ -59,6 +59,55 @@ spec:
       template:
         spec: {os: {name: linux}, restartPolicy: OnFailure, containers: [{name: report, image: report:2}, {name: upload, image: upload:2}]}
 ---
+# Reported: a Job, with non-ASCII text in an annotation.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+  annotations:
+    description: "Migración de la base ☕"
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: migrate:1.0
+---
+# Reported: a DaemonSet.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+    spec:
+      containers:
+      - name: agent
+        image: agent:1.0
+---
+# Reported: an ephemeral container.
+# e2e-skip: the server refuses ephemeral containers when it creates a pod
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      seccompProfile: {type: RuntimeDefault}
+  ephemeralContainers:
+  - name: shell
+    image: busybox:1.36
+---
 # Not reported: a profile on the pod covers every container.
 apiVersion: apps/v1
 kind: StatefulSet
@@ -149,3 +198,81 @@ spec:
   containers:
   - name: app
     image: app:1.0
+---
+# Not reported: a profile reached through an alias and through a `<<` merge key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      seccompProfile: &profile {type: RuntimeDefault}
+  - name: sidecar
+    image: sidecar:1.0
+    securityContext:
+      seccompProfile: *profile
+  - name: merged
+    image: merged:1.0
+    securityContext:
+      <<: {seccompProfile: {type: RuntimeDefault}}
+---
+# Not reported: an `os` that is neither absent nor `linux`, which validation rejects
+# unless it is `windows`.
+# e2e-skip: validation rejects the `os` before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: other-os
+spec:
+  os: {name: Windows}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# e2e-skip: validation rejects the `os` before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-os
+spec:
+  os: {}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: a template placeholder for `os.name` or for a `securityContext`.
+# e2e-skip: the server cannot use the placeholders as written
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated-context
+spec:
+  os: {name: "${OS}"}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# e2e-skip: the server cannot decode a string as a `securityContext`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated-contexts
+spec:
+  securityContext: ${POD_SECURITY_CONTEXT}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# e2e-skip: the server cannot decode a string as a `securityContext`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated-container-context
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext: "{{ toYaml .Values.securityContext }}"

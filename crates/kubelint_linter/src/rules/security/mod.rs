@@ -136,6 +136,19 @@ fn written_string(value: &Node) -> Option<&str> {
     string_value(value).filter(|text| !text.is_empty() && !has_placeholder(text))
 }
 
+/// Whether the pod is a Linux pod by what it writes: no `os`, a null one, or
+/// `os.name: linux`. Any other `os` is Windows, a template placeholder or a validation
+/// error.
+fn runs_linux(pod: PodSpec<'_>) -> bool {
+    pod.node().get("os").is_none_or(Node::is_kubernetes_null) || pod.is_linux()
+}
+
+/// Whether `node` is absent, null or a mapping. Anything else is a template placeholder or
+/// a schema problem.
+fn readable(node: Option<&Node>) -> bool {
+    node.is_none_or(|node| node.is_kubernetes_null() || node.as_mapping().is_some())
+}
+
 /// "container `web`", or "the pod" for a pod-level setting.
 fn setter_subject(container: Option<Container<'_>>) -> String {
     container.map_or_else(|| "the pod".to_owned(), container_subject)

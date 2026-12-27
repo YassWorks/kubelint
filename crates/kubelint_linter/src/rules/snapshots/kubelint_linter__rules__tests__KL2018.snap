@@ -37,4 +37,25 @@ warning[KL2018]: container `upload` has no seccomp profile, and the pod sets non
    |                                                                                                                  ^^^^^^
   = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
 
-5 finding(s) in 10 object(s)
+warning[KL2018]: container `migrate` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:74:15
+   |
+74 |       - name: migrate
+   |               ^^^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `agent` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:90:15
+   |
+90 |       - name: agent
+   |               ^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `shell` has no seccomp profile, and the pod sets none
+   --> security/KL2018.yaml:108:11
+    |
+108 |   - name: shell
+    |           ^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+8 finding(s) in 19 object(s)

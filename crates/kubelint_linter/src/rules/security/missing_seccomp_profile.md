@@ -20,8 +20,9 @@ pod or on every container. A namespace that enforces it rejects such a Pod
 (`seccompProfile`), and warns about such a workload.
 
 A profile set to `Unconfined` is reported by KL2011 `unconfined-seccomp-profile`
-instead, and a Windows pod (`os.name: windows`) is not reported: Kubernetes rejects any
-`seccompProfile` there, and `restricted` exempts such a pod from this check.
+instead. Only a Linux pod is reported, one without `os` or with `os.name: linux`: a
+Windows pod (`os.name: windows`) may not set `seccompProfile`, and `restricted` exempts
+it from this check.
 
 ## Example
 
