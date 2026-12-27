@@ -228,6 +228,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2016 | `probe-or-lifecycle-host` | on | warning | implemented | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
 | KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false`. |
 | KL2018 | `missing-seccomp-profile` | off | warning | implemented | M9 | A container sets no `seccompProfile` and neither does its pod, in a Linux pod (the `restricted` check `seccompProfile_restricted`). |
+| KL2019 | `unrestricted-capabilities` | off | warning | implemented | M9 | A container's `capabilities.drop` lacks `ALL`, or it adds a capability other than `NET_BIND_SERVICE` that `baseline` allows, in a Linux pod (the `restricted` check `capabilities_restricted`). |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -366,6 +367,23 @@ gives every container a profile.
 findings for one wrong line, from two rules); one finding on the pod instead of one per
 container (a pod whose containers set their own profiles needs nothing on the pod, and
 the server names each container).
+
+KL2019 is `capabilities_restricted` without the part KL2006 reports: a container whose
+`capabilities.drop` does not include `ALL` (Pod Security compares the exact name, so
+`all` does not count), and each added capability that `baseline` allows other than
+`NET_BIND_SERVICE`. An added capability that `baseline` forbids stays KL2006's finding.
+Only a Linux pod is checked, one with no `os` or `os.name: linux`, and a
+`securityContext`, `capabilities` or `drop` that is a template placeholder or a schema
+problem is skipped.
+
+**Why:** at the `restricted` level the check replaces `capabilities_baseline`, so a
+`SYS_ADMIN` that KL2006 reports is rejected under the `restricted` reason too. Reporting
+it in both rules would give one line two findings, and KL2006 is on by default.
+
+**Rejected:** two rules, one for `drop` and one for `add` (Pod Security gives both one
+reason, `unrestricted capabilities`, and a team that allows one usually allows the
+other); one finding per container for both problems (the `add` items each need their
+own fix, and the `drop` finding points where `ALL` goes).
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).

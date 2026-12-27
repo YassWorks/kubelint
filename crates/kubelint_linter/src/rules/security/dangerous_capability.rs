@@ -5,7 +5,7 @@ use std::cell::LazyCell;
 use kubelint_diagnostics::Severity;
 use kubelint_yaml::Node;
 
-use super::container_subject;
+use super::{BASELINE_CAPABILITIES, container_subject};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports each capability in a container's `securityContext.capabilities.add` that the
@@ -22,24 +22,6 @@ static META: RuleMeta = RuleMeta {
     summary: "A container adds a Linux capability that weakens its isolation.",
     explanation: include_str!("dangerous_capability.md"),
 };
-
-/// The capabilities the `baseline` profile allows adding (`check_capabilities_baseline.go` in
-/// `k8s.io/pod-security-admission/policy`).
-const BASELINE: [&str; 13] = [
-    "AUDIT_WRITE",
-    "CHOWN",
-    "DAC_OVERRIDE",
-    "FOWNER",
-    "FSETID",
-    "KILL",
-    "MKNOD",
-    "NET_BIND_SERVICE",
-    "SETFCAP",
-    "SETGID",
-    "SETPCAP",
-    "SETUID",
-    "SYS_CHROOT",
-];
 
 impl Rule for DangerousCapability {
     fn meta(&self) -> &'static RuleMeta {
@@ -58,7 +40,7 @@ impl Rule for DangerousCapability {
                 .into_iter()
                 .flat_map(Node::items)
                 .filter_map(|item| Some((item, item.as_str()?)))
-                .filter(|(_, text)| !BASELINE.contains(text));
+                .filter(|(_, text)| !BASELINE_CAPABILITIES.contains(text));
             for (item, text) in added {
                 // Pod Security Admission compares exact names; runtimes upper-case them
                 // and add the `CAP_` prefix.
@@ -69,7 +51,7 @@ impl Rule for DangerousCapability {
                 } else {
                     format!("{} adds the `{text}` capability", *subject)
                 };
-                let help = if BASELINE.contains(&name) {
+                let help = if BASELINE_CAPABILITIES.contains(&name) {
                     format!(
                         "write it as `{name}`: the `baseline` Pod Security Standard allows \
                          only that spelling"

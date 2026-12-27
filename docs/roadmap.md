@@ -137,9 +137,10 @@ is advice).
 - [x] A rule for `seccompProfile_restricted` (KL2018 `missing-seccomp-profile`): a
   container with no `seccompProfile.type` of its own and none on its pod, in a pod whose
   `os.name` is not `windows` (KL2011 already reports `Unconfined`)
-- [ ] A rule for `capabilities_restricted`: a container whose `capabilities.drop` does not
-  include `ALL`, or that adds a capability other than `NET_BIND_SERVICE` that KL2006
-  does not already report, in a pod whose `os.name` is not `windows`
+- [x] A rule for `capabilities_restricted` (KL2019 `unrestricted-capabilities`): a
+  container whose `capabilities.drop` does not include `ALL`, or that adds a capability
+  other than `NET_BIND_SERVICE` that KL2006 does not already report, in a pod whose
+  `os.name` is not `windows`
 - [ ] A rule for `restrictedVolumes`: a volume of a type outside `configMap`,
   `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`, `persistentVolumeClaim`,
   `ephemeral` and `image` (`hostPath` stays KL2005's)

@@ -433,6 +433,12 @@ pub const CHECKS: &[Check] = &[
         stage: Stage::PodSecurity(Level::Restricted),
         needles: &["seccompProfile"],
     },
+    Check {
+        code: "KL2019",
+        request: Request::Apply,
+        stage: Stage::PodSecurity(Level::Restricted),
+        needles: &["unrestricted capabilities"],
+    },
     Check::accepted("KL3001"),
     Check::accepted("KL3002"),
     Check::accepted("KL3003"),

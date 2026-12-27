@@ -15,6 +15,7 @@ mod secret_in_env_literal;
 mod unconfined_apparmor_profile;
 mod unconfined_seccomp_profile;
 mod unmasked_proc_mount;
+mod unrestricted_capabilities;
 mod unsafe_sysctl;
 mod windows_host_process;
 mod writable_root_filesystem;
@@ -34,6 +35,7 @@ pub use secret_in_env_literal::SecretInEnvLiteral;
 pub use unconfined_apparmor_profile::UnconfinedApparmorProfile;
 pub use unconfined_seccomp_profile::UnconfinedSeccompProfile;
 pub use unmasked_proc_mount::UnmaskedProcMount;
+pub use unrestricted_capabilities::UnrestrictedCapabilities;
 pub use unsafe_sysctl::UnsafeSysctl;
 pub use windows_host_process::WindowsHostProcess;
 pub use writable_root_filesystem::WritableRootFilesystem;
@@ -45,6 +47,24 @@ use kubelint_yaml::{Entry, Node};
 use crate::rules::correctness::has_placeholder;
 
 use super::{container_range, container_subject, string_value};
+
+/// The capabilities the `baseline` profile allows adding (`check_capabilities_baseline.go` in
+/// `k8s.io/pod-security-admission/policy`).
+const BASELINE_CAPABILITIES: [&str; 13] = [
+    "AUDIT_WRITE",
+    "CHOWN",
+    "DAC_OVERRIDE",
+    "FOWNER",
+    "FSETID",
+    "KILL",
+    "MKNOD",
+    "NET_BIND_SERVICE",
+    "SETFCAP",
+    "SETGID",
+    "SETPCAP",
+    "SETUID",
+    "SYS_CHROOT",
+];
 
 /// File names of the container runtime sockets: Docker, cri-dockerd, containerd, CRI-O
 /// and Podman.
