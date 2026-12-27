@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.41.0] - 2026-12-27
+
+### Features
+
+- report a container's hostCgroupNamespace in KL2004 (#256)
+- check APIService and ClusterTrustBundle names against their spec in KL1008 (#255)
+- check IPAddress, StorageVersion and LeaseCandidate names in KL1008 (#254)
+
 ## [0.40.0] - 2026-12-26
 
 ### Features
