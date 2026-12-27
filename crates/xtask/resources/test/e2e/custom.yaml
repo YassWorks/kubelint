@@ -23,6 +23,13 @@ kind: Sprocket
 metadata:
   name: skipped
 ---
+# A kind skipped on 1.35 only is defined on the other versions.
+# e2e-skip 1.35: a test
+apiVersion: example.com/v1
+kind: Cog
+metadata:
+  name: newer
+---
 # Another group is left unknown.
 apiVersion: other.example.org/v1
 kind: Widget

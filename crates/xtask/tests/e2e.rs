@@ -8,6 +8,7 @@ const FIXTURE: &str = include_str!("../resources/test/e2e/KL2001.yaml");
 const SEPARATOR_FIXTURE: &str = include_str!("../resources/test/e2e/KL0001.yaml");
 const FIXES_FIXTURE: &str = include_str!("../resources/test/e2e/fixes.yaml");
 const CUSTOM_FIXTURE: &str = include_str!("../resources/test/e2e/custom.yaml");
+const CUSTOM_CASE_FIXTURE: &str = include_str!("../resources/test/e2e/custom-case.yaml");
 
 fn version(text: &str) -> KubernetesVersion {
     KubernetesVersion::parse(text).expect("a supported version")
@@ -74,11 +75,29 @@ fn a_version_marker_skips_only_that_version() {
 #[test]
 fn defines_each_custom_kind_that_a_checked_case_uses() {
     let rule = e2e::rule("KL2001").expect("KL2001 exists");
-    let cases = e2e::cases(rule, CUSTOM_FIXTURE.as_bytes(), KubernetesVersion::LATEST)
-        .expect("valid markers");
-    let definitions = serde_json::Value::Array(e2e::definitions(&cases));
-    insta::assert_snapshot!(
-        serde_json::to_string_pretty(&definitions).expect("JSON values serialize")
+    for version in ["1.35", "1.38"] {
+        let cases = e2e::cases(rule, CUSTOM_FIXTURE.as_bytes(), self::version(version))
+            .expect("valid markers");
+        let definitions = serde_json::Value::Array(e2e::definitions(&cases).expect("distinct"));
+        insta::assert_snapshot!(
+            format!("custom_kinds_{version}"),
+            serde_json::to_string_pretty(&definitions).expect("JSON values serialize")
+        );
+    }
+}
+
+#[test]
+fn rejects_custom_kinds_that_differ_only_in_case() {
+    let rule = e2e::rule("KL2001").expect("KL2001 exists");
+    let cases = e2e::cases(
+        rule,
+        CUSTOM_CASE_FIXTURE.as_bytes(),
+        KubernetesVersion::LATEST,
+    )
+    .expect("valid markers");
+    assert_eq!(
+        e2e::definitions(&cases).err().as_deref(),
+        Some("the example.com kinds `Widget` and `widget` differ only in case")
     );
 }
 

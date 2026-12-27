@@ -125,9 +125,8 @@ kind: ClusterRole
 metadata:
   name: system:controller:Reader
 ---
-# Not reported: custom resources and other API groups choose their own name rules.
-# e2e-skip: the server checks a custom resource's name, which KL1008 leaves alone
-# (rules/README.md)
+# Not reported: KL1008 leaves the names of kinds it does not know alone (rules/README.md).
+# e2e-skip: the server checks a custom resource's name, which KL1008 leaves alone (rules/README.md)
 apiVersion: example.com/v1
 kind: Deployment
 metadata:
@@ -843,9 +842,9 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: v1.example.com
+  name: v1.example.org
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -853,9 +852,9 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: example.com.v1beta1
+  name: example.org.v1beta1
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -863,9 +862,9 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: v1beta1/example.com
+  name: v1beta1/example.org
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -884,9 +883,9 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  generateName: v1beta1.example.com
+  generateName: v1beta1.example.org
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -894,10 +893,10 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: v1beta1.example.com
+  name: v1beta1.example.org
   generateName: v1-
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -906,9 +905,9 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: v1beta1.example.com
+  name: v1beta1.example.org
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -916,10 +915,10 @@ spec:
 apiVersion: apiregistration.k8s.io/v1
 kind: APIService
 metadata:
-  name: v1beta1.example.com
-  generateName: v1beta1.example.com
+  name: v1beta1.example.org
+  generateName: v1beta1.example.org
 spec:
-  group: example.com
+  group: example.org
   version: v1beta1
   groupPriorityMinimum: 100
   versionPriority: 10
@@ -931,7 +930,7 @@ kind: APIService
 metadata:
   name: My_Service
 spec:
-  group: example.com
+  group: example.org
   version: "${VERSION}"
   groupPriorityMinimum: 100
   versionPriority: 10

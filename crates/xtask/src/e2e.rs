@@ -622,22 +622,32 @@ fn case(
 }
 
 /// A `CustomResourceDefinition` for each kind of [`CUSTOM_GROUP`] that a case without a
-/// skip marker uses, serving every version the cases give it. Each kind is namespaced
-/// and keeps every field, so the server checks only what it checks on any custom
-/// resource: the `metadata`.
-pub fn definitions(cases: &[Case]) -> Vec<serde_json::Value> {
-    let mut kinds: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+/// skip marker uses, serving every version the cases give it. Each kind is namespaced and
+/// keeps every field, so the server checks only what it checks on any custom
+/// resource: the `metadata`. Fails on two kinds that differ only in case, which would
+/// share one definition name.
+pub fn definitions<'a>(
+    cases: impl IntoIterator<Item = &'a Case>,
+) -> Result<Vec<serde_json::Value>, String> {
+    let mut kinds: BTreeMap<String, (&str, BTreeSet<&str>)> = BTreeMap::new();
     for (version, kind) in cases
-        .iter()
+        .into_iter()
         .filter(|case| case.skip.is_none())
         .flat_map(|case| &case.custom_kinds)
     {
-        kinds.entry(kind).or_default().insert(version);
+        let (spelling, versions) = kinds
+            .entry(kind.to_ascii_lowercase())
+            .or_insert_with(|| (kind, BTreeSet::new()));
+        if spelling != kind {
+            return Err(format!(
+                "the {CUSTOM_GROUP} kinds `{spelling}` and `{kind}` differ only in case"
+            ));
+        }
+        versions.insert(version);
     }
-    kinds
+    Ok(kinds
         .into_iter()
-        .map(|(kind, versions)| {
-            let singular = kind.to_ascii_lowercase();
+        .map(|(singular, (kind, versions))| {
             let plural = format!("{singular}s");
             let versions: Vec<_> = versions
                 .into_iter()
@@ -671,7 +681,7 @@ pub fn definitions(cases: &[Case]) -> Vec<serde_json::Value> {
                 },
             })
         })
-        .collect()
+        .collect())
 }
 
 /// `body` after `linter`'s fixes, `None` when it has none to apply. Every finding whose

@@ -1529,8 +1529,14 @@ disagreement fails CI.
   cases, the check creates a CustomResourceDefinition for each `example.com` kind that
   a case without a marker uses (an item of a `kind: List` included), with every version
   the cases give it, and waits until the server serves it. Each kind is namespaced and
-  keeps every field, so the server checks only the `metadata` of such a case, as it
-  does for any custom resource: its name as a DNS-1123 subdomain, and its namespace.
+  keeps every field, so the server checks only the `metadata` of such a case, as for
+  any custom resource (its name as a DNS-1123 subdomain, its namespace, its labels and
+  annotations). The definitions come from the cases of every checked rule at once, and
+  a definition of the same name that an earlier run left is deleted first, since the
+  server refuses an update that drops a version it stores. Two kinds that differ only
+  in case would share a definition name, and stop the run. A definition also registers
+  its group version as an APIService (`v1.example.com`), so the fixtures' own
+  APIService and CustomResourceDefinition cases use `example.org` instead.
 - A reported case that the rule's fixes change when it is linted alone is sent a second
   time after its fixes, and printed with `(fixed)`
   ([checking a fix end to end](#autofix)).
@@ -1578,8 +1584,8 @@ rule's answer for that case, so it belongs to it).
 The CustomResourceDefinitions come from the cases themselves.
 
 **Why:** most rules have a "Not reported" case for a custom resource that looks like a
-built-in kind, and a server that does not know the kind answers `no matches for kind`
-before it judges anything, so 44 such cases carried `# e2e-skip`. Defined, they show
+built-in kind, and without a definition `kubectl` cannot map the kind (`no matches for
+kind`) and never sends the object, so 44 such cases carried `# e2e-skip`. Defined, they show
 that the server accepts what the rules pass, and that it rejects what KL1003 and KL1008
 report on a custom resource. Deriving the definitions from the cases means a new
 `example.com` case is checked without a second file to edit. One group keeps the
