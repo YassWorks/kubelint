@@ -134,10 +134,9 @@ five (a team that allows one volume type would lose every other finding); new
 reliability rules first (a cluster's admission rejects a pod, while a reliability rule
 is advice).
 
-- [ ] Allocate the codes in `rules/README.md` and add a rule for
-  `seccompProfile_restricted`: a container with no `seccompProfile.type` of its own and
-  none on its pod, in a pod whose `os.name` is not `windows` (KL2011 already reports
-  `Unconfined`)
+- [x] A rule for `seccompProfile_restricted` (KL2018 `missing-seccomp-profile`): a
+  container with no `seccompProfile.type` of its own and none on its pod, in a pod whose
+  `os.name` is not `windows` (KL2011 already reports `Unconfined`)
 - [ ] A rule for `capabilities_restricted`: a container whose `capabilities.drop` does not
   include `ALL`, or that adds a capability other than `NET_BIND_SERVICE` that KL2006
   does not already report, in a pod whose `os.name` is not `windows`

@@ -227,6 +227,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2015 | `windows-host-process` | on | error | implemented | M6 | The pod or a container sets `windowsOptions.hostProcess: true`. |
 | KL2016 | `probe-or-lifecycle-host` | on | warning | implemented | M6 | A liveness, readiness or startup probe, or a `postStart` or `preStop` handler, sets `httpGet.host` or `tcpSocket.host`. |
 | KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false`. |
+| KL2018 | `missing-seccomp-profile` | off | warning | implemented | M9 | A container sets no `seccompProfile` and neither does its pod, in a Linux pod (the `restricted` check `seccompProfile_restricted`). |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -347,6 +348,24 @@ allowed `hostNetwork` (silenced in KL2004) would still get one KL2010 finding pe
 **Rejected:** reporting each port of a `hostNetwork` pod, which repeats KL2004 on every
 port; reporting only a written `hostPort` there, which reports `containerPort: 9100,
 hostPort: 9100` but not `containerPort: 9100`, although both open the same port.
+
+KL2018 is the first of the rules for the checks that the `restricted` standard adds to
+`baseline` (M9 in `roadmap.md`): one rule per check of v1.38.0, off by default like
+KL2002 and KL2003. KL2018 is `seccompProfile_restricted` without the part KL2011
+reports: a container that sets no `seccompProfile`, in a pod that sets none and has no
+`os` or `os.name: linux`. A null `seccompProfile` counts as none, as the server
+decodes it. A pod profile of `Unconfined` is KL2011's finding, so its containers
+without a profile of their own are not reported by KL2018.
+
+**Why:** the check rejects a pod for an `Unconfined` profile and for a missing one with
+the same reason, but the two need different fixes, and KL2011 already reports the first
+on by default. Fixing KL2011's finding with its help (`RuntimeDefault` on the pod) also
+gives every container a profile.
+
+**Rejected:** reporting the containers of a pod whose profile is `Unconfined` too (two
+findings for one wrong line, from two rules); one finding on the pod instead of one per
+container (a pod whose containers set their own profiles needs nothing on the pod, and
+the server names each container).
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).

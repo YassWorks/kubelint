@@ -1,0 +1,61 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2018]: container `web` has no seccomp profile, and the pod sets none
+ --> security/KL2018.yaml:8:11
+  |
+8 |   - name: web
+  |           ^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `setup` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:27:15
+   |
+27 |       - name: setup
+   |               ^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `app` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:45:11
+   |
+45 |   - name: app
+   |           ^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `report` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:60:81
+   |
+60 |         spec: {os: {name: linux}, restartPolicy: OnFailure, containers: [{name: report, image: report:2}, {name: upload, image: upload:2}]}
+   |                                                                                 ^^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `upload` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:60:114
+   |
+60 |         spec: {os: {name: linux}, restartPolicy: OnFailure, containers: [{name: report, image: report:2}, {name: upload, image: upload:2}]}
+   |                                                                                                                  ^^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `migrate` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:74:15
+   |
+74 |       - name: migrate
+   |               ^^^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `agent` has no seccomp profile, and the pod sets none
+  --> security/KL2018.yaml:90:15
+   |
+90 |       - name: agent
+   |               ^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+warning[KL2018]: container `shell` has no seccomp profile, and the pod sets none
+   --> security/KL2018.yaml:108:11
+    |
+108 |   - name: shell
+    |           ^^^^^
+  = help: set `seccompProfile: {type: RuntimeDefault}` in the pod `securityContext`, or in the container's
+
+8 finding(s) in 19 object(s)

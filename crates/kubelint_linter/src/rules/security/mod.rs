@@ -6,6 +6,7 @@ mod docker_socket_mount;
 mod host_namespace;
 mod host_path_volume;
 mod host_port;
+mod missing_seccomp_profile;
 mod privilege_escalation_allowed;
 mod privileged_container;
 mod probe_or_lifecycle_host;
@@ -24,6 +25,7 @@ pub use docker_socket_mount::DockerSocketMount;
 pub use host_namespace::HostNamespace;
 pub use host_path_volume::HostPathVolume;
 pub use host_port::HostPort;
+pub use missing_seccomp_profile::MissingSeccompProfile;
 pub use privilege_escalation_allowed::PrivilegeEscalationAllowed;
 pub use privileged_container::PrivilegedContainer;
 pub use probe_or_lifecycle_host::ProbeOrLifecycleHost;
@@ -132,6 +134,19 @@ fn security_contexts(
 /// placeholder. A number or boolean there is a schema problem that other rules own.
 fn written_string(value: &Node) -> Option<&str> {
     string_value(value).filter(|text| !text.is_empty() && !has_placeholder(text))
+}
+
+/// Whether the pod is a Linux pod by what it writes: no `os`, a null one, or
+/// `os.name: linux`. Any other `os` is Windows, a template placeholder or a validation
+/// error.
+fn runs_linux(pod: PodSpec<'_>) -> bool {
+    pod.node().get("os").is_none_or(Node::is_kubernetes_null) || pod.is_linux()
+}
+
+/// Whether `node` is absent, null or a mapping. Anything else is a template placeholder or
+/// a schema problem.
+fn readable(node: Option<&Node>) -> bool {
+    node.is_none_or(|node| node.is_kubernetes_null() || node.as_mapping().is_some())
 }
 
 /// "container `web`", or "the pod" for a pod-level setting.
