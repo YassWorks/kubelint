@@ -734,6 +734,23 @@ Traps earlier runs fell into. Add new ones as you find them.
   of a list that follows into one. Rewrap a list item by hand, and read the diff of any
   rewrapped paragraph.
 
+- A CustomResourceDefinition registers its group version as an APIService named
+  `<version>.<group>` (`v1.example.com`), so a fixture case that creates that APIService
+  gets `AlreadyExists` once the end to end check defines the `example.com` kinds. A
+  fixture's own APIService or CustomResourceDefinition uses `example.org`. A trial run of
+  one rule at a time hid this: run `cargo xtask e2e` with no code after changing the
+  definitions.
+- `git worktree remove --force` leaves the worktree's API server and etcd from
+  `e2e-apiserver.sh` running. Stop them first (`pgrep -f <worktree>/target/e2e`, then
+  `kill` each pid).
+- A rule that reports a missing field (KL2018, KL2019) reports every object where it
+  cannot find the field, so each node on the path must be read before it counts as
+  absent. Self-review found findings on `securityContext: ${CONTEXT}`, on
+  `os: {name: "${OS}"}` and on `drop: [1]`, all rejected by the server before Pod
+  Security. Check a pod with `runs_linux` and each mapping on the path with `readable`
+  (`rules/security/mod.rs`), and read list items with `string_value`, which refuses the
+  numbers and booleans that `Node::as_str` accepts.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
