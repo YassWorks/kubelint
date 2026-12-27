@@ -245,3 +245,24 @@ spec:
   containers:
   - name: app
     image: app:1.0
+---
+# Not reported: a number in `drop` or in `add`, which the server cannot decode as a
+# capability, so it never reaches Pod Security.
+# e2e-skip: the server cannot decode a number as a capability
+apiVersion: v1
+kind: Pod
+metadata:
+  name: numbers
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      capabilities:
+        drop: [NET_RAW, 1]
+  - name: other
+    image: app:1.0
+    securityContext:
+      capabilities:
+        drop: [ALL]
+        add: [CHOWN, true]

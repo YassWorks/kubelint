@@ -79,4 +79,4 @@ warning[KL2019]: container `shell` does not drop every capability (`drop: [ALL]`
     |           ^^^^^
   = help: set `capabilities: {drop: [ALL]}` in the container `securityContext`, and add back only `NET_BIND_SERVICE` if it needs it
 
-11 finding(s) in 15 object(s)
+11 finding(s) in 16 object(s)

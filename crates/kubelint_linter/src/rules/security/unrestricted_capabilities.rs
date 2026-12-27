@@ -5,14 +5,12 @@ use kubelint_yaml::Node;
 
 use super::{BASELINE_CAPABILITIES, container_range, container_subject, readable, runs_linux};
 use crate::rules::correctness::has_placeholder;
+use crate::rules::string_value;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
-/// Reports what the `restricted` check `capabilities_restricted` adds to `baseline`: a
-/// container whose `capabilities.drop` lacks `ALL`, and each added capability that
-/// `baseline` allows but `restricted` does not. The capabilities `baseline` forbids are
-/// KL2006's findings. Only a Linux pod is checked: validation forbids `capabilities` in a
-/// Windows pod and rejects any other `os`. A `securityContext`, `capabilities` or `drop`
-/// that is a template placeholder or a schema problem is skipped.
+/// Reports what the `restricted` check `capabilities_restricted` adds to `baseline`, in a
+/// Linux pod: validation forbids `capabilities` in a Windows pod and rejects any other
+/// `os`.
 pub struct UnrestrictedCapabilities;
 
 static META: RuleMeta = RuleMeta {
@@ -36,14 +34,14 @@ const HELP_ADD: &str = "remove it from `capabilities.add`: `restricted` allows a
                         `NET_BIND_SERVICE`";
 
 /// Whether `drop` names `ALL`, or `None` when it cannot be read: not a list, or an item
-/// that is not a string written in full.
+/// that is not a string or has a template placeholder.
 fn drops_all(drop: Option<&Node>) -> Option<bool> {
     let Some(drop) = drop.filter(|drop| !drop.is_kubernetes_null()) else {
         return Some(false);
     };
     let mut all = false;
     for item in drop.as_sequence()? {
-        let text = item.as_str().filter(|text| !has_placeholder(text))?;
+        let text = string_value(item).filter(|text| !has_placeholder(text))?;
         all |= text == "ALL";
     }
     Some(all)
@@ -76,13 +74,17 @@ impl Rule for UnrestrictedCapabilities {
                 );
                 cx.report(cx.diagnostic(range, message).with_help(HELP_DROP));
             }
-            let added = capabilities
+            let added: Option<Vec<_>> = capabilities
                 .and_then(|entry| entry.value.get("add"))
                 .into_iter()
                 .flat_map(Node::items)
-                .filter_map(|item| Some((item, item.as_str()?)))
+                .map(|item| Some((item, string_value(item)?)))
+                .collect();
+            let forbidden = added
+                .into_iter()
+                .flatten()
                 .filter(|(_, text)| *text != ALLOWED && BASELINE_CAPABILITIES.contains(text));
-            for (item, text) in added {
+            for (item, text) in forbidden {
                 let message = format!(
                     "{} adds the `{text}` capability, which `restricted` does not allow",
                     container_subject(container)
