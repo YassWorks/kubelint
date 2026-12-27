@@ -60,6 +60,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::WindowsHostProcess,
     &security::ProbeOrLifecycleHost,
     &security::UnmaskedProcMount,
+    &security::MissingSeccompProfile,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,
