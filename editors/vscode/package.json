@@ -4,6 +4,11 @@
   "description": "Fast, friendly linting for Kubernetes manifests, with quick fixes.",
   "version": "0.0.0",
   "publisher": "yassworks",
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#ffc917",
+    "theme": "light"
+  },
   "license": "MIT",
   "repository": {
     "type": "git",

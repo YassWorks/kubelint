@@ -1,4 +1,4 @@
-# kubelint
+<h1><img src="assets/github/readme-banner.svg" alt="kubelint" width="100%"></h1>
 
 [![CI](https://github.com/YassWorks/kubelint/actions/workflows/ci.yml/badge.svg)](https://github.com/YassWorks/kubelint/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/YassWorks/kubelint)](https://github.com/YassWorks/kubelint/releases/latest)
