@@ -14,8 +14,8 @@ targets = [
 ]
 installers = ["shell", "powershell", "homebrew"]
 tap = "YassWorks/homebrew-tap"
-publish-jobs = ["homebrew", "./publish-ghcr"]
-github-custom-job-permissions = { "publish-ghcr" = { contents = "read", packages = "write" } }
+publish-jobs = ["homebrew", "./publish-ghcr", "./publish-marketplace"]
+github-custom-job-permissions = { "publish-ghcr" = { contents = "read", packages = "write" }, "publish-marketplace" = { contents = "read", id-token = "write" } }
 install-path = ["$XDG_BIN_HOME/", "$XDG_DATA_HOME/../bin", "~/.local/bin"]
 install-updater = false
 unix-archive = ".tar.gz"

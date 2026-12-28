@@ -18,7 +18,8 @@ env:
   CODE_PATHS: >-
     crates Cargo.toml Cargo.lock rust-toolchain.toml dist-workspace.toml .github/docker
     .github/scripts/publish-ghcr.sh .github/workflows/publish-ghcr.yml editors/vscode
-    .github/scripts/build-vsix.sh
+    .github/scripts/build-vsix.sh .github/scripts/publish-marketplace.sh
+    .github/workflows/publish-marketplace.yml
 
 jobs:
   nightly:

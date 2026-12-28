@@ -796,10 +796,10 @@ has one `kubelint-<platform>.vsix` per VS Code platform it has a binary for, wit
 binary in `bin/`, and `kubelint.vsix` without one for the other platforms. The Linux
 binaries are static, so the `linux` and `alpine` files hold the same one. The
 `package.json` version stays `0.0.0` in the repository: each release packages the
-extension with its own version and attaches the files to the GitHub Release
-([releases](conventions.md#releases)), so the extension and the binary of one release
-share a version. The oldest VS Code the extension supports is `engines.vscode` (1.91,
-the minimum of `vscode-languageclient` 12).
+extension with its own version, attaches the files to the GitHub Release and uploads them
+to the Visual Studio Marketplace ([releases](conventions.md#releases)), so the extension
+and the binary of one release share a version. The oldest VS Code the extension supports
+is `engines.vscode` (1.91, the minimum of `vscode-languageclient` 12).
 
 The `vscode` CI job runs `.github/scripts/vscode.sh` on Linux, macOS and Windows. It
 builds kubelint, packages it into the `.vsix` of the runner's platform, unpacks that file
