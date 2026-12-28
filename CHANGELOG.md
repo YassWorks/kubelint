@@ -4,6 +4,12 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.44.1] - 2026-12-28
+
+### Fixes
+
+- publish every platform's extension file to the Marketplace (#277)
+
 ## [0.44.0] - 2026-12-28
 
 ### Features
