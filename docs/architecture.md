@@ -782,25 +782,30 @@ only: on the first YAML document it starts `kubelint server` through
 `vscode-languageclient` and passes it every `yaml` document that is a file or still
 untitled (not the read-only copies an editor shows, such as the old side of a diff), so
 the findings, the quick fixes and the choice of settings are the server's. The
-executable is the `kubelint.path` setting, or `kubelint` looked up on `PATH` when it is
-empty. Changing the setting restarts the server, one restart after the other. If the
-server cannot start, an error message names the command and the setting, after the
-client library's own message. `kubelint.trace.server` logs the protocol messages in the
-kubelint output channel.
+executable is the `kubelint.path` setting. When it is empty, it is the copy inside the
+extension (`bin/`), or `kubelint` on `PATH` in the extension without one. Changing the
+setting restarts the server, one restart after the other. If the server cannot start, an
+error message names the command and the setting, after the client library's own message.
+The kubelint output channel names the executable at each start, and
+`kubelint.trace.server` logs the protocol messages there.
 
-esbuild bundles the extension into one `out/extension.js`, and `vsce` packages it into
-`kubelint.vsix` with no `node_modules`, next to a copy of the repository's `LICENSE`.
-TypeScript checks every file and compiles the tests into `out/tsc/`, which the `.vsix`
-leaves out. The `package.json` version stays `0.0.0` in the repository: each release
-packages the extension with its own version and attaches `kubelint.vsix` to the GitHub
-Release ([releases](conventions.md#releases)), so the extension and the binary of one
-release share a version. The oldest VS
-Code the extension supports is `engines.vscode` (1.91, the minimum of
-`vscode-languageclient` 12).
+esbuild bundles the extension into one `out/extension.js`, and `vsce` packages it with
+no `node_modules`, next to a copy of the repository's `LICENSE`. TypeScript checks every
+file and compiles the tests into `out/tsc/`, which the `.vsix` leaves out. Each release
+has one `kubelint-<platform>.vsix` per VS Code platform it has a binary for, with that
+binary in `bin/`, and `kubelint.vsix` without one for the other platforms. The Linux
+binaries are static, so the `linux` and `alpine` files hold the same one. The
+`package.json` version stays `0.0.0` in the repository: each release packages the
+extension with its own version and attaches the files to the GitHub Release
+([releases](conventions.md#releases)), so the extension and the binary of one release
+share a version. The oldest VS Code the extension supports is `engines.vscode` (1.91,
+the minimum of `vscode-languageclient` 12).
 
-The `vscode` CI job (`.github/scripts/vscode.sh`) builds kubelint, packages the
-extension, unpacks the `.vsix` and runs `src/test/` with `@vscode/test-electron`, under
-`xvfb-run`, in the oldest supported VS Code and the latest stable one. The tests:
+The `vscode` CI job (`.github/scripts/vscode.sh`) builds kubelint, packages it into
+`kubelint-linux-x64.vsix`, unpacks that file and runs `src/test/` with
+`@vscode/test-electron`, under `xvfb-run`, in the oldest supported VS Code and the latest
+stable one. No kubelint is on `PATH`, so the tests fail when the copy inside the
+extension does not start. The tests:
 
 - open `test-workspace/pod.yaml`, whose `kubelint.toml` selects only KL1009, wait for
   that single finding, apply its preferred quick fix and wait for the finding to go;
@@ -818,18 +823,21 @@ The job uploads the `.vsix` as a workflow artifact.
 one implementation for every editor. `vscode-languageclient` is the library Microsoft
 maintains for the protocol on the VS Code side. One bundled file loads faster than the
 185 JavaScript files of `vscode-languageclient` and its dependencies, and `vsce` itself
-recommends bundling: an unbundled `.vsix` holds about 370 files, against 6. Testing the
+recommends bundling: an unbundled `.vsix` holds about 370 files, against 8. Testing the
 unpacked `.vsix` checks what users install, and the oldest and newest VS Code catch an
 API used beyond `engines.vscode`. Restarts are chained because two changes in a row
 otherwise stop a client that is still starting, which made the restart test fail once
-in a few runs.
+in a few runs. With kubelint inside, installing the extension is the whole setup, and it
+works offline. The extension always runs the binary it was released and tested with, and
+an extension update brings the new rules.
 
-**Rejected:** shipping kubelint inside the extension (one `.vsix` per platform, and a
-second copy next to the one CI uses, which can differ in version and rules); downloading
-kubelint on first start (network access and a release lookup inside the editor, while
-the vision allows network only for `kubelint self update`); an unbundled `.vsix`;
-webpack (more configuration for the same single file); testing the source folder only
-(the packaging step could drop a file); mocha 12, which VS Code 1.91 cannot load (it
+**Rejected:** requiring a separate kubelint install (someone who finds the extension in
+VS Code gets an error first); preferring `kubelint` on `PATH` (an old or broken install
+there changes or stops the findings, and extension updates no longer reach the editor);
+downloading kubelint on first start (network access and a release lookup inside the
+editor, while the vision allows network only for `kubelint self update`); an unbundled
+`.vsix`; webpack (more configuration for the same single file); testing the source folder
+only (the packaging step could drop a file); mocha 12, which VS Code 1.91 cannot load (it
 needs Node 20.19 to `require` ES modules, and VS Code 1.91 runs Node 20.9).
 
 ### Configuration and suppressions

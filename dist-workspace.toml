@@ -28,5 +28,15 @@ aarch64-unknown-linux-musl = "ubuntu-24.04-arm"
 aarch64-pc-windows-msvc = "windows-11-arm"
 
 [[dist.extra-artifacts]]
-artifacts = ["editors/vscode/kubelint.vsix"]
+artifacts = [
+  "editors/vscode/kubelint.vsix",
+  "editors/vscode/kubelint-linux-x64.vsix",
+  "editors/vscode/kubelint-linux-arm64.vsix",
+  "editors/vscode/kubelint-alpine-x64.vsix",
+  "editors/vscode/kubelint-alpine-arm64.vsix",
+  "editors/vscode/kubelint-darwin-x64.vsix",
+  "editors/vscode/kubelint-darwin-arm64.vsix",
+  "editors/vscode/kubelint-win32-x64.vsix",
+  "editors/vscode/kubelint-win32-arm64.vsix",
+]
 build = ["bash", ".github/scripts/build-vsix.sh"]

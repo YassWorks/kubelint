@@ -12,31 +12,52 @@ the workspace folders, or in a client that does not watch files, restart the ser
 apply the change (in VS Code, **Developer: Reload Window**; in Neovim 0.12 or later,
 `:lsp restart`; in Neovim 0.11, restart Neovim).
 
-The server comes with the `kubelint` binary, so
-[install kubelint](getting-started.md#install) first, then set up your editor. The
-server is in kubelint v0.30.0 and later, its quick fixes in the releases after v0.30.0,
-and its [fix all](#fix-all) action in the releases after v0.34.0.
+The server comes with the `kubelint` binary, which the VS Code extension includes. For
+any other editor, [install kubelint](getting-started.md#install) first. The server is in
+kubelint v0.30.0 and later, its quick fixes in the releases after v0.30.0, and its
+[fix all](#fix-all) action in the releases after v0.34.0.
 
 ## VS Code
 
-Every [GitHub Release](https://github.com/YassWorks/kubelint/releases) after v0.30.0
-has the kubelint extension attached as `kubelint.vsix`. It is not in the Visual Studio
+Every [GitHub Release](https://github.com/YassWorks/kubelint/releases) after v0.43.0 has
+the kubelint extension attached, one file per platform. It is not in the Visual Studio
 Marketplace yet. It needs VS Code 1.91 or later.
 
+| Platform | x86-64 | ARM64 |
+| --- | --- | --- |
+| Windows | `kubelint-win32-x64.vsix` | `kubelint-win32-arm64.vsix` |
+| macOS | `kubelint-darwin-x64.vsix` (Intel) | `kubelint-darwin-arm64.vsix` (Apple silicon) |
+| Linux | `kubelint-linux-x64.vsix` | `kubelint-linux-arm64.vsix` |
+| Alpine Linux | `kubelint-alpine-x64.vsix` | `kubelint-alpine-arm64.vsix` |
+
+`kubelint.vsix` is the extension without kubelint inside, for any other platform: install
+kubelint yourself to use it. For a project in WSL, in a container or on an SSH host, take
+the file for that system and install it from a VS Code window connected to it.
+
+Download the file for your platform, then install it:
+
 ```sh
-curl -fsSLO https://github.com/YassWorks/kubelint/releases/latest/download/kubelint.vsix
-code --install-extension kubelint.vsix
+curl -fsSLO https://github.com/YassWorks/kubelint/releases/latest/download/kubelint-linux-x64.vsix
+code --install-extension kubelint-linux-x64.vsix
 ```
 
 Or, in VS Code, open the Extensions view, choose **Install from VSIX...** in its `...`
 menu and pick the downloaded file.
 
-The extension lints every YAML file and every untitled YAML document. It starts
-`kubelint` from your `PATH`. If it is somewhere else, set `kubelint.path`:
+The extension lints every YAML file and every untitled YAML document. It runs the first
+of these:
+
+1. The executable `kubelint.path` names, when it is set.
+2. The kubelint inside the extension.
+3. `kubelint` from your `PATH`, when the extension has none inside (`kubelint.vsix`).
+
+The editor and your terminal can therefore use different versions. To use one version in
+both, set `kubelint.path` to your own executable. The kubelint output channel names the
+executable in use.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `kubelint.path` | `""` | Path to the `kubelint` executable. When empty, `kubelint` is looked up on `PATH`. |
+| `kubelint.path` | `""` | Path to the `kubelint` executable. When empty, the extension uses its own copy, or `kubelint` from your `PATH` if it has none. |
 | `kubelint.trace.server` | `"off"` | Log the messages between VS Code and `kubelint server` in the kubelint output channel: `off`, `messages` or `verbose`. |
 
 To update the extension, download and install the `.vsix` of the newer release the same
