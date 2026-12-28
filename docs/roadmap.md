@@ -115,8 +115,9 @@ is advice).
 - [x] A rule for `restrictedVolumes` (KL2020 `restricted-volume-type`): a volume of a
   type outside `configMap`, `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`,
   `persistentVolumeClaim`, `ephemeral` and `image` (`hostPath` stays KL2005's)
-- [ ] A rule for `procMount_restricted`: a `procMount` other than `Default` in a pod with
-  `hostUsers: false`, which KL2017 skips because `baseline` allows it there
+- [x] A rule for `procMount_restricted` (KL2021 `user-namespace-proc-mount`): a
+  `procMount` other than `Default` in a pod with `hostUsers: false`, which KL2017 skips
+  because `baseline` allows it there
 - [ ] A rule for `cgroupOptions`: a container `securityContext.cgroupOptions.mountMode`
   other than `ReadOnly`, new in 1.38 behind the alpha `CgroupOptions` gate
 - [ ] A user docs page that maps every `baseline` and `restricted` check to its rule and

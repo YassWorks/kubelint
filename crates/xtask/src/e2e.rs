@@ -445,6 +445,12 @@ pub const CHECKS: &[Check] = &[
         stage: Stage::PodSecurity(Level::Restricted),
         needles: &["restricted volume types"],
     },
+    Check {
+        code: "KL2021",
+        request: Request::Apply,
+        stage: Stage::PodSecurity(Level::Restricted),
+        needles: &["procMount"],
+    },
     Check::accepted("KL3001"),
     Check::accepted("KL3002"),
     Check::accepted("KL3003"),

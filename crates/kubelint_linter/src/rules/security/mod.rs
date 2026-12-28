@@ -18,6 +18,7 @@ mod unconfined_seccomp_profile;
 mod unmasked_proc_mount;
 mod unrestricted_capabilities;
 mod unsafe_sysctl;
+mod user_namespace_proc_mount;
 mod windows_host_process;
 mod writable_root_filesystem;
 
@@ -39,6 +40,7 @@ pub use unconfined_seccomp_profile::UnconfinedSeccompProfile;
 pub use unmasked_proc_mount::UnmaskedProcMount;
 pub use unrestricted_capabilities::UnrestrictedCapabilities;
 pub use unsafe_sysctl::UnsafeSysctl;
+pub use user_namespace_proc_mount::UserNamespaceProcMount;
 pub use windows_host_process::WindowsHostProcess;
 pub use writable_root_filesystem::WritableRootFilesystem;
 
@@ -161,6 +163,16 @@ fn runs_linux(pod: PodSpec<'_>) -> bool {
 /// a schema problem.
 fn readable(node: Option<&Node>) -> bool {
     node.is_none_or(|node| node.is_kubernetes_null() || node.as_mapping().is_some())
+}
+
+/// Each container `securityContext.procMount` other than `Default`, with its container
+/// and text. A value that is not a non-empty string written in full is skipped.
+fn proc_mounts(pod: PodSpec<'_>) -> impl Iterator<Item = (Container<'_>, &Entry, &str)> {
+    pod.containers().filter_map(|container| {
+        let entry = container.security_context()?.get_entry("procMount")?;
+        let value = written_string(&entry.value).filter(|value| *value != "Default")?;
+        Some((container, entry, value))
+    })
 }
 
 /// "volume `data`", or "volume" when it has no usable name.

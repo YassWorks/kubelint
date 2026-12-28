@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::Severity;
 
-use super::{container_subject, written_string};
+use super::{container_subject, proc_mounts};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a container's `securityContext.procMount` other than `Default`. A pod with
@@ -46,15 +46,7 @@ impl Rule for UnmaskedProcMount {
         if pod.has_user_namespace() {
             return;
         }
-        for container in pod.containers() {
-            let Some((entry, value)) = container
-                .security_context()
-                .and_then(|context| context.get_entry("procMount"))
-                .and_then(|entry| Some((entry, written_string(&entry.value)?)))
-                .filter(|(_, value)| *value != "Default")
-            else {
-                continue;
-            };
+        for (container, entry, value) in proc_mounts(pod) {
             let help = if value == "Unmasked" {
                 HELP_SHARED_USERS
             } else {
