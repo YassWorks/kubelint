@@ -217,8 +217,11 @@ and snapshot double as documentation of its behavior.
   `yassworks` publisher (https://marketplace.visualstudio.com/manage). It names this
   repository and `publish-marketplace.yml`, the workflow that uploads, not `release.yml`,
   which calls it: renaming that file needs a new policy. Only GitHub's own runners are
-  accepted. When that job fails, the GitHub Release is already out: fix the cause and
-  rerun the failed job, which skips the files already uploaded.
+  accepted. The Marketplace scans each new version for several minutes, and drops without
+  an error the files it receives while it scans the first one. The job therefore uploads
+  one file, waits until it is listed, uploads the others, and waits until all of them are
+  listed. When that job fails or times out, the GitHub Release is already out: fix the
+  cause and rerun the failed job, which skips the files already uploaded.
 - dist generates `release.yml` from `dist-workspace.toml`. Never edit `release.yml` by
   hand: its `plan` job, which also runs on every PR, fails when the file does not match
   the config. To change it, edit `dist-workspace.toml`, run `dist generate` with the
