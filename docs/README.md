@@ -21,4 +21,5 @@
 | [`architecture.md`](architecture.md) | Crates, data flow, key types and design decisions. |
 | [`conventions.md`](conventions.md) | How code, tests, docs, commits and PRs are written. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, local checks, and how to add a rule. |
+| [`brand.md`](brand.md) | The logo, colors and type, and which asset file to use where. |
 | [`agent/playbook.md`](agent/playbook.md) | How the daily Claude Code routine that builds kubelint works. |

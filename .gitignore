@@ -11,6 +11,24 @@
 *.swp
 .DS_Store
 
+# Brand package
+/assets/github/social-preview.png
+/assets/icon/
+/assets/logo/*/*
+!/assets/logo/horizontal/kubelint-light.svg
+!/assets/logo/horizontal/kubelint-dark.svg
+!/assets/logo/mark/kubelint-mark-light.svg
+!/assets/logo/mark/kubelint-mark-dark.svg
+/assets/logo/stacked/
+/assets/logo/wordmark/
+/assets/motion/
+/assets/pattern/
+/assets/print/
+/assets/screens/
+/assets/social/
+/assets/tokens/
+/assets/web/
+
 # Personal Claude Code files; only the project skills and settings are shared
 .claude/*
 !.claude/skills/

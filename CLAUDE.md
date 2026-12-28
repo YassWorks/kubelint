@@ -52,11 +52,14 @@ INSTA_UPDATE=always cargo test --workspace
 - `editors/vscode`: the VS Code extension, a client of `kubelint server`.
 - `docs/`: vision, roadmap, architecture, conventions, user docs (`user/`), rule catalog
   (`rules/`), the routine's playbook (`agent/`). Decisions live in the doc they concern.
+- `assets`: logo, flags and banner. `docs/brand.md` says which file to use.
 
 ## Rules of thumb
 
 - One roadmap item per PR, small, using `.github/pull_request_template.md`.
 - Rule codes are allocated only in `docs/rules/README.md`.
+- `gen-rule-docs` puts the severity's flag on each rule page: never add it by hand. A new
+  severity needs its flag in `assets/flags/<severity>.svg` and a row in `docs/brand.md`.
 - Positions are byte offsets (`TextRange`). `saphyr-parser` gives character indices:
   convert them in `kubelint_yaml`.
 - No `unwrap()` on user input. Silence lints only with

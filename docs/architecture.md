@@ -367,10 +367,10 @@ pub struct RuleMeta {
 
 ### Rule documentation pages
 
-A rule's page is `RuleMeta::documentation`, the same text `kubelint rule` prints. The
-test `crates/xtask/tests/rule_docs.rs` regenerates every page in memory and fails when a
-committed page differs, or when
-`docs/rules/` holds a page for a code that no rule has.
+A rule's page is `RuleMeta::documentation`, the same text `kubelint rule` prints, plus the
+[signal flag](brand.md) of the rule's severity, which `gen-rule-docs` adds. The test
+`crates/xtask/tests/rule_docs.rs` regenerates every page in memory and fails when a
+committed page differs, or when `docs/rules/` holds a page for a code that no rule has.
 
 **Why a test:** CI already runs the tests on every platform, so a stale page fails CI
 with no workflow change, and the check also runs locally with `cargo test`.

@@ -7,8 +7,9 @@ same PR or an earlier one. Codes and names are permanent once a release ships th
 
 Each rule has a documentation page, `docs/rules/<CODE>.md` (for example
 [`KL2001.md`](KL2001.md)). The pages are generated from the rules with
-`cargo xtask gen-rule-docs` and hold the same text as `kubelint rule <CODE>`. Edit the
-rule's `.md` explanation, never the page.
+`cargo xtask gen-rule-docs` and hold the same text as `kubelint rule <CODE>`, plus the
+[signal flag](../brand.md) of the rule's severity. Edit the rule's `.md` explanation,
+never the page.
 
 **Columns.** *Default* is whether the rule is enabled with zero configuration. *Severity*
 is the default severity. *Milestone* is the roadmap milestone that ships it.
