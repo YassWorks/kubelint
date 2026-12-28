@@ -121,8 +121,8 @@ is advice).
 - [x] A rule for `cgroupOptions` (KL2022 `writable-cgroup-mount`): a container
   `securityContext.cgroupOptions.mountMode` other than `ReadOnly`, new in 1.38 behind
   the alpha `CgroupOptions` gate
-- [ ] A user docs page that maps every `baseline` and `restricted` check to its rule and
-  shows the `select` line that enables the `restricted` rules
+- [x] A user docs page that maps every `baseline` and `restricted` check to its rule and
+  shows the `select` line that enables the `restricted` rules (`user/pod-security.md`)
 
 ## Known gaps
 

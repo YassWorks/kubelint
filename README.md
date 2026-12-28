@@ -192,6 +192,8 @@ See the full [rule catalog](docs/rules/README.md).
 - [Output formats](docs/user/output-formats.md): human, JSON, SARIF and GitHub output.
 - [Schema validation](docs/user/schema-validation.md): choosing the Kubernetes version,
   and what the schema rules check.
+- [Pod Security](docs/user/pod-security.md): the rule for each `baseline` and
+  `restricted` check, and how to turn on the `restricted` rules.
 - [Vision](docs/vision.md): goals and non-goals.
 - [Roadmap](docs/roadmap.md): what is being built, in order.
 - [Architecture](docs/architecture.md): how it works inside.
