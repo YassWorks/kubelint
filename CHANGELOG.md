@@ -4,6 +4,14 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.44.0] - 2026-12-28
+
+### Features
+
+- publish the extension to the VS Code Marketplace (#275)
+- include kubelint in the extension (#272)
+- release a native Windows ARM64 binary (#271)
+
 ## [0.43.0] - 2026-12-28
 
 ### Features
