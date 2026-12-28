@@ -80,6 +80,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
 - **"The whole `restricted` standard" (M9):** a rule for every check that the
   `restricted` Pod Security Standard adds to `baseline`, off by default, so a team that
   enforces it can select the rules that predict its rejections.
+- **"Resources, rollouts and the objects around a workload" (M10):** the server's checks
+  on resource quantities and rolling updates, and reliability rules for the
+  autoscaler, disruption budget and Service that work with a workload in the same file.
 
 ## Non-goals (for now)
 
