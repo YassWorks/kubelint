@@ -1,0 +1,139 @@
+# Reported: `ReadWrite` in a Pod.
+# e2e-skip: the `CgroupOptions` gate is off by default, so the server drops the field
+apiVersion: v1
+kind: Pod
+metadata:
+  name: runner
+spec:
+  containers:
+  - name: runner
+    image: runner:1.0
+    securityContext:
+      cgroupOptions:
+        mountMode: ReadWrite
+---
+# Reported: an init container of a Deployment in flow style with a quoted value.
+# e2e-skip: the `CgroupOptions` gate is off by default, so the server drops the field
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      initContainers:
+      - {name: setup, image: busybox:1.36, securityContext: {cgroupOptions: {mountMode: "ReadWrite"}}}
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+# Reported: a value in another case and a value with a line break in a Job, which
+# validation rejects first, with non-ASCII text in an annotation.
+# e2e-skip: validation rejects both values before Pod Security admission
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: build
+  annotations:
+    description: "Construction de l'image ☕"
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: build
+        image: builder:1.0
+        securityContext:
+          cgroupOptions: {mountMode: readwrite}
+      - name: block
+        image: builder:1.0
+        securityContext:
+          cgroupOptions:
+            mountMode: |
+              ReadWrite
+---
+# Not reported: `ReadOnly`, a null value, an empty value (like KL2017's `procMount`),
+# no `mountMode`, null `cgroupOptions` and a null `securityContext`.
+# e2e-skip 1.35: the field is new in 1.38, and older servers reject it as unknown
+# e2e-skip 1.36: the field is new in 1.38, and older servers reject it as unknown
+# e2e-skip 1.37: the field is new in 1.38, and older servers reject it as unknown
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+      - {name: a, image: app:1.0, securityContext: {cgroupOptions: {mountMode: ReadOnly}}}
+      - {name: b, image: app:1.0, securityContext: {cgroupOptions: {mountMode: ~}}}
+      - {name: f, image: app:1.0, securityContext: {cgroupOptions: {mountMode: ""}}}
+      - {name: c, image: app:1.0, securityContext: {cgroupOptions: {}}}
+      - {name: d, image: app:1.0, securityContext: {cgroupOptions: ~}}
+      - {name: e, image: app:1.0, securityContext: ~}
+---
+# Not reported: a template placeholder in `mountMode` and for all the options, and a
+# number.
+# e2e-skip: the server cannot decode these values
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated
+spec:
+  containers:
+  - {name: a, image: app:1.0, securityContext: {cgroupOptions: {mountMode: "${MODE}"}}}
+  - {name: b, image: app:1.0, securityContext: {cgroupOptions: "${OPTIONS}"}}
+  - {name: c, image: app:1.0, securityContext: {cgroupOptions: {mountMode: 1}}}
+---
+# Not reported: an ephemeral container and a Windows pod, where validation forbids
+# `cgroupOptions`.
+# e2e-skip: the server refuses ephemeral containers when it creates a pod
+apiVersion: v1
+kind: Pod
+metadata:
+  name: debug
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  ephemeralContainers:
+  - name: shell
+    image: busybox:1.36
+    securityContext:
+      cgroupOptions: {mountMode: ReadWrite}
+---
+# e2e-skip 1.35: the field is new in 1.38, and older servers reject it as unknown
+# e2e-skip 1.36: the field is new in 1.38, and older servers reject it as unknown
+# e2e-skip 1.37: the field is new in 1.38, and older servers reject it as unknown
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os: {name: windows}
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      cgroupOptions: {mountMode: ReadWrite}
+---
+# Not reported: a custom resource shaped like a pod.
+apiVersion: example.com/v1
+kind: Pod
+metadata:
+  name: runner
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    securityContext:
+      cgroupOptions: {mountMode: ReadWrite}

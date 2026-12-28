@@ -118,8 +118,9 @@ is advice).
 - [x] A rule for `procMount_restricted` (KL2021 `user-namespace-proc-mount`): a
   `procMount` other than `Default` in a pod with `hostUsers: false`, which KL2017 skips
   because `baseline` allows it there
-- [ ] A rule for `cgroupOptions`: a container `securityContext.cgroupOptions.mountMode`
-  other than `ReadOnly`, new in 1.38 behind the alpha `CgroupOptions` gate
+- [x] A rule for `cgroupOptions` (KL2022 `writable-cgroup-mount`): a container
+  `securityContext.cgroupOptions.mountMode` other than `ReadOnly`, new in 1.38 behind
+  the alpha `CgroupOptions` gate
 - [ ] A user docs page that maps every `baseline` and `restricted` check to its rule and
   shows the `select` line that enables the `restricted` rules
 
@@ -355,6 +356,13 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   when KL2007 is off.
 - Some rule explanation examples are not complete objects. An explanation is right only
   once its examples ran against the API server or in a container.
+
+- KL2017 puts the raw `procMount` value into its message, so a block scalar
+  (`procMount: |` then `Unmasked`) prints a message broken over two lines. KL2022
+  escapes the value (`escape_debug`), and KL2017 and KL2021 could do the same.
+- KL1106 does not check `cgroupOptions.mountMode`, which a 1.38 server with the
+  `CgroupOptions` gate rejects outside `ReadOnly` and `ReadWrite` (`Unsupported
+  value`). KL2022 reports such values as Pod Security findings instead.
 
 - KL2006 reads `capabilities.add` items with `Node::as_str`, which also returns the text
   of a number or boolean, so `add: [SYS_ADMIN, 1]` gets two KL2006 findings (`1` is
