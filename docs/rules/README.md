@@ -230,6 +230,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2018 | `missing-seccomp-profile` | off | warning | implemented | M9 | A container sets no `seccompProfile` and neither does its pod, in a Linux pod (the `restricted` check `seccompProfile_restricted`). |
 | KL2019 | `unrestricted-capabilities` | off | warning | implemented | M9 | A container's `capabilities.drop` lacks `ALL`, or it adds a capability other than `NET_BIND_SERVICE` that `baseline` allows, in a Linux pod (the `restricted` check `capabilities_restricted`). |
 | KL2020 | `restricted-volume-type` | off | warning | implemented | M9 | A volume of a type other than `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `image`, `persistentVolumeClaim`, `projected` and `secret`, except `hostPath` (the `restricted` check `restrictedVolumes`). |
+| KL2021 | `user-namespace-proc-mount` | off | warning | implemented | M9 | A container sets `procMount` to a value other than `Default` in a pod with `hostUsers: false`, which KL2017 skips (the `restricted` check `procMount_restricted`). |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -402,6 +403,21 @@ its key (a misspelled type is KL1101's finding: kubectl's default strict validat
 rejects it, and without it the server drops the field and makes the volume an
 `emptyDir`); one finding per pod listing every volume (each volume needs its own
 change).
+
+KL2021 is `procMount_restricted` without the part KL2017 reports: a `procMount` other
+than `Default` in a pod with `hostUsers: false`. Both rules read `procMount` the same
+way (`proc_mounts` in `security/mod.rs`), skip a Windows pod, and skip a `hostUsers`
+that is not a boolean. The check exists from 1.35, the oldest version of the window, so
+the rule does not depend on `--kubernetes-version`.
+
+**Why:** at the `restricted` level the check replaces `procMount`, so a pod without its
+own user namespace is rejected under the same reason. Splitting on `hostUsers` gives
+each `procMount` one finding, from KL2017 when `baseline` already forbids it and from
+KL2021 when only `restricted` does.
+
+**Rejected:** a `restricted` option on KL2017 (rules have no options, and a code turns
+off exactly one check); reporting every `Unmasked` in KL2021 as well (two findings for
+one line when both rules are on).
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).

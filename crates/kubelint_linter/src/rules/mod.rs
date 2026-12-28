@@ -63,6 +63,7 @@ pub static ALL: &[&dyn Rule] = &[
     &security::MissingSeccompProfile,
     &security::UnrestrictedCapabilities,
     &security::RestrictedVolumeType,
+    &security::UserNamespaceProcMount,
     &reliability::MissingMemoryLimit,
     &reliability::MissingResourceRequests,
     &reliability::UnpinnedImageTag,
