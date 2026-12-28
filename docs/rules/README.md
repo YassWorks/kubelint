@@ -231,6 +231,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2019 | `unrestricted-capabilities` | off | warning | implemented | M9 | A container's `capabilities.drop` lacks `ALL`, or it adds a capability other than `NET_BIND_SERVICE` that `baseline` allows, in a Linux pod (the `restricted` check `capabilities_restricted`). |
 | KL2020 | `restricted-volume-type` | off | warning | implemented | M9 | A volume of a type other than `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `image`, `persistentVolumeClaim`, `projected` and `secret`, except `hostPath` (the `restricted` check `restrictedVolumes`). |
 | KL2021 | `user-namespace-proc-mount` | off | warning | implemented | M9 | A container sets `procMount` to a value other than `Default` in a pod with `hostUsers: false`, which KL2017 skips (the `restricted` check `procMount_restricted`). |
+| KL2022 | `writable-cgroup-mount` | off | warning | implemented | M9 | From 1.38, a container sets `cgroupOptions.mountMode` to a value other than `ReadOnly` (the `restricted` check `cgroupOptions`). |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -418,6 +419,22 @@ KL2021 when only `restricted` does.
 **Rejected:** a `restricted` option on KL2017 (rules have no options, and a code turns
 off exactly one check); reporting every `Unmasked` in KL2021 as well (two findings for
 one line when both rules are on).
+
+KL2022 is the `restricted` check `cgroupOptions`: a container or init container
+`securityContext.cgroupOptions.mountMode` other than `ReadOnly`. Only `ReadWrite`
+passes validation, but like KL2017 the rule also reports the other values, which the
+server rejects first (`Unsupported value`), and like KL2017 it skips an empty value. It
+reports nothing when the selected version is older than 1.38, where the field does not
+exist and KL1101 reports it, and it skips an ephemeral container and a Windows pod,
+where validation forbids the field. The field needs the alpha `CgroupOptions` gate, so
+its reported end to end cases carry `# e2e-skip`.
+
+**Why:** a cluster that turns the gate on and enforces `restricted` rejects such a pod,
+and the rule costs nothing where the field is never written.
+
+**Rejected:** waiting until the gate is on by default (a team that tries the alpha
+today gets no warning, and the check already exists in Pod Security); reporting the
+field on 1.35 to 1.37 (KL1101 already reports it as unknown).
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).

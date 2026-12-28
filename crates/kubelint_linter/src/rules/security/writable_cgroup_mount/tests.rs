@@ -1,0 +1,13 @@
+use kubelint_schema::KubernetesVersion;
+
+use super::WritableCgroupMount;
+use crate::testing::check_fixture_at;
+
+#[test]
+fn cgroup_options_are_reported_from_1_38() {
+    let version = KubernetesVersion::parse("1.37").expect("a supported version");
+    insta::assert_snapshot!(
+        "KL2022@1.37",
+        check_fixture_at(&WritableCgroupMount, version)
+    );
+}

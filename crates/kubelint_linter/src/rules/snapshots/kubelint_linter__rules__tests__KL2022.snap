@@ -1,0 +1,33 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2022]: container `runner` sets `cgroupOptions.mountMode: ReadWrite`, which `restricted` does not allow
+  --> security/KL2022.yaml:13:9
+   |
+13 |         mountMode: ReadWrite
+   |         ^^^^^^^^^^^^^^^^^^^^
+  = help: remove `cgroupOptions`, or set `mountMode: ReadOnly`
+
+warning[KL2022]: container `setup` sets `cgroupOptions.mountMode: ReadWrite`, which `restricted` does not allow
+  --> security/KL2022.yaml:29:78
+   |
+29 |       - {name: setup, image: busybox:1.36, securityContext: {cgroupOptions: {mountMode: "ReadWrite"}}}
+   |                                                                              ^^^^^^^^^^^^^^^^^^^^^^
+  = help: remove `cgroupOptions`, or set `mountMode: ReadOnly`
+
+warning[KL2022]: container `build` sets `cgroupOptions.mountMode: readwrite`, which `restricted` does not allow
+  --> security/KL2022.yaml:51:27
+   |
+51 |           cgroupOptions: {mountMode: readwrite}
+   |                           ^^^^^^^^^^^^^^^^^^^^
+  = help: remove `cgroupOptions`, or set `mountMode: ReadOnly`
+
+warning[KL2022]: container `block` sets `cgroupOptions.mountMode: ReadWrite\n`, which `restricted` does not allow
+  --> security/KL2022.yaml:56:13
+   |
+56 |             mountMode: |
+   |             ^^^^^^^^^^^^
+  = help: remove `cgroupOptions`, or set `mountMode: ReadOnly`
+
+4 finding(s) in 8 object(s)

@@ -1,0 +1,5 @@
+---
+source: crates/kubelint_linter/src/rules/security/writable_cgroup_mount/tests.rs
+expression: "check_fixture_at(&WritableCgroupMount, version)"
+---
+0 finding(s) in 8 object(s)

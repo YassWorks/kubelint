@@ -20,6 +20,7 @@ mod unrestricted_capabilities;
 mod unsafe_sysctl;
 mod user_namespace_proc_mount;
 mod windows_host_process;
+mod writable_cgroup_mount;
 mod writable_root_filesystem;
 
 pub use custom_selinux_options::CustomSelinuxOptions;
@@ -42,6 +43,7 @@ pub use unrestricted_capabilities::UnrestrictedCapabilities;
 pub use unsafe_sysctl::UnsafeSysctl;
 pub use user_namespace_proc_mount::UserNamespaceProcMount;
 pub use windows_host_process::WindowsHostProcess;
+pub use writable_cgroup_mount::WritableCgroupMount;
 pub use writable_root_filesystem::WritableRootFilesystem;
 
 use kubelint_k8s::{Container, PodSpec};
