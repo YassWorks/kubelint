@@ -21,6 +21,7 @@ case "$RUNNER_OS/$RUNNER_ARCH" in
   macOS/X64) target=x86_64-apple-darwin ext=tar.gz ;;
   macOS/ARM64) target=aarch64-apple-darwin ext=tar.gz ;;
   Windows/X64) target=x86_64-pc-windows-msvc ext=zip ;;
+  Windows/ARM64) target=aarch64-pc-windows-msvc ext=zip ;;
   *)
     echo "::error::kubelint has no release binary for $RUNNER_OS $RUNNER_ARCH"
     exit 1
@@ -37,7 +38,10 @@ if ! curl -fsLO "$repo/releases/download/$VERSION/$sums"; then
   sums=SHA256SUMS
   curl -fsSLO "$repo/releases/download/$VERSION/$sums"
 fi
-curl -fsSLO "$repo/releases/download/$VERSION/$name.$ext"
+if ! curl -fsSLO "$repo/releases/download/$VERSION/$name.$ext"; then
+  echo "::error::could not download kubelint $VERSION for $RUNNER_OS $RUNNER_ARCH"
+  exit 1
+fi
 grep -E " \*?$name\.$ext\$" "$sums" > expected
 if command -v sha256sum > /dev/null; then sha256sum -c expected; else shasum -a 256 -c expected; fi
 

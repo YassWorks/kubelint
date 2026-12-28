@@ -10,6 +10,7 @@ targets = [
   "x86_64-apple-darwin",
   "aarch64-apple-darwin",
   "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
 ]
 installers = ["shell", "powershell", "homebrew"]
 tap = "YassWorks/homebrew-tap"
@@ -24,6 +25,7 @@ pr-run-mode = "plan"
 
 [dist.github-custom-runners]
 aarch64-unknown-linux-musl = "ubuntu-24.04-arm"
+aarch64-pc-windows-msvc = "windows-11-arm"
 
 [[dist.extra-artifacts]]
 artifacts = ["editors/vscode/kubelint.vsix"]

@@ -233,7 +233,10 @@ GitLab CI the shell it runs a job's `script` with (the job sets `entrypoint: [""
 ghcr.io takes the push with the workflow's own token. dist builds an `extra-artifacts`
 entry in the global artifacts job it already runs and uploads it with the other release
 files, so the `.vsix` needs no job or permission of its own. Its name has no version, so
-`releases/latest/download/kubelint.vsix` always serves the newest one.
+`releases/latest/download/kubelint.vsix` always serves the newest one. The Windows ARM64
+archive is built on GitHub's `windows-11-arm` runner, which the `test` job also uses:
+pull requests only plan a release, so that job is what finds a broken ARM64 build before
+the nightly release does.
 
 **Rejected:**
 
@@ -258,6 +261,8 @@ files, so the `.vsix` needs no job or permission of its own. Its name has no ver
   setup and upload step, and it runs only after `host` has published the release.
 - Building kubelint inside the image. It compiles again what the release already built,
   and the image would hold another binary than the archives.
+- dist's default for Windows ARM64, a cross build on Linux. It installs `cargo-xwin`
+  with no pinned version in every release.
 
 ## Workflows and scripts
 

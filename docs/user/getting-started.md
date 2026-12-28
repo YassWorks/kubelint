@@ -19,7 +19,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/YassWorks/kubelint
 
 Microsoft Defender can block this command as `Trojan:Win32/Commando`: its machine
 learning judges the command's shape, download and run, which malware also uses. If it
-does, download `kubelint-x86_64-pc-windows-msvc.zip` from the
+does, download the Windows archive for your platform from the
 [releases page](https://github.com/YassWorks/kubelint/releases/latest) and put
 `kubelint.exe` in a folder on your `PATH`
 ([from a release archive](#from-a-release-archive)).
@@ -108,10 +108,11 @@ has an archive for each platform:
 | macOS, Intel | `kubelint-x86_64-apple-darwin.tar.gz` |
 | macOS, Apple silicon | `kubelint-aarch64-apple-darwin.tar.gz` |
 | Windows, x86-64 | `kubelint-x86_64-pc-windows-msvc.zip` |
+| Windows, ARM64 (after v0.43.0) | `kubelint-aarch64-pc-windows-msvc.zip` |
 
 Each archive holds the `kubelint` binary, the license, the README and the changelog: in
 a `kubelint-<platform>/` folder in a `.tar.gz`, at the top of a `.zip`. The Linux
-binaries are static and run on any distribution, and the Windows binary needs no Visual
+binaries are static and run on any distribution, and the Windows binaries need no Visual
 C++ runtime. `sha256.sum` lists the checksum of every archive, and each archive also
 has its own `<archive>.sha256`. Older releases put the version in archive names, such as
 `kubelint-v0.18.15-x86_64-unknown-linux-musl.tar.gz`, and list checksums in `SHA256SUMS`.
