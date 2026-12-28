@@ -11,9 +11,9 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M9: The whole `restricted` standard.** One rule per check that the `restricted` Pod
-Security Standard adds to `baseline`, off by default, then a user docs page that maps
-every check to its rule.
+**M10: Resources, rollouts and the objects around a workload.** The server's checks on
+resource quantities and rolling updates that kubelint misses, then reliability rules for
+a HorizontalPodAutoscaler, a PodDisruptionBudget and a Service next to their workload.
 
 ## Done
 
@@ -72,57 +72,62 @@ every check to its rule.
   APIService and ClusterTrustBundle names against their `spec`; KL2004 for a
   container's `hostCgroupNamespace`; and the end to end check defining the `example.com`
   custom resource kinds of the fixtures.
+- **M9: The whole `restricted` standard** (2026-12-28). KL2018 to KL2022, one rule
+  off by default for each `restricted` Pod Security check without one
+  (`seccompProfile_restricted`, `capabilities_restricted`, `restrictedVolumes`,
+  `procMount_restricted` and `cgroupOptions`), KL2018 to KL2021 each with a Pod Security
+  end to end check at the `restricted` level (KL2022's reported cases are skipped, as
+  its gate is off by default, and its PR shows them on a server with the gate on), and
+  the user docs page `user/pod-security.md` that maps
+  every check to its rule.
 
-## M9: The whole `restricted` standard (target: 2027-03-15)
+## M10: Resources, rollouts and the objects around a workload (target: 2027-04-15)
 
-Every `baseline` Pod Security check of v1.38.0 has a rule, on by default (since M6, and
-KL2004's `hostCgroupNamespace` in M8). The `restricted` standard adds checks of its own
-(`pod-security-admission/policy` at v1.38.0). KL2002 covers `allowPrivilegeEscalation`
-and KL2003 covers `runAsNonRoot` and `runAsUser`; five checks have no rule:
-`seccompProfile_restricted`, `capabilities_restricted`, `restrictedVolumes`,
-`procMount_restricted` and `cgroupOptions`. Each new rule ships off by default, like
-KL2002 and KL2003.
+kubelint knows each workload well, but not the limits the server puts on its numbers or
+the objects that work with it. A v1.38.0 server rejects a container whose `requests`
+exceed its `limits` (`must be less than or equal to cpu limit of 1`), a negative
+quantity (`must be greater than or equal to 0`) and a rolling update with `maxSurge`
+and `maxUnavailable` both 0 (``may not be 0 when `maxSurge` is 0``), and kubelint reports
+none of them. Next to the workload, a HorizontalPodAutoscaler, a PodDisruptionBudget
+and a Service can each be wrong in ways the server accepts: the workload's `replicas`
+resets the count the autoscaler chose, the budget refuses every eviction, or the Service
+routes to no pod. The end to end server runs no controllers, so each reliability rule's
+PR shows that behavior with `kube-controller-manager` started next to a scratch copy of
+`e2e-apiserver.sh` (downloaded like the server binaries), or cites the controller
+source where it cannot run.
 
-Each rule gets a Pod Security end to end check at the `restricted` level, matching the
-reason its check prints: `seccompProfile`, `unrestricted capabilities`, `restricted
-volume types`, `procMount` and `cgroupOptions`. `seccompProfile` and `procMount` are also
-the reasons of KL2011 and KL2017, and at the `restricted` level `restrictedVolumes` and
-`capabilities_restricted` replace the `baseline` checks of KL2005 and KL2006, so a new
-rule's fixture leaves out the cases those rules report. `cgroupOptions` needs the alpha
-`CgroupOptions` gate, off by default in 1.38: a default server drops the field, so its
-cases carry `# e2e-skip` with that reason, and its PR shows the rejection on a server
-started with the gate on.
+The correctness items come first, as they predict rejections. The reliability rules
+look only within one file, as KL1004 does, and each one is on by default only if a run
+over public manifest collections, like the 956 objects of M3, finds no false positive.
+Each such PR names the collections it ran on, so a later run can repeat it.
 
-**Why:** a cluster that enforces `restricted` rejects pods for these five checks
-(`cgroupOptions` only where the `CgroupOptions` gate is on), and kubelint cannot predict
-those rejections today. One rule per check keeps the M6 choice (each rule turns off
-exactly one check, and each end to end check matches the reason its check prints).
+**Why:** these are the problems a team meets after its manifests pass schema
+validation and Pod Security, and two of the three server checks were rule ideas
+already. Each one needs no cluster: the numbers and the objects are in the file.
 
-**Rejected:** turning the `restricted` rules on by default (most workloads do not meet
-`restricted`, and the low noise requirement in `vision.md` keeps rules that are only
-sometimes appropriate off, as KL2002 and KL2003 are); a single `restricted` rule for all
-five (a team that allows one volume type would lose every other finding); new
-reliability rules first (a cluster's admission rejects a pod, while a reliability rule
-is advice).
+**Rejected:** more `restricted` style rules (M9 covered every check of the policy); a
+milestone of known gaps (they are small and fit the milestones they touch); checks
+across files (KL1004 showed how noisy they are).
 
-- [x] A rule for `seccompProfile_restricted` (KL2018 `missing-seccomp-profile`): a
-  container with no `seccompProfile.type` of its own and none on its pod, in a pod whose
-  `os.name` is not `windows` (KL2011 already reports `Unconfined`)
-- [x] A rule for `capabilities_restricted` (KL2019 `unrestricted-capabilities`): a
-  container whose `capabilities.drop` does not include `ALL`, or that adds a capability
-  other than `NET_BIND_SERVICE` that KL2006 does not already report, in a pod whose
-  `os.name` is not `windows`
-- [x] A rule for `restrictedVolumes` (KL2020 `restricted-volume-type`): a volume of a
-  type outside `configMap`, `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`,
-  `persistentVolumeClaim`, `ephemeral` and `image` (`hostPath` stays KL2005's)
-- [x] A rule for `procMount_restricted` (KL2021 `user-namespace-proc-mount`): a
-  `procMount` other than `Default` in a pod with `hostUsers: false`, which KL2017 skips
-  because `baseline` allows it there
-- [x] A rule for `cgroupOptions` (KL2022 `writable-cgroup-mount`): a container
-  `securityContext.cgroupOptions.mountMode` other than `ReadOnly`, new in 1.38 behind
-  the alpha `CgroupOptions` gate
-- [x] A user docs page that maps every `baseline` and `restricted` check to its rule and
-  shows the `select` line that enables the `restricted` rules (`user/pod-security.md`)
+- [ ] KL1007 for a negative quantity in a container's `resources`, which the server
+  rejects (`must be greater than or equal to 0`), with its catalog row widened from
+  values that do not parse to values the server rejects (one rule for every wrong
+  quantity, so one code turns them off)
+- [ ] A rule for a container whose `requests` exceed its `limits` for the same
+  resource (`must be less than or equal to cpu limit`), in containers and init
+  containers
+- [ ] A rule for a Deployment or DaemonSet rolling update with `maxSurge` and
+  `maxUnavailable` both 0, numbers and percentages alike (``may not be 0 when
+  `maxSurge` is 0`` for a Deployment, `cannot be 0 when maxSurge is 0` for a DaemonSet)
+- [ ] A reliability rule for a HorizontalPodAutoscaler whose target in the same file
+  sets `spec.replicas`, which a client side `kubectl apply` resets over the count the
+  autoscaler chose, and a server side apply rejects as a conflict
+- [ ] A reliability rule for a PodDisruptionBudget that allows no disruption
+  (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so the eviction API, and with
+  it a node drain, refuses every pod it selects. Some teams block drains on purpose, so
+  the corpus run decides its default as for the others
+- [ ] A reliability rule for a Service whose selector matches none of the pod templates
+  in its file, when the file has at least one workload in the Service's namespace
 
 ## Known gaps
 
@@ -416,8 +421,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 Not in the catalog yet. Add one to [`rules/README.md`](rules/README.md) with a reason
 before building it.
 
-- `requests` greater than `limits`.
-- Negative quantities.
+- Negative quantities outside a container's `resources`: a v1.38.0 server rejects a
+  ResourceQuota `spec.hard` of `-1` (`must be greater than or equal to 0`) and a
+  PersistentVolumeClaim request of `-1Gi` (`must be greater than zero`).
 - Non-string values in `ConfigMap.data` and in annotations.
 - Annotation key syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.35
