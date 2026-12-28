@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::Severity;
 
-use super::HostPathMount;
+use super::{HostPathMount, volume_subject};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a `hostPath` volume whose path ends in a container runtime socket file name.
@@ -34,7 +34,7 @@ impl Rule for DockerSocketMount {
         for (mount, path) in sockets {
             let message = format!(
                 "{} mounts the container runtime socket `{path}`",
-                mount.subject()
+                volume_subject(mount.volume)
             );
             cx.report(cx.diagnostic(mount.range(), message).with_help(
                 "remove the volume; to build images in the cluster, use a builder that needs \

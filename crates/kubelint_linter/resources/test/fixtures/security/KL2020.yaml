@@ -1,0 +1,251 @@
+# Reported: an `nfs` volume in a Pod.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: web
+spec:
+  containers:
+  - name: web
+    image: nginx:1.27
+    volumeMounts:
+    - {name: shared, mountPath: /srv}
+  volumes:
+  - name: shared
+    nfs:
+      server: nfs.example.com
+      path: /exports/web
+---
+# Reported: a `gitRepo` volume in a Deployment, next to an allowed `configMap` volume.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+spec:
+  selector:
+    matchLabels: {app: site}
+  template:
+    metadata:
+      labels: {app: site}
+    spec:
+      containers:
+      - name: site
+        image: nginx:1.27
+      volumes:
+      - name: config
+        configMap:
+          name: site
+      - name: content
+        gitRepo:
+          repository: https://example.com/site.git
+---
+# Reported: an `iscsi` volume in a StatefulSet in flow style.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec: {containers: [{name: db, image: postgres:17}], volumes: [{name: disk, iscsi: {targetPortal: "10.0.0.5:3260", iqn: "iqn.2001-04.com.example:storage", lun: 0}}]}
+---
+# Reported: a `cephfs` volume in a CronJob, with non-ASCII text in an annotation.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  annotations:
+    description: "Sauvegarde nocturne ☕"
+spec:
+  schedule: "0 3 * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: backup
+            image: backup:1.0
+          volumes:
+          - name: archive
+            cephfs:
+              monitors: ["10.0.0.6:6789"]
+---
+# Reported: a Windows pod, which `restrictedVolumes` checks too.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os:
+    name: windows
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: share
+    azureFile:
+      secretName: share
+      shareName: data
+---
+# Reported: every other type `restricted` forbids, one volume each.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: legacy
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: gce
+    gcePersistentDisk: {pdName: data}
+  - name: aws
+    awsElasticBlockStore: {volumeID: vol-0123}
+  - name: gluster
+    glusterfs: {endpoints: gluster, path: data}
+  - name: ceph-block
+    rbd: {monitors: ["10.0.0.6:6789"], image: data}
+  - name: flex
+    flexVolume: {driver: example.com/flex}
+  - name: openstack
+    cinder: {volumeID: vol-4567}
+  - name: dataset
+    flocker: {datasetName: data}
+  - name: fibre
+    fc: {wwids: ["3600508b400105e210000900000490000"]}
+  - name: vsphere
+    vsphereVolume: {volumePath: "[datastore] volumes/data"}
+  - name: quobyte
+    quobyte: {registry: "registry.example.com:7861", volume: data}
+  - name: azure-disk
+    azureDisk: {diskName: data, diskURI: "https://example.blob.core.windows.net/vhds/data.vhd"}
+  - name: photon
+    photonPersistentDisk: {pdID: data}
+  - name: portworx
+    portworxVolume: {volumeID: data}
+  - name: scaleio
+    scaleIO: {gateway: "https://scaleio.example.com:443", system: scaleio, volumeName: data, secretRef: {name: scaleio}}
+  - name: storageos
+    storageos: {volumeName: data}
+---
+# Not reported: every type `restricted` allows, and a volume with only a name, which
+# the server defaults to `emptyDir`.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: allowed
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: config
+    configMap: {name: app}
+  - name: secret
+    secret: {secretName: app}
+  - name: scratch
+    emptyDir: {}
+  - name: info
+    downwardAPI:
+      items:
+      - path: labels
+        fieldRef: {fieldPath: metadata.labels}
+  - name: token
+    projected:
+      sources:
+      - configMap: {name: app}
+  - name: driver
+    csi: {driver: csi.example.com}
+  - name: claim
+    persistentVolumeClaim: {claimName: data}
+  - name: ephemeral
+    ephemeral:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests: {storage: 1Gi}
+  - name: tools
+    image: {reference: "tools:1.0"}
+  - name: plain
+---
+# Not reported: a null `nfs`, which the server reads as no type and defaults to
+# `emptyDir`.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: defaulted
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: data
+    nfs: ~
+---
+# Not reported: a volume that sets an allowed type or `hostPath` next to a restricted
+# one, which validation rejects.
+# e2e-skip: validation rejects a volume with more than one type before Pod Security admission
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mixed
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: scratch
+    emptyDir: {}
+    nfs: {server: nfs.example.com, path: /exports}
+  - name: node
+    hostPath: {path: /srv}
+    gitRepo: {repository: https://example.com/site.git}
+---
+# Not reported: a `hostPath` volume is KL2005's finding.
+# e2e-skip: Pod Security names `restricted volume types` for a `hostPath`, which KL2005 reports
+apiVersion: v1
+kind: Pod
+metadata:
+  name: node
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: logs
+    hostPath: {path: /var/log}
+---
+# Not reported: a template placeholder for the `nfs` source, and a `gitRepo` that is not
+# a mapping.
+# e2e-skip: the server cannot decode a string as a volume source
+apiVersion: v1
+kind: Pod
+metadata:
+  name: templated
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: data
+    nfs: ${NFS}
+  - name: repo
+    gitRepo: https://example.com/site.git
+---
+# Not reported: a custom resource shaped like a pod.
+apiVersion: example.com/v1
+kind: Pod
+metadata:
+  name: runner
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: shared
+    nfs: {server: nfs.example.com, path: /exports}
