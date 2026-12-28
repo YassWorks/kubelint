@@ -60,8 +60,8 @@ jobs:
 ```
 
 The tag pins the kubelint version: `@v0.18.7` installs kubelint v0.18.7. The action
-exists from v0.18.7 on and runs on Linux, macOS and Windows runners (x86-64, and ARM64
-on Linux and macOS). Its inputs:
+exists from v0.18.7 on and runs on Linux, macOS and Windows runners, x86-64 and ARM64
+(Windows ARM64 in releases after v0.43.0). Its inputs:
 
 | Input | Default | Meaning |
 | --- | --- | --- |
