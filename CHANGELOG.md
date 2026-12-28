@@ -4,6 +4,15 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.43.0] - 2026-12-28
+
+### Features
+
+- add the kubelint brand (#270)
+- add KL2022 writable-cgroup-mount (#265)
+- add KL2021 user-namespace-proc-mount (#264)
+- add KL2020 restricted-volume-type (#263)
+
 ## [0.42.0] - 2026-12-28
 
 ### Features
