@@ -751,6 +751,23 @@ Traps earlier runs fell into. Add new ones as you find them.
   (`rules/security/mod.rs`), and read list items with `string_value`, which refuses the
   numbers and booleans that `Node::as_str` accepts.
 
+- The Docker host of this VM mounts cgroup v1, while a 1.38 kubelet refuses to start on
+  cgroup v1 by default (`FailCgroupV1`) and starts a container with `cgroupOptions`
+  `ReadWrite` only on cgroup v2 mounted with `nsdelegate`, with `--cgroups-per-qos`
+  (`checkWritableCgroupNodeRequirements`). A `docker run` here says nothing about how a
+  Kubernetes node mounts `/sys/fs/cgroup`: cite the kubelet source instead. Self-review
+  caught a KL2022 explanation built on such a run.
+- To show what Pod Security says about an ephemeral container, `kubectl patch pod <pod>
+  --subresource=ephemeralcontainers --dry-run=server --type=merge -p
+  '{"spec":{"ephemeralContainers":[...]}}'` on a pod that already passes the namespace's
+  level needs no JSON file.
+- A field behind an alpha gate can have values that validation checks although the
+  OpenAPI schema gives no `enum`: a 1.38 server with `CgroupOptions` on answers
+  `Unsupported value` for `cgroupOptions.mountMode: readwrite` and `""`. Run such a
+  rule's values on a server started with the gate (a scratch copy of
+  `e2e-apiserver.sh` with `--feature-gates <Gate>=true`) before writing what
+  validation accepts.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
