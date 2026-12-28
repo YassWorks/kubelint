@@ -801,11 +801,11 @@ extension with its own version and attaches the files to the GitHub Release
 share a version. The oldest VS Code the extension supports is `engines.vscode` (1.91,
 the minimum of `vscode-languageclient` 12).
 
-The `vscode` CI job (`.github/scripts/vscode.sh`) builds kubelint, packages it into
-`kubelint-linux-x64.vsix`, unpacks that file and runs `src/test/` with
-`@vscode/test-electron`, under `xvfb-run`, in the oldest supported VS Code and the latest
-stable one. No kubelint is on `PATH`, so the tests fail when the copy inside the
-extension does not start. The tests:
+The `vscode` CI job runs `.github/scripts/vscode.sh` on Linux, macOS and Windows. It
+builds kubelint, packages it into the `.vsix` of the runner's platform, unpacks that file
+and runs `src/test/` with `@vscode/test-electron` (under `xvfb-run` on Linux), in the
+oldest supported VS Code and the latest stable one. No kubelint is on `PATH`, so the
+tests fail when the copy inside the extension does not start. The tests:
 
 - open `test-workspace/pod.yaml`, whose `kubelint.toml` selects only KL1009, wait for
   that single finding, apply its preferred quick fix and wait for the finding to go;
@@ -817,7 +817,7 @@ extension does not start. The tests:
 - open the same text as an untitled YAML document, which gets the finding, and as plain
   text, which gets none.
 
-The job uploads the `.vsix` as a workflow artifact.
+Each runner uploads its `.vsix` as a workflow artifact.
 
 **Why:** the server already decides everything an editor shows, so a thin client keeps
 one implementation for every editor. `vscode-languageclient` is the library Microsoft
