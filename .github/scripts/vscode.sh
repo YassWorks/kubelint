@@ -1,14 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+executable="$PWD/target/debug/kubelint"
+display=""
+unpack() { unzip -q "$1" -d "$2"; }
+platform="$(node -p 'process.platform + "-" + process.arch')"
+case "$platform" in
+  linux-*) display="xvfb-run -a" ;;
+  win32-*)
+    executable+=.exe
+    unpack() { "$SYSTEMROOT/System32/tar.exe" -xf "$1" -C "$2"; }
+    ;;
+esac
+
 cargo build --locked --bin kubelint
-export KUBELINT_PATH="$PWD/target/debug/kubelint"
-bash .github/scripts/build-vsix.sh linux-x64 "$KUBELINT_PATH"
+bash .github/scripts/build-vsix.sh "$platform" "$executable"
 cd editors/vscode
 unpacked="$(mktemp -d)"
 trap 'rm -rf "$unpacked"' EXIT
-unzip -q kubelint-linux-x64.vsix -d "$unpacked"
+unpack "kubelint-$platform.vsix" "$unpacked"
+export KUBELINT_PATH="$executable" EXTENSION_PATH="$unpacked/extension"
 oldest="$(node -p 'require("./package.json").engines.vscode.slice(1)')"
 for version in "$oldest" stable; do
-  EXTENSION_PATH="$unpacked/extension" VSCODE_VERSION="$version" xvfb-run -a npm test
+  VSCODE_VERSION="$version" $display npm test
 done

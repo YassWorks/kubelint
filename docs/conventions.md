@@ -202,7 +202,7 @@ and snapshot double as documentation of its behavior.
   and Windows, the shell and PowerShell installers, a Homebrew formula, the checksums
   and the VS Code extension's `.vsix` files (an `extra-artifacts` entry of
   `dist-workspace.toml`, built from those archives by `.github/scripts/build-vsix.sh`
-  with the release version, which the `vscode` CI job also runs for `linux-x64`), and
+  with the release version, which the `vscode` CI job also runs for its own platform), and
   publishes a GitHub Release with the tag's `CHANGELOG.md` section as notes. Then it
   commits the formula to the `YassWorks/homebrew-tap` repository with the
   `HOMEBREW_TAP_TOKEN` secret, a maintainer's token that can push there: the default

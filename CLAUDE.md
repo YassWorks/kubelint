@@ -26,7 +26,8 @@ cargo test --workspace --all-features --locked
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features --locked
 ```
 
-Before a PR that changes `editors/vscode/`, also run (needs Node.js 22 and `xvfb-run`):
+Before a PR that changes `editors/vscode/`, also run (needs Node.js 22, and `xvfb-run` on
+Linux; on macOS and Windows it opens VS Code windows):
 
 ```bash
 bash .github/scripts/vscode.sh

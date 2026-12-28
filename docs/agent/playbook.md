@@ -375,11 +375,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   first nightly tag after a code change. Pin a version in `docs/user/ci-integration.md`
   (`rev: v0.18.6`, `@v0.18.7`) only once that tag exists and contains the file
   (`gh api "repos/YassWorks/kubelint/contents/<file>?ref=<tag>"`).
-- PR checks are the sixteen `ci.yml` jobs (including three `action (<os>)` jobs, four
-  `e2e (<version>)` jobs and `vscode`), GitGuardian, and seven from `release.yml`
-  (`plan`, plus `build-local-artifacts`, `build-global-artifacts`, `host`,
+- PR checks are the eighteen `ci.yml` jobs (including three `action (<os>)` jobs, four
+  `e2e (<version>)` jobs and three `vscode (<os>)` jobs), GitGuardian, and seven from
+  `release.yml` (`plan`, plus `build-local-artifacts`, `build-global-artifacts`, `host`,
   `publish-homebrew-formula`, `custom-publish-ghcr` and `announce`, which show as
-  skipped): twenty-four check runs in all. A wait script
+  skipped): twenty-six check runs in all. A wait script
   that counts check runs must expect all of them before it reports done.
 - Self-review is also a fact check (skill step 2 and the brief's Facts bullet). It often
   finds wrong claims about what an upstream file contains or whether an example works
@@ -576,7 +576,7 @@ Traps earlier runs fell into. Add new ones as you find them.
   the archives of the latest release into `target/distrib/`, run
   `dist build --artifacts=global --tag=v<current version>` and read `upload_files` in
   its JSON output. Pull requests run only dist's `plan`, so CI never builds the entry
-  through dist (the `vscode` job runs the same build script outside dist).
+  through dist (the `vscode` jobs run the same build script outside dist).
 - A `curl -IL` (HEAD, following redirects) on a GitHub release download ends in a 401
   from the storage redirect even for an asset that exists. Check a release URL with a
   GET (`curl -fsSLO`).
