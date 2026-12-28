@@ -213,13 +213,12 @@ and snapshot double as documentation of its behavior.
   ARM64) and pushes it tagged with the version without its `v` (`0.21.1`) and
   `latest`, and `.github/workflows/publish-marketplace.yml`, which uploads the release's
   `.vsix` files to the Visual Studio Marketplace.
-- The Marketplace accepts the upload because of the Trusted Publishing policies of the
-  `yassworks` publisher (https://marketplace.visualstudio.com/manage). Each names this
-  repository and one workflow file: `release.yml`, which the tag starts, and
-  `publish-marketplace.yml`, which it calls. Microsoft does not document which of the two
-  it compares. Only GitHub's own runners are accepted. When that job fails, the GitHub
-  Release is already out: fix the cause and rerun the failed job, which skips the files
-  already uploaded.
+- The Marketplace accepts the upload because of the Trusted Publishing policy of the
+  `yassworks` publisher (https://marketplace.visualstudio.com/manage). It names this
+  repository and `publish-marketplace.yml`, the workflow that uploads, not `release.yml`,
+  which calls it: renaming that file needs a new policy. Only GitHub's own runners are
+  accepted. When that job fails, the GitHub Release is already out: fix the cause and
+  rerun the failed job, which skips the files already uploaded.
 - dist generates `release.yml` from `dist-workspace.toml`. Never edit `release.yml` by
   hand: its `plan` job, which also runs on every PR, fails when the file does not match
   the config. To change it, edit `dist-workspace.toml`, run `dist generate` with the
