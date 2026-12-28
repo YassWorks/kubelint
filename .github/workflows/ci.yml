@@ -112,8 +112,8 @@ jobs:
       - run: bash .github/scripts/vscode.sh
       - uses: actions/upload-artifact@v7
         with:
-          name: kubelint.vsix
-          path: editors/vscode/kubelint.vsix
+          name: kubelint-linux-x64.vsix
+          path: editors/vscode/kubelint-linux-x64.vsix
 
   # The single required status check for merging into main. It passes only when every
   # job above passed, so new jobs must be added to `needs`.

@@ -572,7 +572,8 @@ Traps earlier runs fell into. Add new ones as you find them.
   `https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz`)
   and run its `bin/nvim --headless --clean -u init.lua -c "luafile check.lua"`, with a
   Lua script that prints `vim.diagnostic.get(0)`.
-- To check a dist `extra-artifacts` entry (the `.vsix`) without a release, run
+- To check a dist `extra-artifacts` entry (the `.vsix` files) without a release, download
+  the archives of the latest release into `target/distrib/`, run
   `dist build --artifacts=global --tag=v<current version>` and read `upload_files` in
   its JSON output. Pull requests run only dist's `plan`, so CI never builds the entry
   through dist (the `vscode` job runs the same build script outside dist).
@@ -627,10 +628,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   `*.crlf.yaml`.
 - To see what an editor really sends to `kubelint server`, write a wrapper script
   named `kubelint` that runs `tee -a <in log> | <real kubelint> "$@" | tee -a <out log>`
-  and read the framed JSON from the logs. `vscode.sh` puts `target/debug` first on
-  `PATH`, so run its steps by hand instead: build, `build-vsix.sh`, unzip the `.vsix`,
-  then `EXTENSION_PATH=<unzipped>/extension VSCODE_VERSION=stable xvfb-run -a npm test`
-  in `editors/vscode` with the wrapper's directory first on `PATH`. VS Code sends a code
+  and read the framed JSON from the logs. The extension starts its own copy, so package
+  the wrapper as that copy: build kubelint, run `bash .github/scripts/build-vsix.sh
+  linux-x64 <absolute path of the wrapper>`, unzip `kubelint-linux-x64.vsix`, then run
+  `EXTENSION_PATH=<unzipped>/extension KUBELINT_PATH=<real kubelint>
+  VSCODE_VERSION=stable xvfb-run -a npm test` in `editors/vscode`. VS Code sends a code
   action request without `only` and with `triggerKind: 2` after every edit and cursor
   move, and names the kind (`only: ["source.fixAll.kubelint"]`) on save only when the
   server lists its `codeActionKinds`. Reading the protocol or the client library did

@@ -38,7 +38,7 @@
           "type": "string",
           "default": "",
           "scope": "machine-overridable",
-          "markdownDescription": "Path to the `kubelint` executable. When empty, `kubelint` is looked up on `PATH`."
+          "markdownDescription": "Path to the `kubelint` executable. When empty, the extension uses its own copy, or `kubelint` from your `PATH` if it has none."
         },
         "kubelint.trace.server": {
           "type": "string",
@@ -56,7 +56,7 @@
   "scripts": {
     "compile": "tsc -p . && esbuild src/extension.ts --bundle --platform=node --target=node20 --external:vscode --outfile=out/extension.js",
     "test": "node ./out/tsc/test/run.js",
-    "package": "vsce package --no-dependencies --out kubelint.vsix"
+    "package": "vsce package --no-dependencies --no-update-package-json"
   },
   "dependencies": {
     "vscode-languageclient": "12.0.0"

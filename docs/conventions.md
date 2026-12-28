@@ -200,12 +200,13 @@ and snapshot double as documentation of its behavior.
   pushes never start other workflows.
 - The tag starts `.github/workflows/release.yml`, which builds archives for Linux, macOS
   and Windows, the shell and PowerShell installers, a Homebrew formula, the checksums
-  and the VS Code extension `kubelint.vsix` (an `extra-artifacts` entry of
-  `dist-workspace.toml`, built by `.github/scripts/build-vsix.sh` with the release
-  version, which the `vscode` CI job also runs), and publishes a GitHub Release with the tag's `CHANGELOG.md` section as
-  notes. Then it commits the formula to the `YassWorks/homebrew-tap` repository with
-  the `HOMEBREW_TAP_TOKEN` secret, a maintainer's token that can push there: the
-  default token reaches only this repository. It also runs
+  and the VS Code extension's `.vsix` files (an `extra-artifacts` entry of
+  `dist-workspace.toml`, built from those archives by `.github/scripts/build-vsix.sh`
+  with the release version, which the `vscode` CI job also runs for `linux-x64`), and
+  publishes a GitHub Release with the tag's `CHANGELOG.md` section as notes. Then it
+  commits the formula to the `YassWorks/homebrew-tap` repository with the
+  `HOMEBREW_TAP_TOKEN` secret, a maintainer's token that can push there: the default
+  token reaches only this repository. It also runs
   `.github/workflows/publish-ghcr.yml`, which puts the release's two Linux binaries in
   the image `ghcr.io/yassworks/kubelint` (`.github/docker/Dockerfile`, for x86-64 and
   ARM64) and pushes it tagged with the version without its `v` (`0.21.1`) and
@@ -231,12 +232,13 @@ of our own lets Homebrew users install and update kubelint with no review by Hom
 The image runs kubelint where CI jobs run in containers, and its Alpine base gives
 GitLab CI the shell it runs a job's `script` with (the job sets `entrypoint: [""]`).
 ghcr.io takes the push with the workflow's own token. dist builds an `extra-artifacts`
-entry in the global artifacts job it already runs and uploads it with the other release
-files, so the `.vsix` needs no job or permission of its own. Its name has no version, so
-`releases/latest/download/kubelint.vsix` always serves the newest one. The Windows ARM64
-archive is built on GitHub's `windows-11-arm` runner, which the `test` job also uses:
-pull requests only plan a release, so that job is what finds a broken ARM64 build before
-the nightly release does.
+entry in the global artifacts job it already runs, where the archives of every platform
+are already downloaded, and uploads it with the other release files, so the `.vsix`
+files need no job or permission of their own. Their names have no version, so
+`releases/latest/download/kubelint-linux-x64.vsix` always serves the newest one. The
+Windows ARM64 archive is built on GitHub's `windows-11-arm` runner, which the `test` job
+also uses: pull requests only plan a release, so that job is what finds a broken ARM64
+build before the nightly release does.
 
 **Rejected:**
 

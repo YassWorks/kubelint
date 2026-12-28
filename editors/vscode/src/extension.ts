@@ -1,11 +1,16 @@
+import { existsSync } from "node:fs";
 import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
 
 let client: LanguageClient | undefined;
+let bundled: string;
 let outputChannel: vscode.LogOutputChannel;
 let restart = Promise.resolve();
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  bundled = context.asAbsolutePath(
+    process.platform === "win32" ? "bin/kubelint.exe" : "bin/kubelint",
+  );
   outputChannel = vscode.window.createOutputChannel("kubelint", { log: true });
   context.subscriptions.push(
     outputChannel,
@@ -15,7 +20,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       }
     }),
   );
-  await start();
+  restart = start();
+  await restart;
 }
 
 export async function deactivate(): Promise<void> {
@@ -24,7 +30,9 @@ export async function deactivate(): Promise<void> {
 
 async function start(): Promise<void> {
   const command =
-    vscode.workspace.getConfiguration("kubelint").get<string>("path") || "kubelint";
+    vscode.workspace.getConfiguration("kubelint").get<string>("path") ||
+    (existsSync(bundled) ? bundled : "kubelint");
+  outputChannel.info(`Starting \`${command} server\``);
   client = new LanguageClient(
     "kubelint",
     "kubelint",
