@@ -112,9 +112,9 @@ is advice).
   container whose `capabilities.drop` does not include `ALL`, or that adds a capability
   other than `NET_BIND_SERVICE` that KL2006 does not already report, in a pod whose
   `os.name` is not `windows`
-- [ ] A rule for `restrictedVolumes`: a volume of a type outside `configMap`,
-  `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`, `persistentVolumeClaim`,
-  `ephemeral` and `image` (`hostPath` stays KL2005's)
+- [x] A rule for `restrictedVolumes` (KL2020 `restricted-volume-type`): a volume of a
+  type outside `configMap`, `downwardAPI`, `emptyDir`, `projected`, `secret`, `csi`,
+  `persistentVolumeClaim`, `ephemeral` and `image` (`hostPath` stays KL2005's)
 - [ ] A rule for `procMount_restricted`: a `procMount` other than `Default` in a pod with
   `hostUsers: false`, which KL2017 skips because `baseline` allows it there
 - [ ] A rule for `cgroupOptions`: a container `securityContext.cgroupOptions.mountMode`

@@ -10,6 +10,7 @@ mod missing_seccomp_profile;
 mod privilege_escalation_allowed;
 mod privileged_container;
 mod probe_or_lifecycle_host;
+mod restricted_volume_type;
 mod run_as_root;
 mod secret_in_env_literal;
 mod unconfined_apparmor_profile;
@@ -30,6 +31,7 @@ pub use missing_seccomp_profile::MissingSeccompProfile;
 pub use privilege_escalation_allowed::PrivilegeEscalationAllowed;
 pub use privileged_container::PrivilegedContainer;
 pub use probe_or_lifecycle_host::ProbeOrLifecycleHost;
+pub use restricted_volume_type::RestrictedVolumeType;
 pub use run_as_root::RunAsRoot;
 pub use secret_in_env_literal::SecretInEnvLiteral;
 pub use unconfined_apparmor_profile::UnconfinedApparmorProfile;
@@ -92,14 +94,6 @@ impl<'a> HostPathMount<'a> {
                 .filter(|entry| entry.value.as_mapping().is_some())?;
             Some(Self { volume, host_path })
         })
-    }
-
-    /// "volume `data`", or "volume" when it has no usable name.
-    fn subject(self) -> String {
-        match self.volume.get("name").and_then(Node::as_str) {
-            Some(name) => format!("volume `{name}`"),
-            None => "volume".to_owned(),
-        }
     }
 
     fn path(self) -> Option<&'a str> {
@@ -167,6 +161,14 @@ fn runs_linux(pod: PodSpec<'_>) -> bool {
 /// a schema problem.
 fn readable(node: Option<&Node>) -> bool {
     node.is_none_or(|node| node.is_kubernetes_null() || node.as_mapping().is_some())
+}
+
+/// "volume `data`", or "volume" when it has no usable name.
+fn volume_subject(volume: &Node) -> String {
+    match volume.get("name").and_then(Node::as_str) {
+        Some(name) => format!("volume `{name}`"),
+        None => "volume".to_owned(),
+    }
 }
 
 /// "container `web`", or "the pod" for a pod-level setting.

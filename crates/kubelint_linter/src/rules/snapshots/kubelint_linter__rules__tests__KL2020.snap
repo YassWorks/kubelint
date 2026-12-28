@@ -1,0 +1,145 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL2020]: volume `shared` uses the `nfs` volume type, which `restricted` does not allow
+  --> security/KL2020.yaml:14:5
+   |
+14 |     nfs:
+   |     ^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `content` uses the `gitRepo` volume type, which `restricted` does not allow
+  --> security/KL2020.yaml:38:9
+   |
+38 |         gitRepo:
+   |         ^^^^^^^
+  = help: clone the repository into an `emptyDir` volume from an init container instead
+
+warning[KL2020]: volume `disk` uses the `iscsi` volume type, which `restricted` does not allow
+  --> security/KL2020.yaml:53:81
+   |
+53 |     spec: {containers: [{name: db, image: postgres:17}], volumes: [{name: disk, iscsi: {targetPortal: "10.0.0.5:3260", iqn: "iqn.2001-04.com.example:storage", lun: 0}}]}
+   |                                                                                 ^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `archive` uses the `cephfs` volume type, which `restricted` does not allow
+  --> security/KL2020.yaml:74:13
+   |
+74 |             cephfs:
+   |             ^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `share` uses the `azureFile` volume type, which `restricted` does not allow
+  --> security/KL2020.yaml:90:5
+   |
+90 |     azureFile:
+   |     ^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `gce` uses the `gcePersistentDisk` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:105:5
+    |
+105 |     gcePersistentDisk: {pdName: data}
+    |     ^^^^^^^^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `aws` uses the `awsElasticBlockStore` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:107:5
+    |
+107 |     awsElasticBlockStore: {volumeID: vol-0123}
+    |     ^^^^^^^^^^^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `gluster` uses the `glusterfs` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:109:5
+    |
+109 |     glusterfs: {endpoints: gluster, path: data}
+    |     ^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `ceph-block` uses the `rbd` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:111:5
+    |
+111 |     rbd: {monitors: ["10.0.0.6:6789"], image: data}
+    |     ^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `flex` uses the `flexVolume` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:113:5
+    |
+113 |     flexVolume: {driver: example.com/flex}
+    |     ^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `openstack` uses the `cinder` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:115:5
+    |
+115 |     cinder: {volumeID: vol-4567}
+    |     ^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `dataset` uses the `flocker` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:117:5
+    |
+117 |     flocker: {datasetName: data}
+    |     ^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `fibre` uses the `fc` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:119:5
+    |
+119 |     fc: {wwids: ["3600508b400105e210000900000490000"]}
+    |     ^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `vsphere` uses the `vsphereVolume` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:121:5
+    |
+121 |     vsphereVolume: {volumePath: "[datastore] volumes/data"}
+    |     ^^^^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `quobyte` uses the `quobyte` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:123:5
+    |
+123 |     quobyte: {registry: "registry.example.com:7861", volume: data}
+    |     ^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `azure-disk` uses the `azureDisk` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:125:5
+    |
+125 |     azureDisk: {diskName: data, diskURI: "https://example.blob.core.windows.net/vhds/data.vhd"}
+    |     ^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `photon` uses the `photonPersistentDisk` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:127:5
+    |
+127 |     photonPersistentDisk: {pdID: data}
+    |     ^^^^^^^^^^^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `portworx` uses the `portworxVolume` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:129:5
+    |
+129 |     portworxVolume: {volumeID: data}
+    |     ^^^^^^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `scaleio` uses the `scaleIO` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:131:5
+    |
+131 |     scaleIO: {gateway: "https://scaleio.example.com:443", system: scaleio, volumeName: data, secretRef: {name: scaleio}}
+    |     ^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+warning[KL2020]: volume `storageos` uses the `storageos` volume type, which `restricted` does not allow
+   --> security/KL2020.yaml:133:5
+    |
+133 |     storageos: {volumeName: data}
+    |     ^^^^^^^^^
+  = help: use a `persistentVolumeClaim` bound to a PersistentVolume of this type, or a `csi` volume
+
+20 finding(s) in 12 object(s)

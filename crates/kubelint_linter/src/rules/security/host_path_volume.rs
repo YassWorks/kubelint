@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::Severity;
 
-use super::HostPathMount;
+use super::{HostPathMount, volume_subject};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports every pod volume of type `hostPath`, except the container runtime sockets
@@ -31,8 +31,14 @@ impl Rule for HostPathVolume {
         };
         for mount in HostPathMount::all(pod).filter(|mount| mount.runtime_socket().is_none()) {
             let message = match mount.path() {
-                Some(path) => format!("{} mounts `{path}` from the node", mount.subject()),
-                None => format!("{} mounts a path from the node", mount.subject()),
+                Some(path) => format!(
+                    "{} mounts `{path}` from the node",
+                    volume_subject(mount.volume)
+                ),
+                None => format!(
+                    "{} mounts a path from the node",
+                    volume_subject(mount.volume)
+                ),
             };
             cx.report(cx.diagnostic(mount.range(), message).with_help(
                 "use a `configMap`, `secret`, `emptyDir` or `persistentVolumeClaim` volume \

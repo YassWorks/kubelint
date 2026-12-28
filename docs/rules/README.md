@@ -229,6 +229,7 @@ A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported
 | KL2017 | `unmasked-proc-mount` | on | warning | implemented | M6 | A container sets `procMount` to a value other than `Default`, unless the pod sets `hostUsers: false`. |
 | KL2018 | `missing-seccomp-profile` | off | warning | implemented | M9 | A container sets no `seccompProfile` and neither does its pod, in a Linux pod (the `restricted` check `seccompProfile_restricted`). |
 | KL2019 | `unrestricted-capabilities` | off | warning | implemented | M9 | A container's `capabilities.drop` lacks `ALL`, or it adds a capability other than `NET_BIND_SERVICE` that `baseline` allows, in a Linux pod (the `restricted` check `capabilities_restricted`). |
+| KL2020 | `restricted-volume-type` | off | warning | implemented | M9 | A volume of a type other than `configMap`, `csi`, `downwardAPI`, `emptyDir`, `ephemeral`, `image`, `persistentVolumeClaim`, `projected` and `secret`, except `hostPath` (the `restricted` check `restrictedVolumes`). |
 
 KL2002 `privilege-escalation-allowed` and KL2003 `run-as-root` ship off by default,
 like KL2009 `writable-root-filesystem`. They check requirements of the `restricted` Pod
@@ -384,6 +385,23 @@ it in both rules would give one line two findings, and KL2006 is on by default.
 reason, `unrestricted capabilities`, and a team that allows one usually allows the
 other); one finding per container for both problems (the `add` items each need their
 own fix, and the `drop` finding points where `ALL` goes).
+
+KL2020 is `restrictedVolumes` without `hostPath`, which KL2005 reports: each volume
+that sets one of the 20 other types the check names (`nfs`, `gitRepo`,
+`awsElasticBlockStore`...) and no allowed type, in any pod, Windows included. A type
+with a null value is no type (the server makes such a volume an `emptyDir`), and a type
+whose value is not a mapping is a template placeholder or a schema problem, so neither
+is reported. The finding points at the type's key.
+
+**Why:** at the `restricted` level the check replaces `hostPathVolumes`, so a
+`hostPath` is rejected under the `restricted` reason too. Reporting it in both rules
+would give one line two findings, and KL2005 is on by default.
+
+**Rejected:** reporting every volume whose type is not in the allowed list, whatever
+its key (a misspelled type is KL1101's finding: kubectl's default strict validation
+rejects it, and without it the server drops the field and makes the volume an
+`emptyDir`); one finding per pod listing every volume (each volume needs its own
+change).
 
 KL2008 looks only at the end of an env var name (`DB_PASSWORD`, `GITHUB_TOKEN`,
 `AWS_SECRET_ACCESS_KEY`).
