@@ -4,6 +4,17 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.42.0] - 2026-12-28
+
+### Features
+
+- add KL2019 unrestricted-capabilities (#260)
+- add KL2018 missing-seccomp-profile (#259)
+
+### Other changes
+
+- define the example.com custom resource kinds before checking fixtures (#258)
+
 ## [0.41.0] - 2026-12-27
 
 ### Features
