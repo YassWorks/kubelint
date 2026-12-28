@@ -189,7 +189,8 @@ and snapshot double as documentation of its behavior.
   `rust-toolchain.toml`, `dist-workspace.toml`, and the container image's files:
   `.github/docker/`, `.github/scripts/publish-ghcr.sh`,
   `.github/workflows/publish-ghcr.yml`, and the VS Code extension's: `editors/vscode/`,
-  `.github/scripts/build-vsix.sh`). Docs-only changes release nothing.
+  `.github/scripts/build-vsix.sh`, `.github/scripts/publish-marketplace.sh`,
+  `.github/workflows/publish-marketplace.yml`). Docs-only changes release nothing.
 - The version comes from the commit titles since the last tag: a breaking change (`!`)
   or a `feat` bumps the minor version, anything else the patch version. Before 1.0, a
   breaking change never bumps the major version.
@@ -210,7 +211,15 @@ and snapshot double as documentation of its behavior.
   `.github/workflows/publish-ghcr.yml`, which puts the release's two Linux binaries in
   the image `ghcr.io/yassworks/kubelint` (`.github/docker/Dockerfile`, for x86-64 and
   ARM64) and pushes it tagged with the version without its `v` (`0.21.1`) and
-  `latest`.
+  `latest`, and `.github/workflows/publish-marketplace.yml`, which uploads the release's
+  `.vsix` files to the Visual Studio Marketplace.
+- The Marketplace accepts the upload because of the Trusted Publishing policies of the
+  `yassworks` publisher (https://marketplace.visualstudio.com/manage). Each names this
+  repository and one workflow file: `release.yml`, which the tag starts, and
+  `publish-marketplace.yml`, which it calls. Microsoft does not document which of the two
+  it compares. Only GitHub's own runners are accepted. When that job fails, the GitHub
+  Release is already out: fix the cause and rerun the failed job, which skips the files
+  already uploaded.
 - dist generates `release.yml` from `dist-workspace.toml`. Never edit `release.yml` by
   hand: its `plan` job, which also runs on every PR, fails when the file does not match
   the config. To change it, edit `dist-workspace.toml`, run `dist generate` with the
@@ -231,14 +240,16 @@ file, and its installers write a receipt that records how kubelint was installed
 of our own lets Homebrew users install and update kubelint with no review by Homebrew.
 The image runs kubelint where CI jobs run in containers, and its Alpine base gives
 GitLab CI the shell it runs a job's `script` with (the job sets `entrypoint: [""]`).
-ghcr.io takes the push with the workflow's own token. dist builds an `extra-artifacts`
+ghcr.io takes the push with the workflow's own token, and the Marketplace takes the
+upload with a short-lived one, so neither needs a stored secret. The Marketplace lets VS
+Code pick the file for each platform and update it. dist builds an `extra-artifacts`
 entry in the global artifacts job it already runs, where the archives of every platform
-are already downloaded, and uploads it with the other release files, so the `.vsix`
-files need no job or permission of their own. Their names have no version, so
-`releases/latest/download/kubelint-linux-x64.vsix` always serves the newest one. The
-Windows ARM64 archive is built on GitHub's `windows-11-arm` runner, which the `test` job
-also uses: pull requests only plan a release, so that job is what finds a broken ARM64
-build before the nightly release does.
+are already downloaded, and uploads it with the other release files, so attaching the
+`.vsix` files to the GitHub Release needs no job or permission of its own. Their names
+have no version, so `releases/latest/download/kubelint-linux-x64.vsix` always serves the
+newest one. The Windows ARM64 archive is built on GitHub's `windows-11-arm` runner, which
+the `test` job also uses: pull requests only plan a release, so that job is what finds a
+broken ARM64 build before the nightly release does.
 
 **Rejected:**
 
@@ -258,9 +269,11 @@ build before the nightly release does.
   in it.
 - A separate workflow on `release: published`. The release is created with the default
   token, whose events start no workflows.
-- A custom publish job for the `.vsix`, like the image's. It needs its own workflow
-  file, a `contents: write` grant in `github-custom-job-permissions`, its own Node.js
-  setup and upload step, and it runs only after `host` has published the release.
+- A custom publish job that attaches the `.vsix` files to the GitHub Release. It needs a
+  `contents: write` grant in `github-custom-job-permissions`, and it runs only after
+  `host` has published the release.
+- A Personal Access Token for the Marketplace. It is a stored secret that expires, and
+  Azure DevOps retires the tokens that can publish on 2027-01-27.
 - Building kubelint inside the image. It compiles again what the release already built,
   and the image would hold another binary than the archives.
 - dist's default for Windows ARM64, a cross build on Linux. It installs `cargo-xwin`

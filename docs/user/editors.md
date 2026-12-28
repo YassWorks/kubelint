@@ -19,9 +19,37 @@ kubelint v0.30.0 and later, its quick fixes in the releases after v0.30.0, and i
 
 ## VS Code
 
+Install **kubelint** from the
+[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=yassworks.kubelint),
+or from a terminal:
+
+```sh
+code --install-extension yassworks.kubelint
+```
+
+It needs VS Code 1.91 or later. VS Code picks the file for your platform and keeps the
+extension, with the kubelint inside it, up to date.
+
+The extension lints every YAML file and every untitled YAML document. It runs the first
+of these:
+
+1. The executable `kubelint.path` names, when it is set.
+2. The kubelint inside the extension.
+3. `kubelint` from your `PATH`, when the extension has none inside.
+
+The editor and your terminal can therefore use different versions. To use one version in
+both, set `kubelint.path` to your own executable. The kubelint output channel names the
+executable in use.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `kubelint.path` | `""` | Path to the `kubelint` executable. When empty, the extension uses its own copy, or `kubelint` from your `PATH` if it has none. |
+| `kubelint.trace.server` | `"off"` | Log the messages between VS Code and `kubelint server` in the kubelint output channel: `off`, `messages` or `verbose`. |
+
+### Without the Marketplace
+
 Every [GitHub Release](https://github.com/YassWorks/kubelint/releases) after v0.43.0 has
-the kubelint extension attached, one file per platform. It is not in the Visual Studio
-Marketplace yet. It needs VS Code 1.91 or later.
+the extension attached, one file per platform:
 
 | Platform | x86-64 | ARM64 |
 | --- | --- | --- |
@@ -42,26 +70,8 @@ code --install-extension kubelint-linux-x64.vsix
 ```
 
 Or, in VS Code, open the Extensions view, choose **Install from VSIX...** in its `...`
-menu and pick the downloaded file.
-
-The extension lints every YAML file and every untitled YAML document. It runs the first
-of these:
-
-1. The executable `kubelint.path` names, when it is set.
-2. The kubelint inside the extension.
-3. `kubelint` from your `PATH`, when the extension has none inside (`kubelint.vsix`).
-
-The editor and your terminal can therefore use different versions. To use one version in
-both, set `kubelint.path` to your own executable. The kubelint output channel names the
-executable in use.
-
-| Setting | Default | Meaning |
-| --- | --- | --- |
-| `kubelint.path` | `""` | Path to the `kubelint` executable. When empty, the extension uses its own copy, or `kubelint` from your `PATH` if it has none. |
-| `kubelint.trace.server` | `"off"` | Log the messages between VS Code and `kubelint server` in the kubelint output channel: `off`, `messages` or `verbose`. |
-
-To update the extension, download and install the `.vsix` of the newer release the same
-way.
+menu and pick the downloaded file. VS Code does not update an extension installed from a
+file by default: install the file of the newer release the same way.
 
 ## Other editors
 

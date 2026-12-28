@@ -1,0 +1,28 @@
+name: Publish VS Code extension
+
+# release.yml calls this after it publishes the GitHub release (docs/conventions.md#releases).
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+
+jobs:
+  publish-marketplace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash .github/scripts/publish-marketplace.sh
+        env:
+          PLAN: ${{ inputs.plan }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

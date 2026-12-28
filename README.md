@@ -144,7 +144,9 @@ A few more things worth knowing:
 - **Editors:** `kubelint server` is a language server for any editor with an LSP
   client. It shows the findings of `kubelint check` in each open YAML document, with
   the settings of its workspace folder's `kubelint.toml`, and offers each fix as a quick
-  fix. Releases after v0.43.0 include a VS Code extension with kubelint inside; see
+  fix. The
+  [VS Code extension](https://marketplace.visualstudio.com/items?itemName=yassworks.kubelint)
+  has kubelint inside, so it needs no other install. See
   [editors](docs/user/editors.md).
 - **Rules:** `kubelint rules` lists every rule (`--format json` for scripts) and
   `kubelint rule KL1001` (or `kubelint rule missing-api-version`) explains one.
