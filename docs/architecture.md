@@ -1730,9 +1730,11 @@ the worst kind for the human renderer and one for the parser, at `7e836a4` and w
 
 The corpus holds the budget with room to spare. The 60 s of one large file, which is what
 `helm template | kubelint check -` gives, came from rendering the whole file for each
-finding. With the excerpts, the same file took 0.74 to 0.83 s. The 2026-11-12
-measurement counted 19,375 findings because KL2002 and KL2003 were still on by default.
-Reading files one by one and walking excluded directories are not measurable at this size.
+finding. A finding no longer renders lines before its first label or after its last one,
+and on 2026-12-29 the same file took 0.67 to 0.83 s, with and without the excerpts. The
+2026-11-12 measurement counted 19,375 findings because KL2002 and KL2003 were still on by
+default. Reading files one by one and walking excluded directories are not measurable at
+this size.
 
 **Why a generated corpus:** it is reproducible on any machine with no download, scales
 to any size, and mixes the kinds and findings of a real repository.
