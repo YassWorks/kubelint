@@ -375,11 +375,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   first nightly tag after a code change. Pin a version in `docs/user/ci-integration.md`
   (`rev: v0.18.6`, `@v0.18.7`) only once that tag exists and contains the file
   (`gh api "repos/YassWorks/kubelint/contents/<file>?ref=<tag>"`).
-- PR checks are the eighteen `ci.yml` jobs (including three `action (<os>)` jobs, four
+- PR checks are the nineteen `ci.yml` jobs (including four `action (<os>)` jobs, four
   `e2e (<version>)` jobs and three `vscode (<os>)` jobs), GitGuardian, and eight from
   `release.yml` (`plan`, plus `build-local-artifacts`, `build-global-artifacts`, `host`,
   `publish-homebrew-formula`, `custom-publish-ghcr`, `custom-publish-marketplace` and
-  `announce`, which show as skipped): twenty-seven check runs in all. A wait script
+  `announce`, which show as skipped): twenty-eight check runs in all. A wait script
   that counts check runs must expect all of them before it reports done.
 - Self-review is also a fact check (skill step 2 and the brief's Facts bullet). It often
   finds wrong claims about what an upstream file contains or whether an example works
