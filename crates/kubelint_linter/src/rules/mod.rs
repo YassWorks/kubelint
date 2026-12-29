@@ -72,6 +72,7 @@ pub static ALL: &[&dyn Rule] = &[
     &reliability::UnpinnedImageTag,
     &reliability::MissingReadinessProbe,
     &reliability::SingleReplica,
+    &reliability::BlockingDisruptionBudget,
 ];
 
 /// The metadata of the built-in rule with this code.

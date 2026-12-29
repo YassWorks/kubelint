@@ -122,10 +122,10 @@ across files (KL1004 showed how noisy they are).
 - [ ] A reliability rule for a HorizontalPodAutoscaler whose target in the same file
   sets `spec.replicas`, which a client side `kubectl apply` resets over the count the
   autoscaler chose, and a server side apply rejects as a conflict
-- [ ] A reliability rule for a PodDisruptionBudget that allows no disruption
+- [x] A reliability rule (KL3006) for a PodDisruptionBudget that allows no disruption
   (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so the eviction API, and with
-  it a node drain, refuses every pod it selects. Some teams block drains on purpose, so
-  the corpus run decides its default as for the others
+  it a node drain, refuses every ready pod it selects. Off by default: every such budget
+  in the corpus run was there on purpose
 - [ ] A reliability rule for a Service whose selector matches none of the pod templates
   in its file, when the file has at least one workload in the Service's namespace
 
@@ -236,7 +236,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - An alias to an anchor in another document is read as null, with no finding.
 - An alias keeps the range of its anchor, so a finding on an aliased node points at the
   anchor: KL1103 reports a container written as `- *base` at the `&base` mapping, and a
-  suppression comment next to the alias does not apply.
+  suppression comment next to the alias does not apply. The rules that use `entry_range`
+  point at the key of the alias instead.
 - A block scalar's range ends at the next token, so a finding on it highlights the
   lines after it.
 - CR-only line endings put every position on line 1, and a UTF-8 byte order mark counts
