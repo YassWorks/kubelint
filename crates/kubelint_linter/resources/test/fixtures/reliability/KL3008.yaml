@@ -1,0 +1,191 @@
+# Reported: a Deployment with a fixed count, with the autoscaler before it.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 2
+  maxReplicas: 10
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+# Reported: a StatefulSet in flow style, after non-ASCII text, with two autoscalers.
+{apiVersion: apps/v1, kind: StatefulSet, metadata: {namespace: flow, name: db, annotations: {note: "données"}}, spec: {replicas: 0x2, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: postgres}]}}}}
+---
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata: {namespace: flow, name: first}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: db}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: flow, name: second}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: db}, maxReplicas: 5}
+---
+# Reported: a ReplicaSet and a ReplicationController in a List. The autoscaler of the
+# first names another version. The one of the second leaves out the apiVersion, which means
+# the core group, and the count and name are aliases.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: apps/v1
+    kind: ReplicaSet
+    metadata: {namespace: list, name: set}
+    spec:
+      replicas: &count 2
+      selector: {matchLabels: {app: set}}
+      template:
+        metadata: {labels: {app: set}}
+        spec: {containers: [{name: web, image: nginx}]}
+  - apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata: {namespace: list, name: set}
+    spec: {scaleTargetRef: {apiVersion: apps/v1beta2, kind: ReplicaSet, name: set}, maxReplicas: 3}
+  - apiVersion: v1
+    kind: ReplicationController
+    metadata: {namespace: list, name: &name controller}
+    spec:
+      replicas: *count
+      selector: {app: controller}
+      template:
+        metadata: {labels: {app: controller}}
+        spec: {containers: [{name: web, image: nginx}]}
+  - apiVersion: autoscaling/v2
+    kind: HorizontalPodAutoscaler
+    metadata: {namespace: list, name: controller}
+    spec:
+      scaleTargetRef:
+        kind: ReplicationController
+        name: *name
+      maxReplicas: 3
+---
+# Not reported: the count is left to the autoscaler.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: unset, name: web}
+spec:
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: unset, name: web}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+# Not reported: a null count is the same as none.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: unset, name: "null"}
+spec:
+  replicas: null
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: unset, name: "null"}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: "null"}, maxReplicas: 3}
+---
+# Not reported: zero turns the autoscaler off.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: zero, name: web}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: zero, name: web}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+# Not reported: the count is a template placeholder, so it may be null or 0.
+# e2e-skip: the server cannot decode the placeholder as a number
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: placeholder, name: web}
+spec:
+  replicas: ${REPLICAS}
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: placeholder, name: web}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+# Not reported: the autoscalers below have another name, namespace, kind or API group, or
+# no namespace.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: other, name: web}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata: {labels: {app: web}}
+    spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: other, name: name}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: api}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: other-namespace, name: web}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: other, name: kind}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: web}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: other, name: group}
+spec: {scaleTargetRef: {apiVersion: example.com/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: no-namespace}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicas: 3}
+---
+# Not reported: a custom resource with the same field is not an autoscaler.
+apiVersion: example.com/v1
+kind: ScaledObject
+metadata: {namespace: other, name: web}
+spec: {scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: web}, maxReplicaCount: 3}
+---
+# Not reported: only the definition of a custom resource says which field holds its count.
+apiVersion: example.com/v1
+kind: Rollout
+metadata: {namespace: custom, name: web}
+spec: {replicas: 3}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {namespace: custom, name: web}
+spec: {scaleTargetRef: {apiVersion: example.com/v1, kind: Rollout, name: web}, maxReplicas: 3}

@@ -468,6 +468,7 @@ misses `MYSQL_RANDOM_ROOT_PASSWORD` and every prefix it does not list.
 | KL3003 | `unpinned-image-tag` | on | warning | implemented | M2 | An image uses `:latest` or no tag at all (digests are fine). |
 | KL3004 | `missing-readiness-probe` | off | info | implemented | M2 | A long-running workload container has no `readinessProbe`. |
 | KL3005 | `single-replica` | off | info | implemented | M2 | A Deployment or StatefulSet sets `replicas: 1`. |
+| KL3008 | `autoscaled-replicas` | on | warning | implemented | M10 | A workload sets `replicas` while a HorizontalPodAutoscaler in the same file scales it, so an apply resets the autoscaler's count or conflicts with it. |
 
 KL3004 checks the regular containers of Deployments, StatefulSets, DaemonSets,
 ReplicaSets and ReplicationControllers only.
@@ -492,3 +493,21 @@ autoscaled workload.
 **Rejected:** reporting a missing `replicas` (noise on every autoscaled workload);
 checking ReplicaSets and ReplicationControllers (a ReplicaSet is usually owned by a
 Deployment, and ReplicationControllers are legacy).
+
+KL3008 covers the built-in kinds an autoscaler can scale, and only a count above 0.
+
+**Why:** a v1.38.0 controller manager scaled a Deployment from the 2 replicas of its file to
+4, a client side `kubectl apply` of the same file set it back to 2, and a server side one
+failed with a conflict on `.spec.replicas`. With `replicas: 0` the autoscaler reported
+`ScalingDisabled`, which makes 0 a way to pause a workload. In 68 public repositories
+(45,200 objects), 49 autoscalers are in the same file as their target: 41 targets leave
+`replicas` out, 5 are built-in kinds that set it, all reported, and 3 are custom resources
+that set it.
+
+**Rejected:** custom resources such as an Argo Rollouts `Rollout` (their definition says
+which field holds the count, and it is not in the file); skipping an autoscaler whose
+`minReplicas` and `maxReplicas` both equal `replicas` (they agree only until one of the
+three changes); reporting `replicas: 0` when `minReplicas` is 0 too (each apply then stops
+the workload and turns the autoscaler off, but the file looks the same as one that pauses
+the workload); a fix that removes the field (the next apply can set a running workload to 1
+replica, as the explanation describes).

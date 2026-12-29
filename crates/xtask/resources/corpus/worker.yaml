@@ -1,4 +1,5 @@
-# A background worker with typical findings: no limits, no probe, a latest tag.
+# A background worker with typical findings: no limits, no probe, a latest tag, and a fixed
+# count next to its autoscaler.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

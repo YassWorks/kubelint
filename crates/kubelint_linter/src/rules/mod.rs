@@ -72,6 +72,7 @@ pub static ALL: &[&dyn Rule] = &[
     &reliability::UnpinnedImageTag,
     &reliability::MissingReadinessProbe,
     &reliability::SingleReplica,
+    &reliability::AutoscaledReplicas,
 ];
 
 /// The metadata of the built-in rule with this code.
@@ -79,6 +80,44 @@ pub fn meta(code: &str) -> Option<&'static RuleMeta> {
     ALL.iter()
         .map(|rule| rule.meta())
         .find(|meta| meta.code == code)
+}
+
+/// What makes two objects the same object: a cluster never holds two with one identity.
+///
+/// The version is not part of it, because `apps/v1` and `apps/v1beta2` serve the same
+/// objects. A missing namespace is kept apart from every written one, including `default`:
+/// where such an object lands depends on how it is applied (`kubectl apply -n`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct Identity<'a> {
+    group: &'a str,
+    kind: &'a str,
+    namespace: Option<&'a str>,
+    name: &'a str,
+}
+
+impl<'a> Identity<'a> {
+    /// `None` when `object` has no usable `apiVersion`, `kind` or `name`. A listed
+    /// cluster-scoped kind has no namespace, because the API server ignores the written one.
+    fn new(object: Object<'a>) -> Option<Self> {
+        let gvk = object.gvk()?;
+        Some(Self {
+            group: gvk.group,
+            kind: gvk.kind,
+            namespace: written_namespace(object).filter(|_| !object.is_cluster_scoped()),
+            name: object
+                .name()?
+                .as_str()
+                .filter(|name| !name.trim().is_empty())?,
+        })
+    }
+}
+
+/// The `metadata.namespace` of `object`, unless it is blank, which counts as missing.
+fn written_namespace(object: Object<'_>) -> Option<&str> {
+    object
+        .namespace()
+        .and_then(Node::as_str)
+        .filter(|namespace| !namespace.trim().is_empty())
 }
 
 /// "Deployment `web`", or "the Deployment" when it has no usable name.
