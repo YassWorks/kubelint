@@ -74,6 +74,34 @@ fn double_quoted_scalars_accept_escaped_single_quotes() {
 }
 
 #[test]
+fn escapes_and_tabs_are_rewritten_only_where_the_parser_rejects_them() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/escapes_and_tabs_mixed.yaml"
+    )));
+}
+
+#[test]
+fn a_tab_in_a_quoted_string_of_a_long_flow_collection_stays() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/probe_ends_in_a_flow_collection.yaml"
+    )));
+}
+
+#[test]
+fn escapes_after_a_directive_with_non_ascii_text_are_told_from_plain_text() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/directive_with_non_ascii_text.yaml"
+    )));
+}
+
+#[test]
+fn escapes_after_a_comment_between_an_anchor_and_its_value_are_told_from_bells() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/comments_before_a_quoted_value.yaml"
+    )));
+}
+
+#[test]
 fn missing_values_are_null() {
     // `.editorconfig` would trim the trailing space after `-` in a fixture file.
     insta::assert_snapshot!(dump("é:\nb: ~\nc:\n- \n"));

@@ -265,8 +265,12 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (KL1007, KL1009, KL1010).
 - A tab right after a block `-`, or after the `:` of a `? key` line, is accepted although
   kubectl refuses the file ("found character that cannot start any token").
-- Each double-quoted scalar with a `\'` escape makes the builder parse the file again,
-  so 5,000 such lines take about 7 seconds.
+- After a directive line with non-ASCII text (`%FOO é`), every position is too far to the
+  right, because `saphyr-parser` counts the bytes of a directive as characters. A `\'`
+  or a tab after a `:` in a document after one is reported as KL0001.
+- After each document that does not parse, the builder maps the character indices of the
+  whole rest of the file, so 20,000 small broken documents in one file with non-ASCII
+  text take 3 seconds.
 
 ### Rules
 
@@ -400,10 +404,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   closed pipe exits with code 2, or panics when stderr is closed too. An empty
   `NO_COLOR` disables color. YAML escapes put control characters into GitHub output.
 - UTF-16 columns are counted from the line start for every finding, which is slow when
-  thousands of findings share one long line.
-- Human output renders every line between a finding and its related location, so its
-  time grows with the square of the distance: 10,000 duplicate objects in one file
-  (KL1004) take 6 seconds, against 0.15 seconds in JSON.
+  thousands of findings share one long line. So is human output, which renders the whole
+  line for each finding: 1,600 Pods in a `kind: List` on one line take 4.5 seconds,
+  against 0.7 seconds in JSON.
 - Human output counts columns in characters, which the docs do not say.
 - The error for a repeated `[lint.severity]` rule never names the other key.
 

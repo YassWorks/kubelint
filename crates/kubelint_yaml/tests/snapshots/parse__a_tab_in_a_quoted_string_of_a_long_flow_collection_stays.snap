@@ -1,0 +1,19 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/probe_ends_in_a_flow_collection.yaml\"))"
+---
+document 0..305
+  sequence 2..305
+    mapping 2..305
+      entry
+        scalar Plain "é" 3..5
+        scalar Plain "v1" 7..9
+      entry
+        scalar Plain "name" 11..15
+        scalar DoubleQuoted "a:\tb" 17..23
+      entry
+        scalar Plain "k" 25..26
+        scalar DoubleQuoted "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word it's" 28..291
+      entry
+        scalar Plain "last" 293..297
+        scalar Plain "value" 299..304

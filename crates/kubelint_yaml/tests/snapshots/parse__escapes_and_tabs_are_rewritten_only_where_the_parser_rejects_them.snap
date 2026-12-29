@@ -1,0 +1,60 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/escapes_and_tabs_mixed.yaml\"))"
+---
+document 0..289
+  mapping 0..289
+    entry
+      scalar DoubleQuoted "é'" 0..6
+      scalar DoubleQuoted "one's" 8..16
+    entry
+      scalar Plain "tab" 17..20
+      scalar Plain "value" 22..27
+    entry
+      scalar Plain "windows" 28..35
+      scalar SingleQuoted "C:\\" 37..42
+    entry
+      scalar DoubleQuoted "after'" 43..52
+      scalar SingleQuoted "it's \\" 54..63
+    entry
+      scalar Plain "even" 83..87
+      scalar DoubleQuoted "\\'" 89..94
+    entry
+      scalar Plain "odd" 109..112
+      scalar DoubleQuoted "\\'" 114..120
+    entry
+      scalar Plain "plain" 121..126
+      scalar Plain "it\\'s \"nor\\'this\"" 128..145
+    entry
+      scalar Plain "literal" 146..153
+      scalar Literal "\"nor\\'this\"\na:\tb\n" 159..178
+    entry
+      scalar Plain "folded" 178..184
+      scalar Folded "\"nor\\'this\"" 191..203
+    entry
+      scalar Plain "flow" 203..207
+      mapping 209..238
+        entry
+          scalar Plain "a" 210..211
+          scalar DoubleQuoted "b'" 213..218
+        entry
+          scalar SingleQuoted "c\\" 220..224
+          scalar DoubleQuoted "d'" 226..231
+        entry
+          scalar Plain "e" 233..234
+          scalar Plain "f" 236..237
+    entry
+      scalar Plain "lines" 239..244
+      scalar DoubleQuoted "one' a:\ttwo'" 246..264
+    entry
+      scalar Plain "bell" 265..269
+      scalar DoubleQuoted "\u{7}'" 271..277
+    entry
+      scalar Plain "last" 278..282
+      scalar Plain "value" 284..289
+document 308..325
+  mapping 312..325
+    entry
+      scalar Plain "after" 312..317
+      scalar DoubleQuoted "ok'" 319..325
+error "while parsing a flow sequence, expected ',' or ']'" at 308
