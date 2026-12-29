@@ -421,6 +421,15 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `crates/kubelint/tests/self_update.rs` replaces the unresolved `exe.display()` with
   `[EXE]`. The same worktree passes with the resolved path. Replacing the canonical path
   too would fix it.
+- The VS Code extension tests in `editors/vscode/src/test/suite/server.test.ts` fail
+  now and then on PRs that do not touch the extension or the server, while `main`
+  passes the same jobs. On 2026-12-29, #280 failed `vscode (macos-latest)` (1.91) with
+  `Canceled` from `vscode.executeCodeActionProvider` in "reports the rules kubelint.toml
+  selects and applies a quick fix", and #281 failed `vscode (ubuntu-latest)` with an
+  empty list of actions in "applies every safe fix with source.fixAll.kubelint". Both
+  ask for code actions right after `waitForCodes`: a request canceled by a later
+  document event, or sent before the server answers, would explain both. Find the race
+  and make the tests wait for what they need.
 
 ## Rule ideas
 
@@ -428,6 +437,12 @@ Not in the catalog yet. Add one to [`rules/README.md`](rules/README.md) with a r
 before building it.
 
 - Non-string values in `ConfigMap.data` and in annotations.
+- A request without a limit for a resource a node cannot overcommit: a v1.38.0 server
+  rejects `requests: {nvidia.com/gpu: 1}` alone (`Limit must be set for non
+  overcommitable resources`). KL1013 compares only a request that has a limit.
+- A container limit above the pod-level limit of the same resource (`must be less than
+  or equal to pod limits of`), which needs pod-level `resources` and container
+  `resources` in one pod.
 - Annotation key syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.35
   OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a

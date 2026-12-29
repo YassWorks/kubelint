@@ -470,11 +470,13 @@ Traps earlier runs fell into. Add new ones as you find them.
   misses the copy and both rules report the same text. KL1102 and KL1010 both did for
   `labels: {version: &version 2}` reused as `annotations: {release: *version}` (see
   `crates/kubelint_linter/resources/test/fixtures/correctness/KL1102.yaml`).
-- When you add or change an end to end case, run `cargo xtask e2e <CODE>` on the oldest
-  (1.35) and the newest (1.38) version of the window before pushing, not only the
+- When you add or change an end to end case, run `cargo xtask e2e <CODE>` on every
+  version of the window (1.35 to 1.38) before pushing, not only the oldest and the
   newest. The server's answer for the same mistake can differ between versions: a
   missing HorizontalPodAutoscaler `maxReplicas` is `Required value` on 1.37 but only
-  `must be greater than 0` on 1.34.
+  `must be greater than 0` on 1.34, and a quantity with more than 29 significant digits
+  is rounded on 1.38 only, so a KL1013 case passed on 1.35 and 1.38 and failed CI on
+  1.36 and 1.37 (#279).
 - Whether an empty string is a value outside a field's allowed set depends on the
   field. The server replaces `imagePullPolicy: ""` or `type: ""` with the default
   before it validates, so it accepts them, but a field without a default rejects `""`
@@ -769,6 +771,16 @@ Traps earlier runs fell into. Add new ones as you find them.
   rule's values on a server started with the gate (a scratch copy of
   `e2e-apiserver.sh` with `--feature-gates <Gate>=true`) before writing what
   validation accepts.
+
+- kubectl sends a YAML number as the value YAML reads, not as its text: `cpu: 010` is
+  8 and an unquoted `0.30000000000000001` is 0.3, while the quoted texts are parsed by
+  the server as written. A rule that compares quantities or numbers must start from
+  `resolve_kubernetes()`, not from the scalar's text. Self-review found two false
+  positives in KL1013 this way.
+- An int-or-string field (`maxSurge`, `maxUnavailable`) that holds a string which is
+  not a percentage gets two answers from the server: the percentage error, and then the
+  checks that read the value, which count it as 0. A template placeholder there gets a
+  rule's needle too, so its fixture case needs an `# e2e-skip:` line.
 
 ## Keeping this playbook healthy
 
