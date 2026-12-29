@@ -1,0 +1,54 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL3006]: PodDisruptionBudget `web` allows no ready pod to be evicted (`maxUnavailable: 0`)
+ --> reliability/KL3006.yaml:7:3
+  |
+7 |   maxUnavailable: 0
+  |   ^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `percent` allows no ready pod to be evicted (`maxUnavailable: 0%`)
+  --> reliability/KL3006.yaml:12:166
+   |
+12 | {apiVersion: policy/v1, kind: PodDisruptionBudget, metadata: {name: percent, annotations: {note: "arrêt interdit"}}, spec: {selector: {matchLabels: {app: percent}}, maxUnavailable: 0%}}
+   |                                                                                                                                                                      ^^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `all` allows no ready pod to be evicted (`minAvailable: 100%`)
+  --> reliability/KL3006.yaml:20:3
+   |
+20 |   minAvailable: "100%"
+   |   ^^^^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `namespace` allows no ready pod to be evicted (`maxUnavailable: 0`)
+  --> reliability/KL3006.yaml:32:3
+   |
+32 |   maxUnavailable: 0
+   |   ^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `float` allows no ready pod to be evicted (`maxUnavailable: 0.0`)
+  --> reliability/KL3006.yaml:41:3
+   |
+41 |   maxUnavailable: 0.0
+   |   ^^^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `zeros` allows no ready pod to be evicted (`minAvailable: 0100%`)
+  --> reliability/KL3006.yaml:50:3
+   |
+50 |   minAvailable: 0100%
+   |   ^^^^^^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+warning[KL3006]: PodDisruptionBudget `alias` allows no ready pod to be evicted (`maxUnavailable: 0%`)
+  --> reliability/KL3006.yaml:61:3
+   |
+61 |   maxUnavailable: *budget
+   |   ^^^^^^^^^^^^^^
+  = help: for the pods of a Deployment or StatefulSet, use `maxUnavailable: 1` so that a node drain can evict them one at a time
+
+7 finding(s) in 22 object(s)

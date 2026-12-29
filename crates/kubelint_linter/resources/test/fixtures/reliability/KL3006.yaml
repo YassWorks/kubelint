@@ -1,0 +1,220 @@
+# Reported: no pod may be unavailable.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels: {app: web}
+---
+# Reported: zero percent of the pods, in flow style, after non-ASCII text.
+{apiVersion: policy/v1, kind: PodDisruptionBudget, metadata: {name: percent, annotations: {note: "arrêt interdit"}}, spec: {selector: {matchLabels: {app: percent}}, maxUnavailable: 0%}}
+---
+# Reported: every pod must stay available.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: all
+spec:
+  minAvailable: "100%"
+  selector:
+    matchLabels: {app: all}
+---
+# Reported: an empty selector, which covers every pod of the namespace, next to a null
+# minAvailable, which counts as unset.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: namespace
+spec:
+  minAvailable: null
+  maxUnavailable: 0
+  selector: {}
+---
+# Reported: a whole float, which kubectl sends as 0, and percentages with leading zeros.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: float
+spec:
+  maxUnavailable: 0.0
+  selector:
+    matchLabels: {app: float}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: zeros
+spec:
+  minAvailable: 0100%
+  selector:
+    matchLabels: {app: zeros}
+---
+# Reported at the key: a value that an alias copies.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: alias
+  annotations: {budget: &budget "0%"}
+spec:
+  maxUnavailable: *budget
+  selector:
+    matchLabels: {app: alias}
+---
+# Not reported: one pod may be unavailable, also as a percentage, which rounds up.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: one
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {app: one}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: one-percent
+spec:
+  maxUnavailable: 1%
+  selector:
+    matchLabels: {app: one-percent}
+---
+# Not reported: no pod has to stay available.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: none-required
+spec:
+  minAvailable: 0
+  selector:
+    matchLabels: {app: none-required}
+---
+# Not reported: an integer minAvailable, because the budget does not say how many pods
+# there are.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: hundred
+spec:
+  minAvailable: 100
+  selector:
+    matchLabels: {app: hundred}
+---
+# Not reported: a percentage below 100, which allows an eviction only with enough pods.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: almost-all
+spec:
+  minAvailable: 99%
+  selector:
+    matchLabels: {app: almost-all}
+---
+# Not reported: no selector, or a null one, which covers no pod.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: no-selector
+spec:
+  maxUnavailable: 0
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: null-selector
+spec:
+  maxUnavailable: 0
+  selector:
+---
+# Not reported: a selector of the wrong type, which is a schema problem.
+# e2e-skip: the server cannot decode a string as a selector
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: text-selector
+spec:
+  maxUnavailable: 0
+  selector: web
+---
+# Not reported: neither field, and both.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: neither
+spec:
+  selector:
+    matchLabels: {app: neither}
+---
+# e2e-skip: the server rejects a budget with both fields
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: both
+spec:
+  maxUnavailable: 0
+  minAvailable: 100%
+  selector:
+    matchLabels: {app: both}
+---
+# Not reported: a quoted number, which is not a percentage.
+# e2e-skip: the server rejects a string that is not a percentage
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: quoted
+spec:
+  maxUnavailable: "0"
+  selector:
+    matchLabels: {app: quoted}
+---
+# Not reported: a sign, which the server does not accept in a percentage.
+# e2e-skip: the server rejects a string that is not a percentage
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: signed
+spec:
+  maxUnavailable: "+0%"
+  selector:
+    matchLabels: {app: signed}
+---
+# Not reported: a template placeholder, which is not the final text.
+# e2e-skip: the server rejects a string that is not a percentage
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: placeholder
+spec:
+  maxUnavailable: ${MAX_UNAVAILABLE}
+  selector:
+    matchLabels: {app: placeholder}
+---
+# Not reported: a Deployment strategy, and a custom resource called PodDisruptionBudget.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  selector:
+    matchLabels: {app: web}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+---
+apiVersion: example.com/v1
+kind: PodDisruptionBudget
+metadata:
+  name: custom
+spec:
+  maxUnavailable: 0
+  selector:
+    matchLabels: {app: custom}

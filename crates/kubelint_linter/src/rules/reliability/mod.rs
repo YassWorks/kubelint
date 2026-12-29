@@ -2,17 +2,21 @@
 //! unpredictable behavior.
 
 mod autoscaled_replicas;
+mod blocking_disruption_budget;
 mod missing_memory_limit;
 mod missing_readiness_probe;
 mod missing_resource_requests;
 mod single_replica;
+mod unmatched_service_selector;
 mod unpinned_image_tag;
 
 pub use autoscaled_replicas::AutoscaledReplicas;
+pub use blocking_disruption_budget::BlockingDisruptionBudget;
 pub use missing_memory_limit::MissingMemoryLimit;
 pub use missing_readiness_probe::MissingReadinessProbe;
 pub use missing_resource_requests::MissingResourceRequests;
 pub use single_replica::SingleReplica;
+pub use unmatched_service_selector::UnmatchedServiceSelector;
 pub use unpinned_image_tag::UnpinnedImageTag;
 
 use kubelint_source::TextRange;

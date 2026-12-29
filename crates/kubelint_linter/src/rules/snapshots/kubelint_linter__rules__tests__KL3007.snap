@@ -1,0 +1,93 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL3007]: Service `frontend` selects none of the pods defined in this file (`app: fronted`)
+ --> reliability/KL3007.yaml:8:5
+  |
+8 |     app: fronted
+  |     ^^^^^^^^^^^^
+  --> reliability/KL3007.yaml:21:9
+   |
+21 |         app: frontend
+   |         ------------- the pod template of Deployment `frontend` has `app: frontend`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `public` selects none of the pods defined in this file (`app: api`)
+  --> reliability/KL3007.yaml:25:125
+   |
+25 | {apiVersion: v1, kind: Service, metadata: {namespace: flow, name: public, annotations: {note: "réseau"}}, spec: {selector: {app: api}, ports: [{port: 80}]}}
+   |                                                                                                                             ^^^^^^^^
+  --> reliability/KL3007.yaml:27:77
+   |
+27 | {apiVersion: v1, kind: Pod, metadata: {namespace: flow, name: api, labels: {app: server}}, spec: {containers: [{name: api, image: nginx}]}}
+   |                                                                             ----------- Pod `api` has `app: server`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `mail-service` selects none of the pods defined in this file (`app: mialer`)
+  --> reliability/KL3007.yaml:36:5
+   |
+36 |     app: mialer
+   |     ^^^^^^^^^^^
+  --> reliability/KL3007.yaml:45:25
+   |
+45 |     metadata: {labels: {app: mailer, version: "1"}}
+   |                         ----------- the pod template of StatefulSet `mail-server` has `app: mailer`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `shop` selects none of the pods defined in this file (`app: shopp`)
+  --> reliability/KL3007.yaml:52:19
+   |
+52 | spec: {selector: {app: shopp}, ports: [{port: 80}]}
+   |                   ^^^^^^^^^^
+  --> reliability/KL3007.yaml:61:53
+   |
+61 | metadata: {namespace: closest, name: shop, labels: {app: shop}}
+   |                                                     --------- Pod `shop` has `app: shop`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `shop` selects none of the pods defined in this file (`app: shopp`)
+  --> reliability/KL3007.yaml:68:19
+   |
+68 | spec: {selector: {app: shopp, tier: web}, ports: [{port: 80}]}
+   |                   ^^^^^^^^^^
+  --> reliability/KL3007.yaml:77:53
+   |
+77 | metadata: {namespace: closer, name: front, labels: {app: shop, tier: web}}
+   |                                                     --------- Pod `front` has `app: shop`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `billing` selects none of the pods defined in this file (`app: biling`)
+  --> reliability/KL3007.yaml:85:19
+   |
+85 | spec: {selector: {app: biling}, ports: [{port: 80}]}
+   |                   ^^^^^^^^^^^
+  --> reliability/KL3007.yaml:89:36
+   |
+89 | metadata: {name: billing, labels: {app: billing}}
+   |                                    ------------ Pod `billing` has `app: billing`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `cache` selects none of the pods defined in this file (`app: cache`)
+   --> reliability/KL3007.yaml:101:9
+    |
+101 |         app: *name
+    |         ^^^
+   --> reliability/KL3007.yaml:105:55
+    |
+105 |     metadata: {namespace: list, name: cache, labels: {app: "2"}}
+    |                                                       -------- Pod `cache` has `app: "2"`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+warning[KL3007]: Service `api` selects none of the pods defined in this file (`app: apis`)
+   --> reliability/KL3007.yaml:248:19
+    |
+248 | spec: {selector: {app: apis}, ports: [{port: 80}]}
+    |                   ^^^^^^^^^
+   --> reliability/KL3007.yaml:252:51
+    |
+252 | metadata: {namespace: manual, name: api, labels: {app: api}}
+    |                                                   -------- Pod `api` has `app: api`
+  = help: set `spec.selector` to the labels of the pods that the Service is for
+
+8 finding(s) in 54 object(s)

@@ -102,7 +102,7 @@ fn is_empty(value: &Node) -> bool {
 
 /// A label value as it must be written to keep its text: quoted when a plain scalar would
 /// read it as another type, `null` for a null.
-fn label_text(node: &Node) -> String {
+pub(in crate::rules) fn label_text(node: &Node) -> String {
     match node.as_scalar() {
         Some(scalar) if scalar.needs_quotes() => format!("\"{}\"", scalar.value),
         Some(scalar) => scalar.value.clone(),

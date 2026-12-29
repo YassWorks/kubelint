@@ -212,3 +212,15 @@ metadata:
 kind: Secret
 metadata:
   name: token
+---
+# Not reported: the first definition.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: aliased}
+---
+# Reported: an alias as the name, where the finding points at the key and not the anchor.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels: {app: &name aliased}
+  name: *name
