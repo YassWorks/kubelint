@@ -46,8 +46,15 @@ grep -E " \*?$name\.$ext\$" "$sums" > expected
 if command -v sha256sum > /dev/null; then sha256sum -c expected; else shasum -a 256 -c expected; fi
 
 if [ "$ext" = zip ]; then
-  powershell.exe -NoProfile -NonInteractive -Command \
-    "Expand-Archive -Force -LiteralPath '$name.$ext' -DestinationPath '$name'"
+  # Expand-Archive takes about a minute on Windows ARM64. Windows Server 2016 has no tar.exe.
+  tar="$SYSTEMROOT/System32/tar.exe"
+  if [ -x "$tar" ]; then
+    mkdir -p "$name"
+    "$tar" -xf "$name.$ext" -C "$name"
+  else
+    powershell.exe -NoProfile -NonInteractive -Command \
+      "Expand-Archive -Force -LiteralPath '$name.$ext' -DestinationPath '$name'"
+  fi
 else
   tar -xzf "$name.$ext"
 fi
