@@ -73,6 +73,7 @@ pub static ALL: &[&dyn Rule] = &[
     &reliability::MissingReadinessProbe,
     &reliability::SingleReplica,
     &reliability::BlockingDisruptionBudget,
+    &reliability::UnmatchedServiceSelector,
 ];
 
 /// The metadata of the built-in rule with this code.

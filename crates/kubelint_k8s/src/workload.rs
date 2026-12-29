@@ -131,6 +131,20 @@ impl<'a> PodSpec<'a> {
         self.metadata?.get("annotations")
     }
 
+    /// The `metadata.labels` of the pod: the object's own for a Pod, its template's for a
+    /// workload.
+    ///
+    /// ```
+    /// let parse = kubelint_yaml::parse(
+    ///     "apiVersion: apps/v1\nkind: Deployment\nmetadata: {labels: {a: b}}\nspec:\n  template:\n    metadata: {labels: {c: d}}\n    spec: {containers: []}\n",
+    /// );
+    /// let pod = kubelint_k8s::objects(&parse.documents[0])[0].pod_spec().unwrap();
+    /// assert!(pod.labels().unwrap().get("c").is_some());
+    /// ```
+    pub fn labels(self) -> Option<&'a Node> {
+        self.metadata?.get("labels")
+    }
+
     /// The pod-level `securityContext`. Container settings override it field by field.
     pub fn security_context(self) -> Option<&'a Node> {
         self.node.get("securityContext")

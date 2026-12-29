@@ -65,7 +65,7 @@ pub(crate) fn rule_suggestion(
 }
 
 /// The Levenshtein distance between `a` and `b`, counted in characters.
-fn edit_distance(a: &str, b: &str) -> usize {
+pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
     let b: Vec<char> = b.chars().collect();
     // `row[j]` is the distance between the prefix of `a` seen so far and `b[..j]`.
     let mut row: Vec<usize> = (0..=b.len()).collect();
