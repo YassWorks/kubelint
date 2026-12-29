@@ -266,8 +266,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   tag, and its help line still says to quote it.
 - A tab right after a block `-`, or after the `:` of a `? key` line, is accepted although
   kubectl refuses the file ("found character that cannot start any token").
-- Each double-quoted scalar with a `\'` escape makes the builder parse the file again,
-  so 5,000 such lines take about 7 seconds.
 
 ### Rules
 
@@ -398,9 +396,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `NO_COLOR` disables color. YAML escapes put control characters into GitHub output.
 - UTF-16 columns are counted from the line start for every finding, which is slow when
   thousands of findings share one long line.
-- Human output renders every line between a finding and its related location, so its
-  time grows with the square of the distance: 10,000 duplicate objects in one file
-  (KL1004) take 6 seconds, against 0.15 seconds in JSON.
 - Human output counts columns in characters, which the docs do not say.
 - The error for a repeated `[lint.severity]` rule never names the other key.
 

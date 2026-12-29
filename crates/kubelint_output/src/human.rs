@@ -3,8 +3,9 @@ use std::time::Duration;
 
 use annotate_snippets::{Annotation, AnnotationKind, Group, Level, Renderer, Snippet};
 use kubelint_diagnostics::{Applicability, Diagnostic, Label, Severity};
-use kubelint_source::{FileId, SourceFile, TextRange, TextSize};
+use kubelint_source::{FileId, SourceFile, TextRange};
 
+use crate::excerpt::{CONTEXT, LineMap, excerpt};
 use crate::{file, path_string};
 
 /// Counts for the summary line printed after the diagnostics.
@@ -66,8 +67,8 @@ impl HumanRenderer {
         let renderer = self.renderer();
         let mut out = String::new();
         for diagnostic in diagnostics {
-            let report = [group(files, diagnostic, rule_name(diagnostic.code))];
-            out.push_str(&renderer.render(&report));
+            let name = rule_name(diagnostic.code);
+            out.push_str(&finding(&renderer, files, diagnostic, name, CONTEXT));
             out.push_str("\n\n");
         }
         out.push_str(&summary_line(diagnostics, summary, Fixable::Count));
@@ -128,13 +129,32 @@ fn level(severity: Severity) -> Level<'static> {
     }
 }
 
+/// Renders one diagnostic from the lines at most `context` lines away from its labels,
+/// which gives the same text as rendering every line between them.
+fn finding(
+    renderer: &Renderer,
+    files: &[SourceFile],
+    diagnostic: &Diagnostic,
+    rule_name: Option<&str>,
+    context: u32,
+) -> String {
+    let (group, lines) = group(files, diagnostic, rule_name, context);
+    let text = renderer.render(&[group]);
+    match lines {
+        Some(lines) => lines.renumber(text, diagnostic.message.split('\n').count()),
+        None => text,
+    }
+}
+
 /// One diagnostic as an `annotate-snippets` group: the title, one snippet per file with
-/// that file's labels (the primary label's file first), the help and the rule name.
+/// that file's labels (the primary label's file first), the help and the rule name. The
+/// line numbers of its rendering need the [`LineMap`], if there is one.
 fn group<'a>(
     files: &'a [SourceFile],
     diagnostic: &'a Diagnostic,
     rule_name: Option<&'a str>,
-) -> Group<'a> {
+    context: u32,
+) -> (Group<'a>, Option<LineMap>) {
     let labels = std::iter::once((&diagnostic.primary, AnnotationKind::Primary)).chain(
         diagnostic
             .secondary
@@ -153,20 +173,32 @@ fn group<'a>(
             .primary_title(diagnostic.message.as_str())
             .id(diagnostic.code),
     );
+    // A line map corrects the numbers of one snippet, below a path on one line.
+    let one_line = |id| file(files, id).is_some_and(|f| !path_string(f).contains('\n'));
+    let context = match by_file.as_slice() {
+        [(id, _)] if one_line(*id) => context,
+        _ => u32::MAX,
+    };
+    let mut line_map = None;
     for (id, labels) in by_file {
         if let Some(file) = file(files, id) {
             let spans: Vec<_> = labels.iter().map(|(l, _)| span(file, l.range)).collect();
-            let (text, first_line, offset) = excerpt(file, &spans);
+            let (text, lines) = excerpt(file, &spans, context);
             let annotations = labels.into_iter().zip(spans).map(|((label, kind), span)| {
-                annotation(label, kind, span.start - offset..span.end - offset)
+                annotation(
+                    label,
+                    kind,
+                    lines.offset(span.start)..lines.offset(span.end),
+                )
             });
             group = group.element(
                 Snippet::source(text)
-                    .line_start(first_line)
+                    .line_start(lines.line_start())
                     .path(path_string(file))
                     .fold(true)
                     .annotations(annotations),
             );
+            line_map = Some(lines);
         }
     }
     if let Some(help) = &diagnostic.help {
@@ -180,7 +212,7 @@ fn group<'a>(
     if let Some(name) = rule_name {
         group = group.element(Level::NOTE.message(format!("rule `{name}`")));
     }
-    group
+    (group, line_map)
 }
 
 fn fix_command(applicability: Applicability) -> &'static str {
@@ -195,31 +227,6 @@ fn annotation(label: &Label, kind: AnnotationKind, span: Range<usize>) -> Annota
     match &label.message {
         Some(message) => annotation.label(message.as_str()),
         None => annotation,
-    }
-}
-
-/// The whole lines that `spans` touch: their text, the number of the first one and the
-/// byte offset where they start. Rendering only these lines keeps each diagnostic from
-/// costing a pass over the whole file.
-fn excerpt<'a>(file: &'a SourceFile, spans: &[Range<usize>]) -> (&'a str, usize, usize) {
-    let text = file.text();
-    let index = file.line_index();
-    // annotate-snippets shows an offset at the end of a text that ends with a newline
-    // on its last line, so the excerpt must hold that line.
-    let line = |offset: usize| {
-        let offset = offset - usize::from(offset == text.len() && text.ends_with('\n'));
-        let offset = TextSize::new(u32::try_from(offset).unwrap_or(u32::MAX));
-        index.line_col(text, offset).line
-    };
-    let line_start = |line: u32| index.line_range(text, line).map(|r| usize::from(r.start()));
-    let lo = spans.iter().map(|s| s.start).min().unwrap_or(0);
-    let hi = spans.iter().map(|s| s.end).max().unwrap_or(0);
-    let first = line(lo);
-    let start = line_start(first).unwrap_or(lo).min(lo);
-    let end = line_start(line(hi) + 1).unwrap_or(text.len()).max(hi);
-    match text.get(start..end) {
-        Some(lines) => (lines, usize::try_from(first).unwrap_or(1), start),
-        None => (text, 1, 0),
     }
 }
 
@@ -330,3 +337,6 @@ fn format_duration(elapsed: Duration) -> String {
         format!("{:.1}s", elapsed.as_secs_f64())
     }
 }
+
+#[cfg(test)]
+mod tests;

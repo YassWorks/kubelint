@@ -1,0 +1,22 @@
+"é\'": "one\'s"
+tab:	value
+windows: 'C:\'
+"after\'": 'it''s \' # "not\'this"
+even: "\\'" # "nor\'this"
+odd: "\\\'"
+plain: it\'s "nor\'this"
+literal: |
+  "nor\'this"
+  a:	b
+folded: >-
+  "nor\'this"
+flow: {a: "b\'", 'c\': "d\'", e:	f}
+lines: "one\'
+  a:	two\'"
+tag: !!str "x\'"
+bell: "\a\'"
+last:	value
+---
+broken: ["\'"
+---
+after: "ok\'"

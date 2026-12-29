@@ -74,6 +74,13 @@ fn double_quoted_scalars_accept_escaped_single_quotes() {
 }
 
 #[test]
+fn escapes_and_tabs_are_rewritten_only_where_the_parser_rejects_them() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/escapes_and_tabs_mixed.yaml"
+    )));
+}
+
+#[test]
 fn missing_values_are_null() {
     // `.editorconfig` would trim the trailing space after `-` in a fixture file.
     insta::assert_snapshot!(dump("é:\nb: ~\nc:\n- \n"));
