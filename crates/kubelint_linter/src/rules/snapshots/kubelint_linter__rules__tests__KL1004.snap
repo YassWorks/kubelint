@@ -112,4 +112,15 @@ error[KL1004]: `ConfigMap` `settings` is defined more than once
     |     -------------- first defined here
   = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
 
-10 finding(s) in 34 object(s)
+error[KL1004]: `ConfigMap` `aliased` is defined more than once
+   --> correctness/KL1004.yaml:226:3
+    |
+226 |   name: *name
+    |   ^^^^
+   --> correctness/KL1004.yaml:219:12
+    |
+219 | metadata: {name: aliased}
+    |            ------------- first defined here
+  = help: rename one of them or remove the copy; when applied, the last one silently replaces the first
+
+11 finding(s) in 36 object(s)
