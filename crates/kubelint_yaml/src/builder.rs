@@ -12,6 +12,9 @@ use crate::placeholder::has_placeholder;
 use crate::quoted;
 use crate::{Document, Entry, Node, NodeKind, ResolvedScalar, Scalar, ScalarStyle, ScalarTag};
 
+/// The least number of bytes a probe looks ahead (see [`Rejected::with_later`]).
+const MIN_LOOKAHEAD: usize = 256;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError {
     /// What went wrong, as reported by the parser.
@@ -126,39 +129,136 @@ fn next_document_marker(text: &str, base: usize, offset: usize) -> Option<usize>
     }
 }
 
-/// Parses `text` until the end or its first syntax error. When the error is at a
-/// double-quoted scalar with `\'` escapes, they are rewritten to `\a`, which has the
-/// same length, and the text is parsed again. So are the tabs between a mapping's `:` and
-/// its value that the parser rejects, rewritten to spaces.
+/// Parses `text` until the end or its first syntax error. Where the parser rejects what
+/// `kubectl` accepts (see [`Rejected`]), the text is rewritten, byte for byte, and parsed
+/// again.
 fn parse_segment(text: &str) -> Parse {
     let offsets = ByteOffsets::new(text);
     let mut patched = Cow::Borrowed(text);
     let mut rewritten = Vec::new();
     loop {
         let out = parse_attempt(&patched, &offsets, &rewritten).parse;
-        let Some(error) = out.errors.first() else {
+        let error = out.errors.first();
+        let Some(rejected) =
+            error.and_then(|e| Rejected::from_error(e, &patched, &offsets, &rewritten))
+        else {
             return out;
         };
+        rejected.rewrite(patched.to_mut(), "\\a");
+        rewritten.extend(rejected.escapes);
+        debug_assert!(rewritten.is_sorted(), "later places come later");
+    }
+}
+
+/// What `saphyr-parser` rejects and `kubectl` accepts, in source order.
+struct Rejected {
+    /// The tabs between a mapping's `:` and its value.
+    tabs: Vec<Range<usize>>,
+    /// The offsets of `\'` escapes in double-quoted scalars.
+    escapes: Vec<usize>,
+}
+
+impl Rejected {
+    /// What `error` is about, and what the parser would reject in the text after it.
+    fn from_error(
+        error: &ParseError,
+        text: &str,
+        offsets: &ByteOffsets,
+        rewritten: &[usize],
+    ) -> Option<Self> {
+        Some(Self::at(text, error)?.with_later(text, offsets, rewritten))
+    }
+
+    /// The run of tabs or the escapes of the scalar that `error` is about.
+    fn at(text: &str, error: &ParseError) -> Option<Self> {
         let at = usize::from(error.range.start());
-        if let Some(tabs) = tabs_after_colon(&patched, at, &error.message) {
-            for run in rejected_tabs(&patched, &offsets, &rewritten, tabs) {
-                patched
-                    .to_mut()
-                    .replace_range(run.clone(), &" ".repeat(run.len()));
-            }
-            continue;
+        if let Some(run) = tabs_after_colon(text, at, &error.message) {
+            return Some(Self {
+                tabs: vec![run],
+                escapes: Vec::new(),
+            });
         }
-        let found = Some(at)
-            .filter(|&at| patched.as_bytes().get(at) == Some(&b'"'))
-            .and_then(|at| quoted::scan(&patched, at))
-            .map_or_else(Vec::new, |(_, found)| found);
-        if found.is_empty() {
-            return out;
+        if text.as_bytes().get(at) != Some(&b'"') {
+            return None;
         }
-        for &at in &found {
-            patched.to_mut().replace_range(at + 1..at + 2, "a");
+        let (_, escapes) = quoted::scan(text, at)?;
+        (!escapes.is_empty()).then_some(Self {
+            tabs: Vec::new(),
+            escapes,
+        })
+    }
+
+    /// Every place that the parser would reject in some context.
+    fn candidates(text: &str) -> Self {
+        let bytes = text.as_bytes();
+        let tabs = text.match_indices(':').filter_map(|(colon, _)| {
+            let start = colon + 1;
+            let end = start + bytes[start..].iter().take_while(|&&b| b == b'\t').count();
+            let rejected = bytes
+                .get(end)
+                .is_some_and(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
+            (end > start && rejected).then_some(start..end)
+        });
+        let escapes = text.match_indices("\\'").map(|(at, _)| at).filter(|&at| {
+            let backslashes = bytes[..=at].iter().rev().take_while(|&&b| b == b'\\');
+            backslashes.count() % 2 == 1
+        });
+        Self {
+            tabs: tabs.collect(),
+            escapes: escapes.collect(),
         }
-        rewritten.extend(found);
+    }
+
+    /// Adds the places a probe parse finds in the lines that follow, as many bytes as come
+    /// before them. In the probe, `^'` keeps every scalar as long as `\'` does.
+    fn with_later(mut self, text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Self {
+        let tabs_end = self.tabs.last().map_or(0, |run| run.end);
+        let from = self.escapes.last().map_or(tabs_end, |at| at + 2);
+        let until = text.len().min(from + from.max(MIN_LOOKAHEAD));
+        let line_end = text.as_bytes()[until..].iter().position(|&b| b == b'\n');
+        let text = &text[..line_end.map_or(text.len(), |i| until + i + 1)];
+        let end = non_ascii_directive(text).unwrap_or(text.len());
+        if end < from {
+            return self;
+        }
+        let text = &text[..end];
+        let mut later = Self::candidates(text);
+        let mut probe = text.to_owned();
+        later.rewrite(&mut probe, "^'");
+        later.tabs.retain(|run| run.start >= from);
+        later.escapes.retain(|&at| at >= from);
+        if later.tabs.is_empty() && later.escapes.is_empty() {
+            return self;
+        }
+        let mut attempt = parse_attempt(&probe, offsets, rewritten);
+        if let Some(error) = attempt.parse.errors.first() {
+            // `saphyr-parser` reads a flow collection that may be a key to its end before it
+            // reports the scalars in it, and reports none when it finds an error there.
+            let end = usize::from(error.range.start());
+            attempt = parse_attempt(&probe[..end], offsets, rewritten);
+        }
+        // The value after rejected tabs is a plain scalar.
+        let starts_scalar = |at| {
+            let start = |r: &TextRange| r.start();
+            attempt.scalars.binary_search_by_key(&to_size(at), start)
+        };
+        let tabs = later.tabs.into_iter();
+        self.tabs
+            .extend(tabs.filter(|run| starts_scalar(run.end).is_ok()));
+        let escapes = later.escapes.into_iter();
+        self.escapes
+            .extend(escapes.filter(|&at| inside_range(&attempt.double_quoted, at)));
+        self
+    }
+
+    /// Writes a space over each tab and `escape`, two bytes, over each `\'`.
+    fn rewrite(&self, text: &mut String, escape: &str) {
+        for run in &self.tabs {
+            text.replace_range(run.clone(), &" ".repeat(run.len()));
+        }
+        for &at in &self.escapes {
+            text.replace_range(at..at + 2, escape);
+        }
     }
 }
 
@@ -175,46 +275,22 @@ fn tabs_after_colon(text: &str, at: usize, message: &str) -> Option<Range<usize>
     (start < at && before[..start].ends_with(':')).then_some(start..at)
 }
 
-/// The rejected run `first`, plus every later run after a `:` that a probe parse, with all
-/// of them rewritten, shows outside scalars and comments before its first error.
-fn rejected_tabs(
-    text: &str,
-    offsets: &ByteOffsets,
-    rewritten: &[usize],
-    first: Range<usize>,
-) -> Vec<Range<usize>> {
-    let bytes = text.as_bytes();
-    let mut candidates = vec![first.clone()];
-    let rest = text.get(first.end..).unwrap_or_default();
-    for (i, _) in rest.match_indices(':') {
-        let start = first.end + i + 1;
-        let end = start + bytes[start..].iter().take_while(|&&b| b == b'\t').count();
-        let next = bytes.get(end);
-        if end > start
-            && next.is_some_and(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-        {
-            candidates.push(start..end);
-        }
-    }
-    let mut probe = text.to_owned();
-    for run in &candidates {
-        probe.replace_range(run.clone(), &" ".repeat(run.len()));
-    }
-    let attempt = parse_attempt(&probe, offsets, rewritten);
-    let mut covered = attempt.scalars;
-    covered.extend(attempt.parse.comments.iter().map(|c| c.range));
-    covered.sort_unstable_by_key(|r| r.start());
-    let limit = usize::from(attempt.limit);
-    candidates.retain(|run| {
-        run.start == first.start || (run.end <= limit && !inside_range(&covered, run.start - 1))
-    });
-    candidates
+/// The start of the first line that may be a directive with non-ASCII text. `saphyr-parser`
+/// counts the bytes of a directive as characters, so every later position is wrong.
+fn non_ascii_directive(text: &str) -> Option<usize> {
+    let mut signs = text.match_indices('%').map(|(at, _)| text.split_at(at));
+    let (before, _) = signs.find(|(before, line)| {
+        let mut line = line.bytes().take_while(|b| !matches!(b, b'\n' | b'\r'));
+        (before.is_empty() || before.ends_with(['\n', '\r', '\u{feff}']))
+            && !line.all(|b| b.is_ascii())
+    })?;
+    Some(before.len())
 }
 
 struct Attempt {
     parse: Parse,
     scalars: Vec<TextRange>,
-    limit: TextSize,
+    double_quoted: Vec<TextRange>,
 }
 
 fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Attempt {
@@ -256,7 +332,7 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
     Attempt {
         parse: out,
         scalars: builder.scalars,
-        limit,
+        double_quoted: builder.double_quoted,
     }
 }
 
@@ -387,6 +463,8 @@ struct Builder<'a> {
     depth: usize,
     /// Ranges of every scalar seen so far, for comment extraction.
     scalars: Vec<TextRange>,
+    /// The double-quoted ones of `scalars`, in source order.
+    double_quoted: Vec<TextRange>,
     /// Sorted offsets of the `\'` escapes rewritten before parsing.
     rewritten: &'a [usize],
     aliased: Vec<TextRange>,
@@ -405,6 +483,7 @@ impl<'a> Builder<'a> {
             counted: Vec::new(),
             depth: 0,
             scalars: Vec::new(),
+            double_quoted: Vec::new(),
             rewritten,
             aliased: Vec::new(),
         }
@@ -462,6 +541,9 @@ impl<'a> Builder<'a> {
                     value
                 };
                 self.scalars.push(range);
+                if style == SaphyrStyle::DoubleQuoted {
+                    self.double_quoted.push(range);
+                }
                 let before = self.budget.visits();
                 if !self.take_merge_key(style, &value, tag.as_deref()) {
                     self.budget.visit().map_err(at(range.start()))?;
@@ -807,3 +889,6 @@ fn convert_style(style: SaphyrStyle) -> ScalarStyle {
         SaphyrStyle::Folded => ScalarStyle::Folded,
     }
 }
+
+#[cfg(test)]
+mod tests;

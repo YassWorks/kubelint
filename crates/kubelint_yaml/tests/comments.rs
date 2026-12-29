@@ -79,3 +79,10 @@ fn comments_resume_after_the_next_document_marker() {
         include_str!("fixtures/comments/comments_resume_after_the_next_document_marker.yaml");
     insta::assert_snapshot!(comments(text));
 }
+
+#[test]
+fn escapes_and_tabs_in_comments_stay() {
+    insta::assert_snapshot!(comments(include_str!(
+        "fixtures/parse/escapes_and_tabs_mixed.yaml"
+    )));
+}

@@ -187,7 +187,7 @@ Principles:
   when it reports an error at a double-quoted scalar, the builder rewrites each `\'` in
   that scalar to `\a` and parses again. Both escapes are two bytes, so no range moves.
   The builder then turns each BEL character that came from a rewritten escape back into
-  `'`.
+  `'`. The probe described below finds the later scalars to rewrite.
 
   **Why:** real manifests use it (the Kubernetes website has one), and kubectl accepts
   it, so reporting KL0001 there is a false positive.
@@ -198,11 +198,9 @@ Principles:
 - **Tabs after a mapping's `:` separate the value,** as YAML 1.2 says and kubectl
   accepts (`name:<tab>web`). `saphyr-parser` rejects tabs alone before a value that
   starts with an ASCII letter, a digit, `-` or `_`, so when it reports that error, the
-  builder rewrites the rejected run to spaces, one byte each, and parses again. To avoid
-  one parse per run, it also parses a probe copy with every later candidate run rewritten
-  and rewrites, in the real text, the candidates that lie before the probe's first error
-  and outside every scalar and comment of the probe. A tab after a `:` inside a quoted or
-  block scalar, a quoted key, a comment or a later document keeps its tab.
+  builder rewrites the rejected run to spaces, one byte each, and parses again. The
+  probe described below finds the later runs to rewrite. A tab after a `:` inside a
+  quoted or block scalar, a quoted key, a comment or a later document keeps its tab.
 
   **Why:** kubectl accepts these files, so KL0001 there is a false positive that also
   drops the document from every other rule. The text of a scalar is read by rules and
@@ -211,6 +209,28 @@ Principles:
   **Rejected:** rewriting every such run from the error on (it changes the text of
   scalars, keys and later documents); rewriting one run per parse (one reparse of the
   file per run, quadratic in a file that uses tabs throughout).
+- **One probe finds what to rewrite.** After the parser rejects a `\'` escape or a run of
+  tabs, the builder parses a probe copy of the text with every candidate of both kinds
+  rewritten. In the probe, a tab becomes a space and `\'` becomes `^'`, which is
+  ordinary text in every kind of scalar and in an anchor name, and still closes a
+  single-quoted scalar (`'C:\'`), so each scalar ends where it does in the real text. The
+  builder then rewrites, in the real text, the escapes inside the probe's double-quoted
+  scalars, and the tabs that a scalar of the probe starts right after. The probe ends at a
+  line break, about twice as far into the text as the parser came, and at least 256 bytes
+  further. When the probe has an error, often because it ends inside a flow collection, the
+  builder parses it again up to that error: `saphyr-parser` reports nothing of a flow
+  collection that may be a key when it finds an error in it. A probe never holds a
+  directive line with non-ASCII text (`%FOO é`), since `saphyr-parser` reports wrong
+  positions after one.
+
+  **Why:** one parse per rejected place is quadratic: 5,000 lines with a `\'` took 9.6
+  seconds. One probe for both kinds also covers a file that mixes them. The text that a
+  probe reads doubles each time, so a long file takes few of them, and a small broken
+  document does not cost a probe of the whole file.
+
+  **Rejected:** a probe for each kind (each one stops at the first place of the other
+  kind); writing `\a` in the probe (a single-quoted scalar that ends in `\'` would run on);
+  finding the double-quoted scalars without the parser (a second YAML scanner).
 - **A document stops at the alias and nesting limits kubectl enforces.** The builder
   counts, per document, the nodes the decoder of `go-yaml` v2 (what Kubernetes 1.34 to
   1.37 use) visits, including every node of each alias expansion. Each finished node
@@ -410,6 +430,19 @@ of `Edit { range, replacement }` with an `Applicability`, `Safe` or `Unsafe`, se
 [Autofix](#autofix)). Diagnostics are plain data in `kubelint_diagnostics`; rendering
 lives in `kubelint_output`. The human renderer uses `annotate-snippets`, the renderer
 rustc uses, for the familiar `error[KL2001]: ... --> file:line:col` layout.
+
+When all labels of a finding are in one file, the renderer gets only the lines within 5
+lines of the first and last line of a label (`excerpt.rs` in `kubelint_output`), and the
+line numbers of its output are then corrected. The text is the same as with every line
+between the labels, which `src/human/tests.rs` checks. A path or a label with a line break
+in it could look like a numbered line, so such a finding gets every line.
+
+**Why:** `annotate-snippets` visits every line it gets, also those it folds to `...`. The
+labels of a KL1004 finding can be a whole file apart, so 10,000 duplicate objects in one
+file took 16 seconds.
+
+**Rejected:** one snippet for each label (it prints a second `::: file:line:col` line); a
+renderer of our own (all of the layout, for one number per line).
 
 Severities are `error`, `warning`, `info`. Each rule has a default, and users can
 override it per rule. The run fails when any diagnostic is at or above `--fail-on`
@@ -1683,11 +1716,25 @@ One schema walk costs about 0.1 s for the 10,000 objects. A single file runs on 
 thread, so four walks per object took the one file case to 0.65 to 0.78 s. Reading and
 parsing that file alone (`--select KL0001`) takes 0.24 to 0.34 s.
 
-The corpus holds the budget with room to spare. One large file, which is what
-`helm template | kubelint check -` gives, breaks it in human output only: each finding
-rendered the whole file. The 2026-11-12 measurement counted 19,375 findings because
-KL2002 and KL2003 were still on by default. Reading files one by one and walking
-excluded directories are not measurable at this size.
+Measured on 2026-12-29 (release builds, 4 cores, Linux cloud container) on one file of
+the worst kind for the human renderer and one for the parser, at `7e836a4` and with the
+[excerpts](#diagnostics-and-exit-codes) and the probe of the YAML layer
+([our own YAML tree](#our-own-yaml-tree)):
+
+| File | Output | `7e836a4` | After |
+| --- | --- | --- | --- |
+| 10,000 copies of one ConfigMap | `--format human` | 16.1 s | 0.22 to 0.25 s |
+| 10,000 copies of one ConfigMap | `--format json` | 0.21 to 0.31 s | 0.18 to 0.19 s |
+| A ConfigMap with 5,000 `\'` escapes | `--format human` | 9.6 s | 0.03 s |
+| The same ConfigMap with `'` for `\'` | `--format human` | 0.02 s | 0.01 to 0.02 s |
+
+The corpus holds the budget with room to spare. The 60 s of one large file, which is what
+`helm template | kubelint check -` gives, came from rendering the whole file for each
+finding. A finding no longer renders lines before its first label or after its last one,
+and on 2026-12-29 the same file took 0.67 to 0.83 s, with and without the excerpts. The
+2026-11-12 measurement counted 19,375 findings because KL2002 and KL2003 were still on by
+default. Reading files one by one and walking excluded directories are not measurable at
+this size.
 
 **Why a generated corpus:** it is reproducible on any machine with no download, scales
 to any size, and mixes the kinds and findings of a real repository.

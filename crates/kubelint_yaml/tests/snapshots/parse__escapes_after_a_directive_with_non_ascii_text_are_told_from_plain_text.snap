@@ -1,0 +1,20 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/directive_with_non_ascii_text.yaml\"))"
+---
+document 0..7
+  mapping 0..7
+    entry
+      scalar Plain "a" 0..1
+      scalar DoubleQuoted "'" 3..7
+document 24..49
+  mapping 28..49
+    entry
+      scalar Plain "a" 28..29
+      scalar DoubleQuoted "x" 31..46
+    entry
+      scalar Plain "b" 35..36
+      scalar Plain "it\\'s" 38..43
+    entry
+      scalar Plain "c" 44..45
+      scalar DoubleQuoted "y" 47..49
