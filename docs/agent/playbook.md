@@ -509,7 +509,8 @@ Traps earlier runs fell into. Add new ones as you find them.
   no `unzip` in Git Bash, so `action (windows-latest)` failed on a PR that did not touch
   the Action. When a job fails in a step the diff does not touch, compare with the same
   job on the last green `main` run, fix the cause in its own PR first, then rebase the
-  blocked one. Prefer tools that ship with the OS (`powershell.exe` on Windows).
+  blocked one. Prefer tools that ship with the OS (`System32\tar.exe` on Windows, which
+  also reads zip files: `powershell.exe` is slow on `windows-11-arm`).
 - A fix that writes text must hold for every field it can reach, not only the one in
   its fixture. Quoting looked safe for every string field KL1102 reports until the
   self-review tried Secret `data` (the server decodes quoted digits as base64 and stores
