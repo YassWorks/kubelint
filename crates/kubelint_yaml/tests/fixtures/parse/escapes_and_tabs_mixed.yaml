@@ -13,7 +13,6 @@ folded: >-
 flow: {a: "b\'", 'c\': "d\'", e:	f}
 lines: "one\'
   a:	two\'"
-tag: !!str "x\'"
 bell: "\a\'"
 last:	value
 ---

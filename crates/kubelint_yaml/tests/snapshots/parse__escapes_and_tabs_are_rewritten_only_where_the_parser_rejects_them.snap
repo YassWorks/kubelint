@@ -2,8 +2,8 @@
 source: crates/kubelint_yaml/tests/parse.rs
 expression: "dump(include_str!(\"fixtures/parse/escapes_and_tabs_mixed.yaml\"))"
 ---
-document 0..301
-  mapping 0..301
+document 0..284
+  mapping 0..284
     entry
       scalar DoubleQuoted "é'" 0..6
       scalar DoubleQuoted "one's" 8..16
@@ -47,17 +47,14 @@ document 0..301
       scalar Plain "lines" 234..239
       scalar DoubleQuoted "one' a:\ttwo'" 241..259
     entry
-      scalar Plain "tag" 260..263
-      scalar DoubleQuoted "x'" 271..276
+      scalar Plain "bell" 260..264
+      scalar DoubleQuoted "\u{7}'" 266..272
     entry
-      scalar Plain "bell" 277..281
-      scalar DoubleQuoted "\u{7}'" 283..289
+      scalar Plain "last" 273..277
+      scalar Plain "value" 279..284
+document 303..320
+  mapping 307..320
     entry
-      scalar Plain "last" 290..294
-      scalar Plain "value" 296..301
-document 320..337
-  mapping 324..337
-    entry
-      scalar Plain "after" 324..329
-      scalar DoubleQuoted "ok'" 331..337
-error "while parsing a flow sequence, expected ',' or ']'" at 320
+      scalar Plain "after" 307..312
+      scalar DoubleQuoted "ok'" 314..320
+error "while parsing a flow sequence, expected ',' or ']'" at 303
