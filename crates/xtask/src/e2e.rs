@@ -256,6 +256,15 @@ pub const CHECKS: &[Check] = &[
         needles: &["spec.selector: Invalid value: {}: empty selector is invalid for"],
     },
     Check {
+        code: "KL1013",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &[
+            "resources.requests: Invalid value: \"*\": must be less than or equal to * limit of",
+            "resources.requests: Invalid value: \"*\": must be equal to * limit of",
+        ],
+    },
+    Check {
         code: "KL1101",
         request: Request::Apply,
         stage: Stage::Decoding,

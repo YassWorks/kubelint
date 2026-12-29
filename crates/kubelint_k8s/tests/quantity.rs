@@ -1,5 +1,7 @@
 //! Table-driven tests of the resource quantity parser against Kubernetes' grammar.
 
+use std::cmp::Ordering;
+
 use kubelint_k8s::{Quantity, QuantityError, Suffix};
 
 #[test]
@@ -121,4 +123,66 @@ fn errors_explain_themselves() {
         "`mb` is not a quantity suffix"
     );
     assert_eq!(QuantityError::Empty.to_string(), "the quantity is empty");
+}
+
+#[test]
+fn exact_comparisons() {
+    use Ordering::{Equal, Greater, Less};
+    let cases: &[(&str, &str, Ordering)] = &[
+        ("1", "1", Equal),
+        ("0.1", "100m", Equal),
+        ("1", "1000m", Equal),
+        ("1.000", "1", Equal),
+        ("007", "7", Equal),
+        ("1Ki", "1024", Equal),
+        ("1Gi", "1073741824", Equal),
+        ("1Ei", "1152921504606846976", Equal),
+        ("1.5Ki", "1536", Equal),
+        ("1e3", "1k", Equal),
+        ("15e-1", "1.5", Equal),
+        ("0", "-0", Equal),
+        ("0Mi", "0m", Equal),
+        (".5", "500m", Equal),
+        ("+1", "1", Equal),
+        // Kubernetes rounds a value finer than a nano away from zero.
+        ("0.5n", "1n", Equal),
+        ("1.000000001n", "2n", Equal),
+        ("1e-30", "1n", Equal),
+        ("1e-99999999999", "1n", Equal),
+        ("-0.5n", "-1n", Equal),
+        ("0.30000000000000001", "0.3", Greater),
+        // Kubernetes caps a value with a binary suffix at 2^63 - 1.
+        ("9Ei", "8Ei", Equal),
+        ("8Ei", "9223372036854775807", Equal),
+        ("7Ei", "8Ei", Less),
+        ("1Gi", "1G", Greater),
+        ("2", "1999m", Greater),
+        ("1000000000001", "1000000000000", Greater),
+        ("1.000000001", "1", Greater),
+        ("-1", "1", Less),
+        ("-2", "-1", Less),
+        ("-1", "0", Less),
+        ("0", "1n", Less),
+    ];
+    let nanos = |text| {
+        Quantity::parse(text)
+            .unwrap_or_else(|err| panic!("{text}: {err}"))
+            .as_nanos()
+            .unwrap_or_else(|| panic!("{text}: no value"))
+    };
+    for &(left, right, expected) in cases {
+        assert_eq!(
+            nanos(left).cmp(&nanos(right)),
+            expected,
+            "{left} vs {right}"
+        );
+    }
+}
+
+#[test]
+fn values_beyond_what_kubernetes_keeps_exactly() {
+    for text in ["1000000000000000000000000000002", "1e99999999999", "1E30"] {
+        let quantity = Quantity::parse(text).unwrap_or_else(|err| panic!("{text}: {err}"));
+        assert_eq!(quantity.as_nanos(), None, "{text}");
+    }
 }
