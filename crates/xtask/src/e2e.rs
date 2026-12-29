@@ -265,6 +265,15 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1014",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &[
+            "rollingUpdate.maxUnavailable: Invalid value: *: may not be 0 when `maxSurge` is 0",
+            "rollingUpdate.maxUnavailable: Required value: cannot be 0 when maxSurge is 0",
+        ],
+    },
+    Check {
         code: "KL1101",
         request: Request::Apply,
         stage: Stage::Decoding,
