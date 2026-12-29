@@ -1582,7 +1582,7 @@ disagreement fails CI.
   | Validation | KL1003, KL1005, KL1006, KL1007, KL1008, KL1010, KL1012, KL1013, KL1014, KL1103, KL1106 | it accepted the case, gave a needle, or reported validation errors other than `invalid label selector` (validation reports every invalid field, but an invalid workload selector skips the checks of the pod template) |
   | Warning | KL1011 | it accepted the case (a validation error comes without warnings) |
   | Storage | KL1004 | it accepted the case or gave a needle (the server looks for an existing object only after validation and admission passed) |
-  | Accepted | KL2008, KL2009, KL3001 to KL3007 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
+  | Accepted | KL2008, KL2009, KL3001 to KL3008 | always, and it must accept the case whether the rule reports it or not, because these rules give advice about objects the server takes |
   | Pod Security | KL2001 to KL2007, KL2010 to KL2022 | it accepted the case or named a Pod Security check, in namespaces that enforce the rule's level (`baseline` or `restricted`) |
 
   A Pod Security needle is a check name (`privileged`, `runAsNonRoot != true`...),

@@ -470,6 +470,7 @@ misses `MYSQL_RANDOM_ROOT_PASSWORD` and every prefix it does not list.
 | KL3005 | `single-replica` | off | info | implemented | M2 | A Deployment or StatefulSet sets `replicas: 1`. |
 | KL3006 | `blocking-disruption-budget` | off | warning | implemented | M10 | A PodDisruptionBudget that allows no disruption (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so a node drain cannot evict the pods it covers. |
 | KL3007 | `unmatched-service-selector` | on | warning | implemented | M10 | A Service selects none of the pods defined in its file, which has the workload it was probably written for. |
+| KL3008 | `autoscaled-replicas` | on | warning | implemented | M10 | A workload sets `replicas` while a HorizontalPodAutoscaler in the same file scales it, so an apply resets the autoscaler's count or conflicts with it. |
 
 KL3004 checks the regular containers of Deployments, StatefulSets, DaemonSets,
 ReplicaSets and ReplicationControllers only.
@@ -531,3 +532,21 @@ pods, and no list can hold every such program); counting every similar value as 
 (`api-v1` and `api-v2`, or `cart-db` and `card-db`, can be two workloads); looking for the
 pods in the other files of the run (an unrelated file with the same label would hide a
 finding, and an editor checks one file).
+
+KL3008 covers the built-in kinds an autoscaler can scale, and only a count above 0.
+
+**Why:** a v1.38.0 controller manager scaled a Deployment from the 2 replicas of its file to
+4, a client side `kubectl apply` of the same file set it back to 2, and a server side one
+failed with a conflict on `.spec.replicas`. With `replicas: 0` the autoscaler reported
+`ScalingDisabled`, which makes 0 a way to pause a workload. In 68 public repositories
+(45,200 objects), 49 autoscalers are in the same file as their target: 41 targets leave
+`replicas` out, 5 are built-in kinds that set it, all reported, and 3 are custom resources
+that set it.
+
+**Rejected:** custom resources such as an Argo Rollouts `Rollout` (their definition says
+which field holds the count, and it is not in the file); skipping an autoscaler whose
+`minReplicas` and `maxReplicas` both equal `replicas` (they agree only until one of the
+three changes); reporting `replicas: 0` when `minReplicas` is 0 too (each apply then stops
+the workload and turns the autoscaler off, but the file looks the same as one that pauses
+the workload); a fix that removes the field (the next apply can set a running workload to 1
+replica, as the explanation describes).

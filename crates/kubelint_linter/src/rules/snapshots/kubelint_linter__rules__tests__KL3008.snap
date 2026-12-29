@@ -1,0 +1,49 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+warning[KL3008]: Deployment `web` sets `replicas`, which HorizontalPodAutoscaler `web` controls
+  --> reliability/KL3008.yaml:19:3
+   |
+19 |   replicas: 3
+   |   ^^^^^^^^^^^
+  --> reliability/KL3008.yaml:10:5
+   |
+10 |     name: web
+   |     --------- the autoscaler's target
+  = help: remove `replicas`, so that applying the file keeps the autoscaler's count (`kubelint rule KL3008` has the steps for a running workload)
+
+warning[KL3008]: StatefulSet `db` sets `replicas`, which HorizontalPodAutoscaler `first` controls
+  --> reliability/KL3008.yaml:26:120
+   |
+26 | {apiVersion: apps/v1, kind: StatefulSet, metadata: {namespace: flow, name: db, annotations: {note: "données"}}, spec: {replicas: 0x2, selector: {matchLabels: {app: db}}, template: {metadata: {labels: {app: db}}, spec: {containers: [{name: db, image: postgres}]}}}}
+   |                                                                                                                        ^^^^^^^^^^^^^
+  --> reliability/KL3008.yaml:31:65
+   |
+31 | spec: {scaleTargetRef: {apiVersion: apps/v1, kind: StatefulSet, name: db}, maxReplicas: 3}
+   |                                                                 -------- the autoscaler's target
+  = help: remove `replicas`, so that applying the file keeps the autoscaler's count (`kubelint rule KL3008` has the steps for a running workload)
+
+warning[KL3008]: ReplicaSet `set` sets `replicas`, which HorizontalPodAutoscaler `set` controls
+  --> reliability/KL3008.yaml:48:7
+   |
+48 |       replicas: &count 2
+   |       ^^^^^^^^^^^^^^^^^^
+  --> reliability/KL3008.yaml:56:73
+   |
+56 |     spec: {scaleTargetRef: {apiVersion: apps/v1beta2, kind: ReplicaSet, name: set}, maxReplicas: 3}
+   |                                                                         --------- the autoscaler's target
+  = help: remove `replicas`, so that applying the file keeps the autoscaler's count (`kubelint rule KL3008` has the steps for a running workload)
+
+warning[KL3008]: ReplicationController `controller` sets `replicas`, which HorizontalPodAutoscaler `controller` controls
+  --> reliability/KL3008.yaml:61:7
+   |
+61 |       replicas: *count
+   |       ^^^^^^^^
+  --> reliability/KL3008.yaml:72:9
+   |
+72 |         name: *name
+   |         ---- the autoscaler's target
+  = help: remove `replicas`, so that applying the file keeps the autoscaler's count (`kubelint rule KL3008` has the steps for a running workload)
+
+4 finding(s) in 26 object(s)

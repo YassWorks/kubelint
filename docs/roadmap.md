@@ -119,9 +119,9 @@ across files (KL1004 showed how noisy they are).
 - [x] A rule (KL1014) for a Deployment or DaemonSet rolling update with `maxSurge` and
   `maxUnavailable` both 0, numbers and percentages alike (``may not be 0 when
   `maxSurge` is 0`` for a Deployment, `cannot be 0 when maxSurge is 0` for a DaemonSet)
-- [ ] A reliability rule for a HorizontalPodAutoscaler whose target in the same file
-  sets `spec.replicas`, which a client side `kubectl apply` resets over the count the
-  autoscaler chose, and a server side apply rejects as a conflict
+- [x] A reliability rule (KL3008) for a HorizontalPodAutoscaler whose target in the same
+  file sets `spec.replicas`, which a client side `kubectl apply` resets over the count
+  the autoscaler chose, and a server side apply rejects as a conflict
 - [x] A reliability rule (KL3006) for a PodDisruptionBudget that allows no disruption
   (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so the eviction API, and with
   it a node drain, refuses every ready pod it selects. Off by default: every such budget
@@ -352,6 +352,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   containers, which the server refuses on create.
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
+- KL3005, which is off by default, asks for 2 or more `replicas` on a workload whose
+  `replicas: 1` KL3008 asks to remove.
 - KL1008 is silent on a `metadata.namespace` made of spaces, which the server answers
   with NotFound, and nothing reports a built-in kind written in the wrong case
   (`kind: configmap`), which the server rejects.

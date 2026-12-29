@@ -487,6 +487,7 @@ pub const CHECKS: &[Check] = &[
     Check::accepted("KL3005"),
     Check::accepted("KL3006"),
     Check::accepted("KL3007"),
+    Check::accepted("KL3008"),
 ];
 
 /// One YAML document of a fixture, with the comment that precedes it.
