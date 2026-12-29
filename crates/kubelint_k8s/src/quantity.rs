@@ -143,7 +143,7 @@ impl Quantity<'_> {
     /// The exact value in nanos, as Kubernetes stores it: a value finer than `1n` is
     /// rounded away from zero to the next nano, and a value with a binary suffix is
     /// capped at 2^63 - 1. `None` past 29 significant digits for a decimal value (which
-    /// Kubernetes rounds from 1.38 and rejects before), and past the range of `i128`.
+    /// Kubernetes 1.38 rounds and earlier versions keep), and past the range of `i128`.
     ///
     /// Source: `ParseQuantity` in
     /// `staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go`.

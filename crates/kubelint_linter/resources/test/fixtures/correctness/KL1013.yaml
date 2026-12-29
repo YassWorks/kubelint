@@ -241,6 +241,8 @@ spec:
 # Not reported: decimal values with more significant digits than Kubernetes 1.38 keeps,
 # which it rounds to equal values.
 # e2e-skip 1.35: the server keeps every digit, so it compares them and finds them different
+# e2e-skip 1.36: the server keeps every digit, so it compares them and finds them different
+# e2e-skip 1.37: the server keeps every digit, so it compares them and finds them different
 apiVersion: v1
 kind: Pod
 metadata:
