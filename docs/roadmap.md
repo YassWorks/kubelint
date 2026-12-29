@@ -410,9 +410,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - The Action's SARIF mode prints nothing and fails the step when there are findings,
   fails on an output path in a missing directory, and leaves an empty file on exit code
   2. Its `args` take quotes and globs literally, a `version` without `v` gives a bare
-  404, and CI never runs the path where a tag pins the version.
-- The `action` CI job has no `windows-11-arm` entry: it installs the latest release, and
-  v0.43.0 has no Windows ARM64 archive. Add it once a release has one.
+  404, and CI never runs the path where a tag pins the version, or the PowerShell one
+  for a Windows without `tar.exe`.
 - The hook's `types: [yaml]` also matches `.clang-format` and similar files.
 - The SARIF upload snippet may need `actions: read` in private repositories, as
   GitHub's docs say (not run).
