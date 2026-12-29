@@ -18,6 +18,7 @@ mod missing_object_name;
 mod missing_required_field;
 mod non_string_env_value;
 mod removed_api_version;
+mod request_limit_mismatch;
 mod selector_mismatch;
 #[cfg(test)]
 mod tests;
@@ -40,6 +41,7 @@ pub use missing_object_name::MissingObjectName;
 pub use missing_required_field::MissingRequiredField;
 pub use non_string_env_value::NonStringEnvValue;
 pub use removed_api_version::RemovedApiVersion;
+pub use request_limit_mismatch::RequestLimitMismatch;
 pub use selector_mismatch::SelectorMismatch;
 pub use unknown_field::UnknownField;
 

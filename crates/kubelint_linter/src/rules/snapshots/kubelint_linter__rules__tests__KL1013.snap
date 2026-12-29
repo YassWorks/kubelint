@@ -1,0 +1,126 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1013]: `cpu` request `2` of container `app` is above its limit `1500m`
+  --> correctness/KL1013.yaml:18:18
+   |
+18 |             cpu: "2"
+   |                  ^^^
+  --> correctness/KL1013.yaml:20:18
+   |
+20 |             cpu: 1500m
+   |                  ----- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `memory` request `1Gi` of container `app` is above its limit `1G`
+  --> correctness/KL1013.yaml:33:17
+   |
+33 |         memory: 1Gi
+   |                 ^^^
+  --> correctness/KL1013.yaml:35:17
+   |
+35 |         memory: 1G
+   |                 -- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `ephemeral-storage` request `2e9` of container `app` is above its limit `1000000000`
+  --> correctness/KL1013.yaml:48:28
+   |
+48 |         ephemeral-storage: 2e9
+   |                            ^^^
+  --> correctness/KL1013.yaml:50:28
+   |
+50 |         ephemeral-storage: 1000000000
+   |                            ---------- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `cpu` request `1` of container `setup` is above its limit `0.5`
+  --> correctness/KL1013.yaml:59:63
+   |
+59 |   - {name: setup, image: app:1.0, resources: {requests: {cpu: 1}, limits: {cpu: 0.5}}}
+   |                                                               ^
+  --> correctness/KL1013.yaml:59:81
+   |
+59 |   - {name: setup, image: app:1.0, resources: {requests: {cpu: 1}, limits: {cpu: 0.5}}}
+   |                                                                                 --- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `memory` request `2Gi` of the pod is above its limit `1Gi`
+  --> correctness/KL1013.yaml:72:15
+   |
+72 |       memory: 2Gi
+   |               ^^^
+  --> correctness/KL1013.yaml:74:15
+   |
+74 |       memory: 1Gi
+   |               --- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `example.com/gpu` request `1` of container `app` is below its limit `2`, and this resource cannot be overcommitted
+  --> correctness/KL1013.yaml:90:26
+   |
+90 |         example.com/gpu: 1
+   |                          ^
+  --> correctness/KL1013.yaml:92:26
+   |
+92 |         example.com/gpu: 2
+   |                          - limit set here
+  = help: set the request equal to the limit, or remove the request: it defaults to the limit
+
+error[KL1013]: `example.com/gpu` request `2` of container `app` is above its limit `1`, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:105:26
+    |
+105 |         example.com/gpu: 2
+    |                          ^
+   --> correctness/KL1013.yaml:107:26
+    |
+107 |         example.com/gpu: 1
+    |                          - limit set here
+  = help: set the request equal to the limit, or remove the request: it defaults to the limit
+
+error[KL1013]: `hugepages-2Mi` request `2Mi` of container `app` is below its limit `4Mi`, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:121:24
+    |
+121 |         hugepages-2Mi: 2Mi
+    |                        ^^^
+   --> correctness/KL1013.yaml:124:24
+    |
+124 |         hugepages-2Mi: 4Mi
+    |                        --- limit set here
+  = help: set the request equal to the limit, or remove the request: it defaults to the limit
+
+error[KL1013]: `cpu` request `0.30000000000000001` of container `app` is above its limit `0.3`
+   --> correctness/KL1013.yaml:137:14
+    |
+137 |         cpu: "0.30000000000000001"
+    |              ^^^^^^^^^^^^^^^^^^^^^
+   --> correctness/KL1013.yaml:139:14
+    |
+139 |         cpu: "0.3"
+    |              ----- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `cpu` request `0x10` of container `app` is above its limit `9`
+   --> correctness/KL1013.yaml:200:14
+    |
+200 |         cpu: 0x10
+    |              ^^^^
+   --> correctness/KL1013.yaml:203:14
+    |
+203 |         cpu: "9"
+    |              --- limit set here
+  = help: lower the request to the limit or below, or raise the limit
+
+error[KL1013]: `example.com/gpu` request `2_000` of container `app` is above its limit `1999`, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:201:26
+    |
+201 |         example.com/gpu: 2_000
+    |                          ^^^^^
+   --> correctness/KL1013.yaml:204:26
+    |
+204 |         example.com/gpu: "1999"
+    |                          ------ limit set here
+  = help: set the request equal to the limit, or remove the request: it defaults to the limit
+
+11 finding(s) in 18 object(s)

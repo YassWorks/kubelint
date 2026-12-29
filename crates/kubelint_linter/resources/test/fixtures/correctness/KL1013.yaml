@@ -1,0 +1,303 @@
+# Reported: a cpu request above its limit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu
+spec:
+  selector:
+    matchLabels: {app: cpu}
+  template:
+    metadata:
+      labels: {app: cpu}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests:
+            cpu: "2"
+          limits:
+            cpu: 1500m
+---
+# Reported: a memory request above its limit, in different units.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        memory: 1Gi
+      limits:
+        memory: 1G
+---
+# Reported: an ephemeral storage request above its limit, as YAML numbers.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: storage
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        ephemeral-storage: 2e9
+      limits:
+        ephemeral-storage: 1000000000
+---
+# Reported: an init container, in flow style.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init
+spec:
+  initContainers:
+  - {name: setup, image: app:1.0, resources: {requests: {cpu: 1}, limits: {cpu: 0.5}}}
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: pod-level resources.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-level
+spec:
+  resources:
+    requests:
+      memory: 2Gi
+    limits:
+      memory: 1Gi
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: an extended resource whose request is below its limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-below
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        example.com/gpu: 1
+      limits:
+        example.com/gpu: 2
+---
+# Reported: an extended resource whose request is above its limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: gpu-above
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        example.com/gpu: 2
+      limits:
+        example.com/gpu: 1
+---
+# Reported: huge pages whose request is below their limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hugepages
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        memory: 1Gi
+        hugepages-2Mi: 2Mi
+      limits:
+        memory: 1Gi
+        hugepages-2Mi: 4Mi
+---
+# Reported: a request finer than a nano, which Kubernetes rounds up to the next nano.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: rounded
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: "0.30000000000000001"
+      limits:
+        cpu: "0.3"
+---
+# Not reported: requests equal to or below their limits, in other units.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: within
+spec:
+  resources:
+    requests:
+      cpu: 500m
+    limits:
+      cpu: "1"
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: "1"
+        memory: 1G
+        ephemeral-storage: 1e9
+        example.com/gpu: 1
+        hugepages-2Mi: 2Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+        ephemeral-storage: 1G
+        example.com/gpu: "1"
+        hugepages-2Mi: 2048Ki
+---
+# Not reported: a request without a limit, a limit without a request, and a native
+# resource below its limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: partial
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: "4"
+        memory: 1Gi
+        ephemeral-storage: 1Gi
+      limits:
+        memory: 2Gi
+        ephemeral-storage: 1Gi
+        example.com/gpu: 1
+---
+# Reported: YAML numbers in hexadecimal and with underscores, by the value YAML reads.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: yaml-numbers
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: 0x10
+        example.com/gpu: 2_000
+      limits:
+        cpu: "9"
+        example.com/gpu: "1999"
+---
+# Not reported: an octal YAML number (8) below its limit, and an unquoted float that
+# YAML reads as 0.3.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: yaml-values
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: 010
+        memory: 0.30000000000000001
+      limits:
+        cpu: "9"
+        memory: "0.3"
+---
+# Not reported: binary values that Kubernetes caps at 2^63 - 1.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: huge
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        memory: 9Ei
+        ephemeral-storage: 8Ei
+      limits:
+        memory: 8Ei
+        ephemeral-storage: "9223372036854775807"
+---
+# Not reported: decimal values with more significant digits than Kubernetes 1.38 keeps,
+# which it rounds to equal values.
+# e2e-skip 1.35: the server keeps every digit, so it compares them and finds them different
+apiVersion: v1
+kind: Pod
+metadata:
+  name: many-digits
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        example.com/gpu: "1000000000000000000000000000002"
+      limits:
+        example.com/gpu: "1000000000000000000000000000001"
+---
+# Not reported: pod-level resources of a Windows pod, which the server rejects for
+# having them, without comparing them.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows
+spec:
+  os:
+    name: windows
+  resources:
+    requests:
+      memory: 2Gi
+    limits:
+      memory: 1Gi
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Not reported: values KL1007 reports, and template placeholders.
+# e2e-skip: the server rejects these values as quantities
+apiVersion: v1
+kind: Pod
+metadata:
+  name: other-rule
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: 2cores
+        memory: ${MEMORY}
+        ephemeral-storage: 1Gi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+        ephemeral-storage: -1Gi
+---
+# Not reported: a ConfigMap whose data looks like resources.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+data:
+  requests: "cpu: 2"
+  limits: "cpu: 1"

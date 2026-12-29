@@ -139,6 +139,79 @@ impl<'a> Quantity<'a> {
     }
 }
 
+impl Quantity<'_> {
+    /// The exact value in nanos, as Kubernetes stores it: a value finer than `1n` is
+    /// rounded away from zero to the next nano, and a value with a binary suffix is
+    /// capped at 2^63 - 1. `None` past 29 significant digits for a decimal value (which
+    /// Kubernetes rounds from 1.38 and rejects before), and past the range of `i128`.
+    ///
+    /// Source: `ParseQuantity` in
+    /// `staging/src/k8s.io/apimachinery/pkg/api/resource/quantity.go`.
+    ///
+    /// ```
+    /// use kubelint_k8s::Quantity;
+    ///
+    /// let nanos = |text| Quantity::parse(text).unwrap().as_nanos();
+    /// assert_eq!(nanos("100m"), nanos("0.1"));
+    /// assert_eq!(nanos("1Ki"), Some(1024 * 1_000_000_000));
+    /// assert_eq!(nanos("0.5n"), Some(1));
+    /// assert_eq!(nanos("-1e-30"), Some(-1));
+    /// ```
+    #[must_use]
+    pub fn as_nanos(&self) -> Option<i128> {
+        let unsigned = self.number.trim_start_matches(['+', '-']);
+        let (integer, fraction) = unsigned.split_once('.').unwrap_or((unsigned, ""));
+        let digits = format!("{integer}{fraction}");
+        let significant = digits.trim_start_matches('0');
+        let mantissa = significant.trim_end_matches('0');
+        let mut exponent = i64::try_from(significant.len() - mantissa.len()).ok()?
+            - i64::try_from(fraction.len()).ok()?
+            + 9;
+        let mut binary = None;
+        match self.suffix {
+            Suffix::Binary(power) => binary = Some(1_i128 << (10 * u32::from(power))),
+            Suffix::Decimal(power) => exponent += i64::from(power),
+            Suffix::Exponent(power) => exponent += i64::from(power),
+        }
+        if binary.is_none() && mantissa.len() > 29 {
+            return None;
+        }
+        let mantissa: i128 = if mantissa.is_empty() {
+            0
+        } else {
+            mantissa.parse().ok()?
+        };
+        let nanos = mantissa
+            .checked_mul(binary.unwrap_or(1))
+            .and_then(|value| scale(value, exponent));
+        let nanos = match binary {
+            Some(_) => Some(nanos.unwrap_or(i128::MAX).min(MAX_BINARY_NANOS)),
+            None => nanos,
+        }?;
+        Some(if self.is_negative() { -nanos } else { nanos })
+    }
+}
+
+/// `value` times ten to the power `exponent`, rounded up when the power is negative.
+fn scale(value: i128, exponent: i64) -> Option<i128> {
+    if exponent >= 0 {
+        return 10_i128
+            .checked_pow(u32::try_from(exponent).ok()?)?
+            .checked_mul(value);
+    }
+    let divisor = u32::try_from(-exponent)
+        .ok()
+        .and_then(|power| 10_i128.checked_pow(power));
+    Some(match divisor {
+        Some(divisor) => value / divisor + i128::from(value % divisor != 0),
+        None => i128::from(value > 0),
+    })
+}
+
+/// The largest value Kubernetes keeps for a quantity with a binary suffix, 2^63 - 1, in
+/// nanos.
+const MAX_BINARY_NANOS: i128 = i64::MAX as i128 * 1_000_000_000;
+
 fn count_digits(bytes: &[u8]) -> usize {
     bytes.iter().take_while(|b| b.is_ascii_digit()).count()
 }
