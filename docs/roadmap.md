@@ -378,6 +378,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   server also rejects (`must be greater than zero`).
 - KL1007 does not report a LimitRange `maxLimitRequestRatio` below 1, which the server
   rejects (`ratio -2 is less than 1`).
+- KL1014 does not check a StatefulSet, whose `updateStrategy.rollingUpdate.maxUnavailable:
+  0` a v1.38.0 server rejects (`Invalid value: 0: cannot be 0`) while a v1.35.12 server
+  creates it. A rule for it must follow the version.
 
 ### CLI and output
 
