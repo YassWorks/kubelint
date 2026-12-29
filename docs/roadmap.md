@@ -428,6 +428,12 @@ Not in the catalog yet. Add one to [`rules/README.md`](rules/README.md) with a r
 before building it.
 
 - Non-string values in `ConfigMap.data` and in annotations.
+- A request without a limit for a resource a node cannot overcommit: a v1.38.0 server
+  rejects `requests: {nvidia.com/gpu: 1}` alone (`Limit must be set for non
+  overcommitable resources`). KL1013 compares only a request that has a limit.
+- A container limit above the pod-level limit of the same resource (`must be less than
+  or equal to pod limits of`), which needs pod-level `resources` and container
+  `resources` in one pod.
 - Annotation key syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.35
   OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a
