@@ -1,0 +1,81 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1014]: Deployment `zero` has a rolling update with `maxSurge` and `maxUnavailable` both 0
+  --> correctness/KL1014.yaml:13:23
+   |
+13 |       maxUnavailable: 0
+   |                       ^
+  --> correctness/KL1014.yaml:12:17
+   |
+12 |       maxSurge: 0
+   |                 - `maxSurge` is 0 here
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: Deployment `percent` has a rolling update with `maxSurge` and `maxUnavailable` both 0
+  --> correctness/KL1014.yaml:30:62
+   |
+30 |   strategy: {rollingUpdate: {maxSurge: "0%", maxUnavailable: "00%"}}
+   |                                                              ^^^^^
+  --> correctness/KL1014.yaml:30:40
+   |
+30 |   strategy: {rollingUpdate: {maxSurge: "0%", maxUnavailable: "00%"}}
+   |                                        ---- `maxSurge` is 0 here
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: DaemonSet `zero` has a rolling update with `maxSurge` and `maxUnavailable` both 0
+  --> correctness/KL1014.yaml:51:23
+   |
+51 |       maxUnavailable: 0
+   |                       ^
+  --> correctness/KL1014.yaml:50:17
+   |
+50 |       maxSurge: 0%
+   |                 -- `maxSurge` is 0 here
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: DaemonSet `default-surge` has a rolling update with `maxUnavailable` 0, and `maxSurge` defaults to 0
+  --> correctness/KL1014.yaml:70:23
+   |
+70 |       maxUnavailable: 0
+   |                       ^
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: DaemonSet `null-surge` has a rolling update with `maxUnavailable` 0, and `maxSurge` defaults to 0
+  --> correctness/KL1014.yaml:90:23
+   |
+90 |       maxUnavailable: "0%"
+   |                       ^^^^
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: Deployment `empty-type` has a rolling update with `maxSurge` and `maxUnavailable` both 0
+   --> correctness/KL1014.yaml:109:71
+    |
+109 |   strategy: {type: "", rollingUpdate: {maxSurge: 0e0, maxUnavailable: 0.0}}
+    |                                                                       ^^^
+   --> correctness/KL1014.yaml:109:50
+    |
+109 |   strategy: {type: "", rollingUpdate: {maxSurge: 0e0, maxUnavailable: 0.0}}
+    |                                                  --- `maxSurge` is 0 here
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: DaemonSet `empty-type` has a rolling update with `maxUnavailable` 0, and `maxSurge` defaults to 0
+   --> correctness/KL1014.yaml:128:23
+    |
+128 |       maxUnavailable: 0.0
+    |                       ^^^
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+error[KL1014]: Deployment `quoted` has a rolling update with `maxSurge` and `maxUnavailable` both 0
+   --> correctness/KL1014.yaml:149:23
+    |
+149 |       maxUnavailable: "+0%"
+    |                       ^^^^^
+   --> correctness/KL1014.yaml:148:17
+    |
+148 |       maxSurge: "0"
+    |                 --- `maxSurge` is 0 here
+  = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
+
+8 finding(s) in 18 object(s)

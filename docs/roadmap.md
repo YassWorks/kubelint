@@ -116,7 +116,7 @@ across files (KL1004 showed how noisy they are).
 - [x] A rule (KL1013) for a container or pod-level `resources` block whose `requests`
   exceed its `limits` for the same resource (`must be less than or equal to cpu limit`),
   or differ from them for a resource a node cannot overcommit (`must be equal to`)
-- [ ] A rule for a Deployment or DaemonSet rolling update with `maxSurge` and
+- [x] A rule (KL1014) for a Deployment or DaemonSet rolling update with `maxSurge` and
   `maxUnavailable` both 0, numbers and percentages alike (``may not be 0 when
   `maxSurge` is 0`` for a Deployment, `cannot be 0 when maxSurge is 0` for a DaemonSet)
 - [ ] A reliability rule for a HorizontalPodAutoscaler whose target in the same file

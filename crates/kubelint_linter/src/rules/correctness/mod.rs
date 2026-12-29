@@ -23,6 +23,7 @@ mod selector_mismatch;
 #[cfg(test)]
 mod tests;
 mod unknown_field;
+mod zero_surge_and_unavailable;
 
 pub use deprecated_api_version::DeprecatedApiVersion;
 pub use duplicate_container_name::DuplicateContainerName;
@@ -44,6 +45,7 @@ pub use removed_api_version::RemovedApiVersion;
 pub use request_limit_mismatch::RequestLimitMismatch;
 pub use selector_mismatch::SelectorMismatch;
 pub use unknown_field::UnknownField;
+pub use zero_surge_and_unavailable::ZeroSurgeAndUnavailable;
 
 use kubelint_diagnostics::{Applicability, Edit, Fix};
 use kubelint_k8s::{BuiltinKind, GroupVersion, Object};

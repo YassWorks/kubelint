@@ -1,0 +1,347 @@
+# Reported: a Deployment with both fields 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zero
+spec:
+  selector:
+    matchLabels: {app: zero}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: zero}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a Deployment with percentages of zero and no type, in flow style.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: percent
+spec:
+  selector:
+    matchLabels: {app: percent}
+  strategy: {rollingUpdate: {maxSurge: "0%", maxUnavailable: "00%"}}
+  template:
+    metadata:
+      labels: {app: percent}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a DaemonSet with both fields 0.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: zero
+spec:
+  selector:
+    matchLabels: {app: zero}
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 0%
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: zero}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: a DaemonSet whose maxSurge is left out or null, so it defaults to 0.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: default-surge
+spec:
+  selector:
+    matchLabels: {app: default-surge}
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: default-surge}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: null-surge
+spec:
+  selector:
+    matchLabels: {app: null-surge}
+  updateStrategy:
+    type: ~
+    rollingUpdate:
+      maxSurge: null
+      maxUnavailable: "0%"
+  template:
+    metadata:
+      labels: {app: null-surge}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: an empty type, which defaults to RollingUpdate, and whole floats, which
+# kubectl sends as 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-type
+  annotations: {note: "déploiement à l'arrêt"}
+spec:
+  selector:
+    matchLabels: {app: empty-type}
+  strategy: {type: "", rollingUpdate: {maxSurge: 0e0, maxUnavailable: 0.0}}
+  template:
+    metadata:
+      labels: {app: empty-type}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: empty-type
+spec:
+  selector:
+    matchLabels: {app: empty-type}
+  updateStrategy:
+    type: ""
+    rollingUpdate:
+      maxUnavailable: 0.0
+  template:
+    metadata:
+      labels: {app: empty-type}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: quoted zeros that are not percentages, which the server rejects as such and
+# also counts as 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quoted
+spec:
+  selector:
+    matchLabels: {app: quoted}
+  strategy:
+    rollingUpdate:
+      maxSurge: "0"
+      maxUnavailable: "+0%"
+  template:
+    metadata:
+      labels: {app: quoted}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a Deployment with one field 0 and the other left out, null or above 0,
+# because a Deployment's fields default to 25%.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: one-zero
+spec:
+  selector:
+    matchLabels: {app: one-zero}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: one-zero}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: null-surge
+spec:
+  selector:
+    matchLabels: {app: null-surge}
+  strategy:
+    rollingUpdate:
+      maxSurge: ~
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: null-surge}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: some-surge
+spec:
+  selector:
+    matchLabels: {app: some-surge}
+  strategy:
+    rollingUpdate:
+      maxSurge: 1%
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: some-surge}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a DaemonSet whose maxUnavailable is null (it defaults to 1), or that
+# surges.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: null-unavailable
+spec:
+  selector:
+    matchLabels: {app: null-unavailable}
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: null
+  template:
+    metadata:
+      labels: {app: null-unavailable}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: surge
+spec:
+  selector:
+    matchLabels: {app: surge}
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: surge}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a DaemonSet that updates on delete, which ignores rollingUpdate.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: on-delete
+spec:
+  selector:
+    matchLabels: {app: on-delete}
+  updateStrategy:
+    type: OnDelete
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: on-delete}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a Recreate Deployment, which the server rejects for having rollingUpdate
+# at all (Forbidden), a check of its own.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recreate
+spec:
+  selector:
+    matchLabels: {app: recreate}
+  strategy:
+    type: Recreate
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: recreate}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a template placeholder, which is not the final text.
+# e2e-skip: the server rejects the placeholder as a percentage, then also counts it as 0
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: not-percent
+spec:
+  selector:
+    matchLabels: {app: not-percent}
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: "${UNAVAILABLE}"
+  template:
+    metadata:
+      labels: {app: not-percent}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Not reported: a StatefulSet, and a custom resource called Deployment.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+apiVersion: example.com/v1
+kind: Deployment
+metadata:
+  name: custom
+spec:
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 0
