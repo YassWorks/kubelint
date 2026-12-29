@@ -1,7 +1,7 @@
 //! Tests of merge key (`<<`) expansion. Every input has non-ASCII text before the
 //! interesting nodes, so character-to-byte conversion is exercised.
 
-use kubelint_yaml::{Document, parse};
+use kubelint_yaml::{Document, ParseErrorKind, parse};
 
 fn dump(text: &str) -> String {
     let parse = parse(text);
@@ -10,7 +10,7 @@ fn dump(text: &str) -> String {
             "error {:?} at {} limit {}\n",
             e.message,
             u32::from(e.range.start()),
-            e.limit
+            e.kind == ParseErrorKind::Limit
         )
     });
     let aliased = parse.aliased.iter().map(|r| format!("aliased {r:?}\n"));
@@ -57,7 +57,12 @@ fn a_merge_value_that_is_not_mappings_stops_its_document() {
 fn a_merge_error_is_not_a_limit() {
     let parse = parse(include_str!("fixtures/merge/invalid_values.yaml"));
     assert_eq!(parse.errors.len(), 7);
-    assert!(parse.errors.iter().all(|e| !e.limit));
+    assert!(
+        parse
+            .errors
+            .iter()
+            .all(|e| e.kind == ParseErrorKind::Syntax)
+    );
 }
 
 #[test]

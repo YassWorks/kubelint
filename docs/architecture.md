@@ -153,7 +153,7 @@ Principles:
   `resolve.go` of `go-yaml` v2: `!!str 8080` is a string and `!!int "3"` an integer.
   `!!binary`, `!!timestamp`, a lone `!` and every unknown tag (`!port`) give a string. A
   whole number under `!!float` stays an integer, as `!!float 3` reaches the server as the
-  JSON number `3`. Text that does not match its `!!int`, `!!float`, `!!bool` or `!!null`
+  JSON number `3` (above 2^53 kubectl rounds it, which kubelint does not follow). Text that does not match its `!!int`, `!!float`, `!!bool` or `!!null`
   tag (`!!int abc`) makes kubectl refuse the document, so the builder reports a KL0001
   error at the text and drops the document, except when it holds a template placeholder
   (`has_placeholder`). A tag on a list or a mapping changes nothing.
@@ -239,10 +239,9 @@ Principles:
   `go-yaml` v2 gives them, which is what `kubectl` and the API server use. Only a plain
   `<<`, or one (quoted or not) with a lone `!`, `!!merge` or the verbatim
   `!<tag:yaml.org,2002:merge>`, is a merge key; an untagged `"<<"` or a local `!merge <<`
-  is an ordinary key. The entries
-  are written in document order and the last write of a key wins, so the builder replaces
-  each `<<` entry in place by the entries of its source mapping (they keep the source's
-  ranges, as an alias does). A key written before a `<<` that repeats it is overridden by
+  is an ordinary key. The entries are written in document order and the last write of a
+  key wins, so the builder replaces each `<<` entry in place by the entries of its source
+  mapping (they keep the source's ranges, as an alias does). A key written before a `<<` that repeats it is overridden by
   the merge, and a key written after it overrides the merged one. In a sequence of
   sources the earlier source wins, so the builder lists the sources backwards. It then
   drops each entry that a later entry of another source overrides, so rules that read a
@@ -735,11 +734,10 @@ with the comment added: the comment is offered only when that silences the rule'
 findings on that line and leaves every other finding as it was. A comment is therefore
 not offered for KL0001, which cannot be silenced, for a line that continues a quoted or
 plain scalar of several lines (the comment would become part of the text, or break the
-YAML), for a line that holds only a comment (`next-line` skips it), or for a value whose
-anchor or tag is on the line above (the value's range would then start at the comment).
-All are `quickfix` actions, and a safe fix is the preferred one. An unsafe fix says so
-in its title (`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor
-applies it on a click. A request whose `only` names kinds gets the actions of those
+YAML), or for a line that holds only a comment (`next-line` skips it). All are `quickfix`
+actions, and a safe fix is the preferred one. An unsafe fix says so in its title
+(`Fix privilege-escalation-allowed (KL2002, unsafe)`), since the editor applies it on a
+click. A request whose `only` names kinds gets the actions of those
 kinds and of the kinds below them (`source` holds `source.fixAll.kubelint`), as the
 protocol defines kinds, and a request without `only` gets every kind. The server offers
 code actions only to a client that declares `codeActionLiteralSupport`, since it

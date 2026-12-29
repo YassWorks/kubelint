@@ -18,9 +18,17 @@ pub struct ParseError {
     pub message: String,
     /// Always empty: it marks a position, not a span.
     pub range: TextRange,
-    /// The document is over a limit `kubectl` enforces (aliases, nesting) and not
-    /// malformed.
-    pub limit: bool,
+    pub kind: ParseErrorKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParseErrorKind {
+    /// The document is malformed.
+    Syntax,
+    /// The document is over a limit `kubectl` enforces (aliases, nesting).
+    Limit,
+    /// The text of a scalar does not match its tag, such as `!!int abc`.
+    Tag,
 }
 
 /// The result of [`parse`].
@@ -74,7 +82,7 @@ pub fn parse(text: &str) -> Parse {
             .extend(part.errors.into_iter().map(|e| ParseError {
                 message: e.message,
                 range: e.range + delta,
-                limit: e.limit,
+                kind: e.kind,
             }));
         out.comments
             .extend(part.comments.into_iter().map(|c| Comment {
@@ -88,6 +96,9 @@ pub fn parse(text: &str) -> Parse {
             None => break,
         }
     }
+    // An error on the line of a `---`, after it, is found again by the parse that resumes
+    // at that `---`.
+    out.errors.dedup();
     out
 }
 
@@ -218,7 +229,7 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
                     out.errors.push(ParseError {
                         message: stop.message,
                         range: TextRange::empty(stop.at),
-                        limit: stop.limit,
+                        kind: stop.kind,
                     });
                     limit = stop.at;
                     break;
@@ -229,7 +240,7 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
                 out.errors.push(ParseError {
                     message: err.info().to_owned(),
                     range: TextRange::empty(at),
-                    limit: false,
+                    kind: ParseErrorKind::Syntax,
                 });
                 limit = at;
                 break;
@@ -284,18 +295,18 @@ impl ByteOffsets {
     }
 }
 
-/// Why a document stopped: the message, the offset, and whether a limit caused it.
+/// Why a document stopped, and where.
 struct Stop {
     message: String,
     at: TextSize,
-    limit: bool,
+    kind: ParseErrorKind,
 }
 
 fn at(offset: TextSize) -> impl Fn(&'static str) -> Stop {
     move |message| Stop {
         message: message.to_owned(),
         at: offset,
-        limit: true,
+        kind: ParseErrorKind::Limit,
     }
 }
 
@@ -303,7 +314,7 @@ fn too_deep(offset: TextSize) -> Stop {
     Stop {
         message: format!("nesting is deeper than {MAX_DEPTH} levels"),
         at: offset,
-        limit: true,
+        kind: ParseErrorKind::Limit,
     }
 }
 
@@ -311,7 +322,7 @@ fn bad_merge(offset: TextSize) -> Stop {
     Stop {
         message: "a merge key needs a mapping or a list of mappings".to_owned(),
         at: offset,
-        limit: false,
+        kind: ParseErrorKind::Syntax,
     }
 }
 
@@ -319,7 +330,7 @@ fn bad_tag(offset: TextSize, tag: &str) -> Stop {
     Stop {
         message: format!("the text does not match its `!!{tag}` tag"),
         at: offset,
-        limit: false,
+        kind: ParseErrorKind::Tag,
     }
 }
 
@@ -434,6 +445,8 @@ impl<'a> Builder<'a> {
                     SaphyrStyle::SingleQuoted | SaphyrStyle::DoubleQuoted => {
                         quoted::scan(self.text, usize::from(start)).map(|(end, _)| to_size(end))
                     }
+                    // The span of a missing value can cover the next token (`{a}`).
+                    SaphyrStyle::Plain if value.is_empty() => Some(start),
                     _ => None,
                 };
                 let range = TextRange::new(start, end.unwrap_or(range.end()).max(start));
@@ -599,7 +612,8 @@ impl<'a> Builder<'a> {
         matches!(byte, Some(b'[' | b'{')).then_some(at)
     }
 
-    /// Skips `&anchor` and `!tag` prefixes (the parser includes them in a node's span).
+    /// Skips `&anchor` and `!tag` prefixes and the comments after them (the parser includes
+    /// them in a node's span).
     fn skip_properties(&self, from: TextSize) -> TextSize {
         let bytes = self.text.as_bytes();
         let mut pos = usize::from(from);
@@ -609,6 +623,9 @@ impl<'a> Builder<'a> {
             }
             while bytes.get(pos).is_some_and(u8::is_ascii_whitespace) {
                 pos += 1;
+                if bytes.get(pos) == Some(&b'#') {
+                    pos += bytes[pos..].iter().take_while(|&&b| b != b'\n').count();
+                }
             }
         }
         TextSize::new(u32::try_from(pos).unwrap_or(u32::MAX))

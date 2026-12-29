@@ -1,0 +1,26 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(\"é: {a}\\nb: [{c, d: 1}, {? e}]\\n\")"
+---
+document 0..29
+  mapping 0..29
+    entry
+      scalar Plain "é" 0..2
+      mapping 4..7
+        entry
+          scalar Plain "a" 5..6
+          null 6..6
+    entry
+      scalar Plain "b" 8..9
+      sequence 11..29
+        mapping 12..21
+          entry
+            scalar Plain "c" 13..14
+            null 14..14
+          entry
+            scalar Plain "d" 16..17
+            scalar Plain "1" 19..20
+        mapping 23..28
+          entry
+            scalar Plain "e" 26..27
+            null 27..27

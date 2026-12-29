@@ -101,185 +101,207 @@ error[KL1102]: `data[json]` of ConfigMap `flow` must be a string, not an integer
   = safe fix at 102:64: replace "12" with "\"12\""
 
 error[KL1102]: `data[tagged]` of ConfigMap `unfixable` must be a string, not an integer
-   --> correctness/KL1102.yaml:112:17
+   --> correctness/KL1102.yaml:111:17
     |
-112 |   tagged: !!int 8080
+111 |   tagged: !!int 8080
     |                 ^^^^
   = help: remove the tag and quote the value: `"8080"`
 
 error[KL1102]: `data[anchored]` of ConfigMap `unfixable` must be a string, not an integer
-   --> correctness/KL1102.yaml:113:19
+   --> correctness/KL1102.yaml:112:19
     |
-113 |   anchored: &port 8081
+112 |   anchored: &port 8081
     |                   ^^^^
   = help: quote the value: `"8081"`
 
 error[KL1102]: `data[alias]` of ConfigMap `unfixable` must be a string, not an integer
-   --> correctness/KL1102.yaml:113:19
+   --> correctness/KL1102.yaml:112:19
     |
-113 |   anchored: &port 8081
+112 |   anchored: &port 8081
     |                   ^^^^
   = help: quote the value: `"8081"`
 
-error[KL1102]: `data[comment]` of ConfigMap `unfixable` must be a string, not an integer
-   --> correctness/KL1102.yaml:115:21
+error[KL1102]: `data[comment]` of ConfigMap `comment` must be a string, not an integer
+   --> correctness/KL1102.yaml:122:5
     |
-115 |   comment: &comment # the port
-    |                     ^^^^^^^^^^
+122 |     8082
+    |     ^^^^
   = help: quote the value: `"8082"`
+  = safe fix at 122:5: replace "8082" with "\"8082\""
 
 error[KL1102]: `data[password]` of Secret `pin` must be a base64 string, not an integer
-   --> correctness/KL1102.yaml:125:13
+   --> correctness/KL1102.yaml:131:13
     |
-125 |   password: 1234
+131 |   password: 1234
     |             ^^^^
   = help: write the value in base64, in quotes
 
 error[KL1102]: `binaryData[blob]` of ConfigMap `binary` must be a base64 string, not an integer
-   --> correctness/KL1102.yaml:132:9
+   --> correctness/KL1102.yaml:138:9
     |
-132 |   blob: 12
+138 |   blob: 12
     |         ^^
   = help: write the value in base64, in quotes
 
 error[KL1102]: `metadata.creationTimestamp` of ConfigMap `created` must be an RFC 3339 time string, not an integer
-   --> correctness/KL1102.yaml:140:22
+   --> correctness/KL1102.yaml:146:22
     |
-140 |   creationTimestamp: 2024
+146 |   creationTimestamp: 2024
     |                      ^^^^
   = help: write the time in quotes, such as `"2024-01-31T12:00:00Z"`
 
 error[KL1102]: `data[port]` of ConfigMap `json-tag` must be a string, not an integer
-   --> correctness/KL1102.yaml:147:21
+   --> correctness/KL1102.yaml:153:21
     |
-147 | data: {"port":!!int 8083}
+153 | data: {"port":!!int 8083}
     |                     ^^^^
   = help: remove the tag and quote the value: `"8083"`
 
 error[KL1102]: `spec.containers[0].livenessProbe.httpGet.port` of Pod `probe` must be a 32-bit integer or a string, not a boolean
-   --> correctness/KL1102.yaml:159:34
+   --> correctness/KL1102.yaml:165:34
     |
-159 |         httpGet: {path: /, port: false}
+165 |         httpGet: {path: /, port: false}
     |                                  ^^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.ports[0].port` of Service `svc` must be a 32-bit integer, not a string
-   --> correctness/KL1102.yaml:169:22
+   --> correctness/KL1102.yaml:175:22
     |
-169 |       ports: [{port: "80"}]
+175 |       ports: [{port: "80"}]
     |                      ^^^^
   = help: remove the quotes: `80`
 
 error[KL1102]: `spec.metrics[0].resource.target.averageValue` of HorizontalPodAutoscaler `hpa` must be a string or a number, not a boolean
-   --> correctness/KL1102.yaml:183:52
+   --> correctness/KL1102.yaml:189:52
     |
-183 |         target: {type: AverageValue, averageValue: true}
+189 |         target: {type: AverageValue, averageValue: true}
     |                                                    ^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.terminationGracePeriodSeconds` of Pod `huge` must be an integer, not a number outside its range
-   --> correctness/KL1102.yaml:191:34
+   --> correctness/KL1102.yaml:197:34
     |
-191 |   terminationGracePeriodSeconds: 9223372036854775808
+197 |   terminationGracePeriodSeconds: 9223372036854775808
     |                                  ^^^^^^^^^^^^^^^^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.replicas` of Deployment `huge-replicas` must be a 32-bit integer, not a number outside its range
-   --> correctness/KL1102.yaml:202:13
+   --> correctness/KL1102.yaml:208:13
     |
-202 |   replicas: 3000000000
+208 |   replicas: 3000000000
     |             ^^^^^^^^^^
   = help: write a number from -2147483648 to 2147483647
 
 error[KL1102]: `spec.minReadySeconds` of Deployment `negative` must be a 32-bit integer, not a number outside its range
-   --> correctness/KL1102.yaml:219:20
+   --> correctness/KL1102.yaml:225:20
     |
-219 |   minReadySeconds: -2147483649
+225 |   minReadySeconds: -2147483649
     |                    ^^^^^^^^^^^
   = help: write a number from -2147483648 to 2147483647
 
 error[KL1102]: `spec.ports[0].targetPort` of Service `huge-target-port` must be a 32-bit integer or a string, not a number outside its range
-   --> correctness/KL1102.yaml:237:34
+   --> correctness/KL1102.yaml:243:34
     |
-237 |   ports: [{port: 80, targetPort: 3000000000}]
+243 |   ports: [{port: 80, targetPort: 3000000000}]
     |                                  ^^^^^^^^^^
   = help: write a number from -2147483648 to 2147483647
 
 error[KL1102]: `spec.containers[0].ports[0].containerPort` of Pod `float-port` must be a 32-bit integer, not a number outside its range
-   --> correctness/KL1102.yaml:245:73
+   --> correctness/KL1102.yaml:251:73
     |
-245 |   containers: [{name: web, image: "nginx:1.27", ports: [{containerPort: 3e9}]}]
+251 |   containers: [{name: web, image: "nginx:1.27", ports: [{containerPort: 3e9}]}]
     |                                                                         ^^^
   = help: write a number from -2147483648 to 2147483647
 
 error[KL1102]: `spec.containers[0].command` of Pod `comma` must be a list, not a string
-   --> correctness/KL1102.yaml:254:58
+   --> correctness/KL1102.yaml:260:58
     |
-254 |   containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
+260 |   containers: [{name: web, image: "nginx:1.27", command: "run --a=1, --b=2"}]
     |                                                          ^^^^^^^^^^^^^^^^^^
   = help: write it as a list: `["run --a=1, --b=2"]`
 
 error[KL1102]: `spec.containers[0].args` of Pod `number-args` must be a list, not an integer
-   --> correctness/KL1102.yaml:262:55
+   --> correctness/KL1102.yaml:268:55
     |
-262 |   containers: [{name: web, image: "nginx:1.27", args: 8080}]
+268 |   containers: [{name: web, image: "nginx:1.27", args: 8080}]
     |                                                       ^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.containers[0].resources.limits[memory]` of Pod `quantity` must be a string or a number, not a mapping
-   --> correctness/KL1102.yaml:274:26
+   --> correctness/KL1102.yaml:280:26
     |
-274 |         limits: {memory: {value: 1Gi}}
+280 |         limits: {memory: {value: 1Gi}}
     |                          ^^^^^^^^^^^^
   = help: write a value of that type
 
 error[KL1102]: `spec.replicas` of Deployment `string-replicas` must be a 32-bit integer, not a string
-   --> correctness/KL1102.yaml:492:19
+   --> correctness/KL1102.yaml:499:19
     |
-492 |   replicas: !!str 3
+499 |   replicas: !!str 3
     |                   ^
   = help: write the value without a tag or quotes: `3`
 
 error[KL1102]: `immutable` of ConfigMap `string-immutable` must be a boolean, not a string
-   --> correctness/KL1102.yaml:508:18
+   --> correctness/KL1102.yaml:515:18
     |
-508 | immutable: !!str true
+515 | immutable: !!str true
     |                  ^^^^
   = help: write the value without a tag or quotes: `true`
 
-error[KL1102]: `data[k]` of ConfigMap `quoted-int` must be a string, not an integer
-   --> correctness/KL1102.yaml:516:12
+error[KL1102]: `immutable` of ConfigMap `string-yes` must be a boolean, not a string
+   --> correctness/KL1102.yaml:521:18
     |
-516 |   k: !!int "3"
+521 | immutable: !!str yes
+    |                  ^^^
+  = help: remove the tag and write a value of that type
+
+error[KL1102]: `metadata.creationTimestamp` of ConfigMap `int-time` must be an RFC 3339 time string, not an integer
+   --> correctness/KL1102.yaml:528:28
+    |
+528 |   creationTimestamp: !!int 2024
+    |                            ^^^^
+  = help: remove the tag and write the time in quotes, such as `"2024-01-31T12:00:00Z"`
+
+error[KL1102]: `metadata.finalizers` of ConfigMap `empty-finalizers` must be a list, not a string
+   --> correctness/KL1102.yaml:535:20
+    |
+535 |   finalizers: !!str
+    |                    ^
+  = help: remove the tag and write a value of that type
+
+error[KL1102]: `data[k]` of ConfigMap `quoted-int` must be a string, not an integer
+   --> correctness/KL1102.yaml:543:12
+    |
+543 |   k: !!int "3"
     |            ^^^
   = help: remove the tag and quote the value: `"3"`
 
 error[KL1102]: `data[k]` of ConfigMap `quoted-float` must be a string, not a number
-   --> correctness/KL1102.yaml:523:14
+   --> correctness/KL1102.yaml:550:14
     |
-523 |   k: !!float "1.5"
+550 |   k: !!float "1.5"
     |              ^^^^^
   = help: remove the tag and quote the value: `"1.5"`
 
 error[KL1102]: `data[k]` of ConfigMap `quoted-bool` must be a string, not a boolean
-   --> correctness/KL1102.yaml:530:32
+   --> correctness/KL1102.yaml:557:32
     |
-530 |   k: !<tag:yaml.org,2002:bool> 'yes'
+557 |   k: !<tag:yaml.org,2002:bool> 'yes'
     |                                ^^^^^
   = help: remove the tag and quote the value: `"yes"`
 
 error[KL1102]: `data[k]` of ConfigMap `string-tag-on-a-list` must be a string, not a list
-   --> correctness/KL1102.yaml:538:12
+   --> correctness/KL1102.yaml:565:12
     |
-538 |   k: !!str [a]
+565 |   k: !!str [a]
     |            ^^^
   = help: write a value of that type
 
 error[KL1102]: `data[pin]` of Secret `tagged-pin` must be a base64 string, not an integer
-   --> correctness/KL1102.yaml:546:14
+   --> correctness/KL1102.yaml:573:14
     |
-546 |   pin: !!int "1234"
+573 |   pin: !!int "1234"
     |              ^^^^^^
   = help: remove the tag and write the value in base64, in quotes
 
-39 finding(s) in 47 object(s)
+42 finding(s) in 51 object(s)

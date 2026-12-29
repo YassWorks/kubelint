@@ -42,27 +42,27 @@ error[KL0001]: invalid YAML: the text does not match its `!!int` tag
    |
 57 |   k: !!int abc
    |            ^
-  = help: fix the YAML syntax; kubelint skips this document until it parses
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
 
 error[KL0001]: invalid YAML: the text does not match its `!!int` tag
   --> syntax/KL0001.yaml:63:12
    |
 63 |   k: !!int 1.5
    |            ^
-  = help: fix the YAML syntax; kubelint skips this document until it parses
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
 
 error[KL0001]: invalid YAML: the text does not match its `!!bool` tag
   --> syntax/KL0001.yaml:69:12
    |
 69 |   k: !!bool
    |            ^
-  = help: fix the YAML syntax; kubelint skips this document until it parses
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
 
 error[KL0001]: invalid YAML: the text does not match its `!!null` tag
   --> syntax/KL0001.yaml:76:10
    |
 76 |   !!null k: v
    |          ^
-  = help: fix the YAML syntax; kubelint skips this document until it parses
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
 
 9 finding(s) in 6 object(s)

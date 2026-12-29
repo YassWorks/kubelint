@@ -35,6 +35,7 @@ fn yaml_1_1_booleans() {
 fn near_misses_are_strings() {
     for s in [
         "yEs", "tRUE", "nul", "Y ", "maybe", "1.2.3", "v1", "e5", "0x", "-", "+", ".", "1e", "--1",
+        "._5", ".5_", ".5__0", ".5_e3",
     ] {
         assert_eq!(plain(s), Str, "{s:?}");
     }
@@ -81,6 +82,8 @@ fn floats() {
         ("1.5", 1.5),
         (".5", 0.5),
         ("5.", 5.0),
+        (".5_0", 0.5),
+        ("1_.5_", 1.5),
         ("-1e3", -1000.0),
         ("1E-2", 0.01),
         ("089", 89.0),
@@ -140,6 +143,7 @@ fn a_tag_decides_the_type() {
         ("!!int 3", Int(3)),
         ("!!int \"3\"", Int(3)),
         ("!!int 0x1f", Int(31)),
+        ("!!int 18446744073709551615", Uint(u64::MAX)),
         ("!<tag:yaml.org,2002:int> '3'", Int(3)),
         ("!!float 3", Int(3)),
         ("!!float \"1.5\"", Float(1.5)),
@@ -163,6 +167,7 @@ fn a_value_that_does_not_match_its_tag_is_an_error() {
         "!!int",
         "!!int \"\"",
         "!!float abc",
+        "!!float ._5",
         "!!float 18446744073709551615",
         "!!bool 1",
         "!!bool \"\"",

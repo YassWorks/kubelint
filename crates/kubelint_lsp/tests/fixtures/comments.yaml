@@ -1,4 +1,5 @@
-# Findings that a comment above their line would not silence.
+# A finding below its anchor, which a comment above its line silences, and findings that
+# such a comment would not silence.
 apiVersion: v1
 kind: Pod
 metadata:

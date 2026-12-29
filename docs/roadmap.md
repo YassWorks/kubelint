@@ -136,6 +136,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - Positions in a UTF-16 file, or after a sequence KL0004 reports, are offsets into the
   decoded text, so JSON `offset` and byte columns do not match the file's bytes there.
   `--diff` on a UTF-16 file prints a UTF-8 diff, which `patch` cannot apply to the file.
+- The engine keeps an unsafe fix that adds a line to an anchored mapping whose last line
+  ends in a comment or a space, although an alias reuses the mapping. The line goes in
+  after the comment, past the end of the anchored range (`architecture.md`, "Aliases and
+  merge keys"). KL2002's and KL2009's fixes then change every copy, which can break a
+  Windows pod.
 - KL0002 does not check the `items` wrapper of a `kind: List`.
 - A pod sysctl with an empty, null or missing `name` is rejected by validation
   (`Required value`) but not reported: the schema allows it, and KL2013 skips it.
@@ -189,9 +194,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   the settings found from their own directory. Its comment quick fix adds a second
   comment line when a `kubelint-disable-next-line` comment already sits above the line,
   instead of adding the rule to it.
-  Where a comment would not work (a line inside a scalar of several lines, a value whose
-  anchor or tag is on the line above) no comment is offered, and nothing else silences
-  that one line.
+  Where a comment would not work (a line inside a scalar of several lines) no comment is
+  offered, and nothing else silences that one line.
 - The language server learns that `kubelint.toml` changed only from a client that
   watches files for it (`workspace/didChangeWatchedFiles` with dynamic registration) or
   sends `didSave` for it. Neovim on Linux watches only when its configuration asks for it
@@ -233,26 +237,29 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - An alias keeps the range of its anchor, so a finding on an aliased node points at the
   anchor: KL1103 reports a container written as `- *base` at the `&base` mapping, and a
   suppression comment next to the alias does not apply.
-- A plain scalar after an anchor and a comment (`value: &a # c` with `12` on the next
-  line) gets a range that starts at the comment. KL1009 offers no fix for it.
 - A block scalar's range ends at the next token, so a finding on it highlights the
   lines after it.
 - CR-only line endings put every position on line 1, and a UTF-8 byte order mark counts
   as a column.
 - KL0001 misses YAML that kubectl refuses: a complex key (`data: {? [a, b] : c}`,
   "invalid map key"), a `%YAML 1.3` directive, invalid `!!binary` base64, a `!!timestamp`
-  that is not a date, and a tag with a flow indicator right after it (`{k: !!str}`). In a
-  file with an unclosed flow mapping followed by an unclosed quote in a later document,
-  it reports only the quote.
+  that is not a date, a `<<` whose value is an alias to a list (`<<: *list`), and an alias
+  inside its own anchor (`a: &a {b: *a}`). In a file with an unclosed flow mapping
+  followed by an unclosed quote in a later document, it reports only the quote.
+- kubelint ends a tag at a flow indicator. kubectl refuses a `}` there (`{k: !!str}`),
+  which KL0001 misses, and takes a `,`, `[` or `]` as part of the tag, so it reads
+  `[!!int, 3]` as the list `["3"]`, where KL0001 reports an empty `!!int`.
 - Mapping keys are read as written, but kubectl types them like values: `yes`, `y`, `on`
   and `true` become the key `"true"`, `1` and `01` become `"1"`, and a float key becomes a
   32-bit decimal (`2.718281828459045` becomes `"2.7182817"`). Of keys that collide this
-  way, kubectl keeps the last one without a word, and KL0002 misses it. KL1010 reports
-  label keys the server accepts (`.5` and `+1` arrive as `"0.5"` and `"1"`) and misses
-  `1e20` (`"1e+20"`, rejected). KL1005 reports a selector `on: a` against a template
-  label `"true": a`, which the server accepts. KL1101 names a key such as `on` as written
-  (`spec.on`), where the server says `spec.true`, and may suggest a field for it. A null key (`~`) or a key in the unsigned
-  64-bit range makes kubectl refuse the document, with no finding.
+  way, kubectl keeps the last one without a word, and KL0002 misses it. KL0002 also
+  reports `yes` next to `"yes"` or `!!str yes`, which are two keys for kubectl. KL1010
+  reports label keys the server accepts (`.5` and `+1` arrive as `"0.5"` and `"1"`) and
+  misses `1e20` (`"1e+20"`, rejected). KL1005 reports a selector `on: a` against a
+  template label `"true": a`, which the server accepts. KL1101 names a key such as `on`
+  as written (`spec.on`), where the server says `spec.true`, and may suggest a field for
+  it. A null key (`~`) or a key in the unsigned 64-bit range makes kubectl refuse the
+  document, with no finding.
 - A plain `.inf` or `.nan` anywhere makes kubectl refuse the file (`json: unsupported
   value: +Inf`), with no finding except where a rule reads the value as a number
   (KL1007, KL1009, KL1010).
@@ -274,6 +281,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1001 passes a malformed `apiVersion` such as `apps/`, which the server answers with
   `the server could not find the requested resource`. The end to end check reads that
   answer as KL1001's for an empty `apiVersion`, so such a case would need a marker.
+- No rule reports an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
+  kubectl cannot decode, nor text that is not a time in a time field
+  (`creationTimestamp: "2024"` or `!!str 2024`), which the server rejects.
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).

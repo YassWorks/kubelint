@@ -20,8 +20,6 @@ mod non_string_env_value;
 mod removed_api_version;
 mod request_limit_mismatch;
 mod selector_mismatch;
-#[cfg(test)]
-mod tests;
 mod unknown_field;
 mod zero_surge_and_unavailable;
 

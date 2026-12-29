@@ -344,7 +344,7 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A Bash `cat > file` without a heredoc waits on stdin and hangs. Use the Write tool.
 - `Node::is_null` is true only for a missing value (`key:`, also after `!!null` or an
   anchor: `key: !!null`, `key: &a`). `key: !!str` is an empty string. Kubernetes also
-  reads plain scalars such as `~` or `null` (not quoted ones) as null: use
+  reads `~` or `null` as null when it is plain without a tag, or tagged `!!null`: use
   `Node::is_kubernetes_null` when a null field falls back to a default.
 - GitGuardian scans every PR, and its check must pass too. Fake secrets in fixtures
   and snapshots can trip it (`POSTGRES_PASSWORD: postgres` did). Use values that read
@@ -461,8 +461,7 @@ Traps earlier runs fell into. Add new ones as you find them.
   KL9001` silences nothing and KL0003 reports it as unknown. Test suppression with a
   built-in rule.
 - A rule that reads keys or values the user wrote must skip text with a template
-  placeholder (`has_placeholder` in
-  `crates/kubelint_linter/src/rules/correctness/mod.rs`): `${REPLICAS}` or
+  placeholder (`kubelint_yaml::has_placeholder`): `${REPLICAS}` or
   `{{ .Values.key }}` in a manifest is not its final text. Add a "Not reported"
   fixture case for it. Self-review found this missing in KL1101 and KL1102.
 - When a rule skips values that another rule checks, compare their ranges, not node
@@ -552,9 +551,8 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A text edit that the editor applies on a click (a fix, a suppression comment) can
   break the YAML or silence nothing in shapes that reading misses. A comment above a
   finding's line failed for a line inside a quoted or plain scalar spanning lines, a
-  value whose anchor or tag is on the line above, a comment-only line and the first line
-  after a byte order mark. Check such an edit by linting the edited text, as the
-  language server does.
+  comment-only line and the first line after a byte order mark. Check such an edit by
+  linting the edited text, as the language server does.
 - `/usr/bin/time` is not installed. To time a lint, read the summary line of the human
   output (`Checked 1 file and 960 objects in 43ms.`) or use the shell's `time`.
 - The VS Code extension's tests run with `bash .github/scripts/vscode.sh`, which needs

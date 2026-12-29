@@ -15,7 +15,7 @@ mod quoted;
 mod resolve;
 mod tree;
 
-pub use builder::{Parse, ParseError, parse};
+pub use builder::{Parse, ParseError, ParseErrorKind, parse};
 pub use comments::Comment;
 pub use placeholder::has_placeholder;
 pub use resolve::ResolvedScalar;

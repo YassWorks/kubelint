@@ -16,7 +16,8 @@ pub enum ResolvedScalar {
     Null,
     /// `true`/`false` in the spellings yaml.v2 accepts, plus `yes`/`no`, `on`/`off`, `y`/`n`.
     Bool(bool),
-    /// An integer that fits in `i64`, also under `!!float`: Kubernetes gets the same JSON.
+    /// An integer that fits in `i64`, also under `!!float`, where Kubernetes gets the same
+    /// JSON number up to 2^53 and a rounded one above.
     Int(i64),
     /// A non-negative integer that only fits in `u64`.
     Uint(u64),
@@ -118,6 +119,10 @@ fn resolve_plain(s: &str) -> ResolvedScalar {
     if !(first.is_ascii_digit() || matches!(first, b'+' | b'-' | b'.')) {
         return ResolvedScalar::String;
     }
+    // After a leading `.` yaml.v2 keeps the `_`, and Go only takes one between two digits.
+    if first == b'.' && has_loose_underscore(s) {
+        return ResolvedScalar::String;
+    }
     let plain = s.replace('_', "");
     if let Some(i) = parse_int(&plain) {
         return ResolvedScalar::Int(i);
@@ -134,6 +139,14 @@ fn resolve_plain(s: &str) -> ResolvedScalar {
         return ResolvedScalar::Float(f);
     }
     ResolvedScalar::String
+}
+
+/// Whether a `_` in `s` is not between two digits.
+fn has_loose_underscore(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    let digit = |byte: Option<&u8>| byte.is_some_and(u8::is_ascii_digit);
+    s.match_indices('_')
+        .any(|(i, _)| !digit(bytes[..i].last()) || !digit(bytes.get(i + 1)))
 }
 
 /// Splits Go-style base prefixes (`0x`, `0o`, `0b`, leading `0` for octal).

@@ -101,9 +101,8 @@ metadata:
   name: flow
 data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
 ---
-# Reported with no fix: values with an explicit tag, which quoting leaves a number,
-# values an alias reuses, and a value after an anchor and a comment, whose range starts
-# at the comment.
+# Reported with no fix: values with an explicit tag, which quoting leaves a number, and
+# values an alias reuses.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -112,6 +111,13 @@ data:
   tagged: !!int 8080
   anchored: &port 8081
   alias: *port
+---
+# Reported: a value after an anchor and a comment, fixed after the comment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: comment
+data:
   comment: &comment # the port
     8082
 ---
@@ -425,8 +431,9 @@ metadata:
 spec:
   replicas: "3"
 ---
-# Not reported: text that looks like a number, a boolean or null under a tag that makes
-# it a string: `!!str`, its verbatim form, a lone `!` and tags Kubernetes does not know.
+# Not reported: text that looks like a number, a boolean, null or a date under a tag that
+# makes it a string: `!!str`, its verbatim form, a lone `!`, `!!timestamp` and tags
+# Kubernetes does not know.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -464,7 +471,7 @@ spec:
     - {name: http, port: !!int "80"}
     - {name: https, port: !!float 443}
 ---
-# Not reported: a missing value under `!!null`, which is unset.
+# Not reported: a missing value under `!!null`, which the server accepts.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -506,6 +513,26 @@ kind: ConfigMap
 metadata:
   name: string-immutable
 immutable: !!str true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-yes
+immutable: !!str yes
+---
+# Reported with no fix: a number under `!!int` in a time field.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: int-time
+  creationTimestamp: !!int 2024
+---
+# Reported: an empty string where a list belongs, which no list item can replace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: empty-finalizers
+  finalizers: !!str
 ---
 # Reported with no fix: `!!int`, `!!float` and `!!bool` make quoted text another type.
 apiVersion: v1

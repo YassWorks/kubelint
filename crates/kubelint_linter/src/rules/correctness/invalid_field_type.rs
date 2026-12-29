@@ -153,9 +153,8 @@ fn is_whole(value: ResolvedScalar) -> bool {
 }
 
 fn help(expected: &Shape, value: &Node) -> String {
-    const GENERIC: &str = "write a value of that type";
     let Some(scalar) = value.as_scalar() else {
-        return GENERIC.to_owned();
+        return "write a value of that type".to_owned();
     };
     let text = scalar.value.trim();
     let resolved = scalar.resolve_kubernetes();
@@ -168,6 +167,7 @@ fn help(expected: &Shape, value: &Node) -> String {
     } else {
         ("", "remove the quotes")
     };
+    let generic = || format!("{remove_tag}write a value of that type");
     match (expected, resolved) {
         (Shape::Scalar(Scalar::Bytes), _) => {
             format!("{remove_tag}write the value in base64, in quotes")
@@ -179,7 +179,9 @@ fn help(expected: &Shape, value: &Node) -> String {
             format!("{}: `\"{}\"`", quote_advice(scalar), scalar.value)
         }
         (Shape::Array(items), ResolvedScalar::String)
-            if plain && matches!(**items, Shape::Scalar(Scalar::String)) =>
+            if plain
+                && !scalar.value.is_empty()
+                && matches!(**items, Shape::Scalar(Scalar::String)) =>
         {
             format!("write it as a list: `[\"{}\"]`", scalar.value)
         }
@@ -189,7 +191,7 @@ fn help(expected: &Shape, value: &Node) -> String {
         (Shape::Scalar(Scalar::Integer | Scalar::Int32), ResolvedScalar::String) => {
             match text.parse::<i32>() {
                 Ok(number) => format!("{unquote}: `{number}`"),
-                Err(_) => GENERIC.to_owned(),
+                Err(_) => generic(),
             }
         }
         (Shape::Scalar(Scalar::Number), ResolvedScalar::String)
@@ -202,6 +204,6 @@ fn help(expected: &Shape, value: &Node) -> String {
         {
             format!("{unquote}: `{text}`")
         }
-        _ => GENERIC.to_owned(),
+        _ => generic(),
     }
 }

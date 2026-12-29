@@ -109,7 +109,8 @@ spec:
     - name: RETRIES
       value: 3
 ---
-# Reported: an anchored value that no alias reuses, fixed after its anchor.
+# Reported: anchored values that no alias reuses, fixed after the anchor and after a
+# comment that follows it.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -121,10 +122,12 @@ spec:
     env:
     - name: ALONE
       value: &alone 1
+    - name: COMMENT
+      value: &comment # the port
+        17
 ---
-# Reported with no fix: a value with an explicit tag, which quoting leaves a number,
-# an anchored value that an alias or a merge key reuses, where a fix would change
-# both, and a value after a comment, whose range starts at the comment.
+# Reported with no fix: a value with an explicit tag, which quoting leaves a number, and
+# an anchored value that an alias or a merge key reuses, where a fix would change both.
 apiVersion: v1
 kind: Pod
 metadata:
@@ -147,9 +150,6 @@ spec:
     - &base {name: BASE, value: 16}
     - <<: *base
       name: MERGED
-    - name: COMMENT
-      value: &comment # the port
-        17
 ---
 # Not reported: `!!str` makes a number and a boolean strings.
 apiVersion: v1
