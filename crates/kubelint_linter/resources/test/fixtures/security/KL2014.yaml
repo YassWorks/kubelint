@@ -163,3 +163,15 @@ spec:
   securityContext:
     seLinuxOptions:
       type: spc_t
+---
+# Reported: `!!str` makes a number a string, which is an SELinux type.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: string-tag
+spec:
+  securityContext:
+    seLinuxOptions: {type: !!str 42}
+  containers:
+  - name: app
+    image: app:1.0

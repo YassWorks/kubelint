@@ -12,7 +12,7 @@ use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 use super::invalid_label::label_maps;
 use super::invalid_resource_quantity::quantity_values;
 use super::non_string_env_value::env_values;
-use super::{has_placeholder, quote_fix};
+use super::{has_placeholder, quote_advice, quote_fix};
 use crate::rules::object_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -160,13 +160,23 @@ fn help(expected: &Shape, value: &Node) -> String {
     let text = scalar.value.trim();
     let resolved = scalar.resolve_kubernetes();
     let plain = !scalar.value.contains(['"', '\\']);
+    let (remove_tag, unquote) = if scalar.tag.is_some() {
+        (
+            "remove the tag and ",
+            "write the value without a tag or quotes",
+        )
+    } else {
+        ("", "remove the quotes")
+    };
     match (expected, resolved) {
-        (Shape::Scalar(Scalar::Bytes), _) => "write the value in base64, in quotes".to_owned(),
+        (Shape::Scalar(Scalar::Bytes), _) => {
+            format!("{remove_tag}write the value in base64, in quotes")
+        }
         (Shape::Scalar(Scalar::DateTime), _) => {
-            "write the time in quotes, such as `\"2024-01-31T12:00:00Z\"`".to_owned()
+            format!("{remove_tag}write the time in quotes, such as `\"2024-01-31T12:00:00Z\"`")
         }
         (Shape::Scalar(Scalar::String), _) if plain => {
-            format!("quote the value: `\"{}\"`", scalar.value)
+            format!("{}: `\"{}\"`", quote_advice(scalar), scalar.value)
         }
         (Shape::Array(items), ResolvedScalar::String)
             if plain && matches!(**items, Shape::Scalar(Scalar::String)) =>
@@ -178,19 +188,19 @@ fn help(expected: &Shape, value: &Node) -> String {
         }
         (Shape::Scalar(Scalar::Integer | Scalar::Int32), ResolvedScalar::String) => {
             match text.parse::<i32>() {
-                Ok(number) => format!("remove the quotes: `{number}`"),
+                Ok(number) => format!("{unquote}: `{number}`"),
                 Err(_) => GENERIC.to_owned(),
             }
         }
         (Shape::Scalar(Scalar::Number), ResolvedScalar::String)
             if text.parse::<f64>().is_ok_and(f64::is_finite) =>
         {
-            format!("remove the quotes: `{text}`")
+            format!("{unquote}: `{text}`")
         }
         (Shape::Scalar(Scalar::Boolean), ResolvedScalar::String)
             if matches!(text, "true" | "false") =>
         {
-            format!("remove the quotes: `{text}`")
+            format!("{unquote}: `{text}`")
         }
         _ => GENERIC.to_owned(),
     }

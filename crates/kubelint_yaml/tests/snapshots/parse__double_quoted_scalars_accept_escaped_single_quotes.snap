@@ -26,7 +26,7 @@ document 0..191
       scalar Literal "\"a\\'b\"\n" 127..134
     entry
       scalar Plain "tagged" 134..140
-      scalar DoubleQuoted "x'" 148..153
+      scalar DoubleQuoted "x'" 148..153 tagged String
     entry
       scalar Plain "anchored" 154..162
       scalar DoubleQuoted "y'" 167..172

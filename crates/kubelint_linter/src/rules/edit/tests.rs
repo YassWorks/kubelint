@@ -92,9 +92,14 @@ const CASES: &[(&str, Option<&str>)] = &[
         "securityContext: {allowPrivilegeEscalation: \"true\"}\n",
         None,
     ),
-    // A flow mapping whose last value is missing, a block mapping that ends in a block
-    // scalar or does not start its line.
+    (
+        "name: a\nimage: !!str\n",
+        Some("name: a\nimage: !!str\nsecurityContext:\n  allowPrivilegeEscalation: false\n"),
+    ),
+    // A flow mapping whose last value is missing or an empty tagged string, a block
+    // mapping that ends in a block scalar or does not start its line.
     ("{name: a, image: }", None),
+    ("{name: a, image: !!str }", None),
     ("name: a\nargs: |\n  run\n", None),
     ("? name\n: a\n", None),
 ];

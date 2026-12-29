@@ -283,3 +283,16 @@ items:
       sysctls:
       - name: kernel.msgmax
         value: "1"
+---
+# Reported: `!!str` makes a number a string, which is a sysctl name.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: string-tag
+spec:
+  securityContext:
+    sysctls:
+    - {name: !!str 42, value: "1"}
+  containers:
+  - name: app
+    image: app:1.0

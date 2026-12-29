@@ -1,0 +1,14 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/values_that_do_not_match_their_tag.yaml\"))"
+---
+document 87..100
+  mapping 91..100
+    entry
+      scalar Plain "é" 91..93
+      scalar Plain "valid" 95..100
+error "the text does not match its `!!int` tag" at 10
+error "the text does not match its `!!bool` tag" at 29
+error "the text does not match its `!!null` tag" at 48
+error "the text does not match its `!!float` tag" at 65
+error "the text does not match its `!!int` tag" at 81

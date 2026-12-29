@@ -51,4 +51,11 @@ warning[KL2014]: container `shell` sets SELinux type `spc_t`, which `baseline` d
    |         ^^^^^^^^^^^
   = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
 
-7 finding(s) in 9 object(s)
+warning[KL2014]: the pod sets SELinux type `42`, which `baseline` does not allow
+   --> security/KL2014.yaml:174:22
+    |
+174 |     seLinuxOptions: {type: !!str 42}
+    |                      ^^^^^^^^^^^^^^
+  = help: remove `type`, or set one of `container_t`, `container_init_t`, `container_kvm_t` or `container_engine_t`
+
+8 finding(s) in 10 object(s)

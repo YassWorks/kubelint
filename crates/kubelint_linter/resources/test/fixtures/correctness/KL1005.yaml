@@ -421,3 +421,35 @@ spec:
         k: ""
     spec:
       containers: []
+---
+# Reported: `!!str` makes a number a string, shown in quotes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: string-tag
+spec:
+  selector:
+    matchLabels: {version: !!str 1}
+  template:
+    metadata:
+      labels: {version: !!str 2}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Not reported: `!!str 1` and `"1"` are the same label value.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: same-string
+spec:
+  selector:
+    matchLabels: {version: !!str 1}
+  template:
+    metadata:
+      labels: {version: "1"}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27

@@ -15,3 +15,8 @@ verbatim_tag:
 local_tag:
   !merge <<: *a
   k: v
+lone_tag:
+  ! <<: *a
+  k: v
+quoted_lone_tag:
+  ! "<<": *a

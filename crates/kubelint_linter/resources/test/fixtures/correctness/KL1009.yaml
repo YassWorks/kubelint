@@ -150,3 +150,32 @@ spec:
     - name: COMMENT
       value: &comment # the port
         17
+---
+# Not reported: `!!str` makes a number and a boolean strings.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: string-tags
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    env:
+    - name: PORT
+      value: !!str 8080
+    - {name: DEBUG, value: !!str yes}
+---
+# Reported with no fix: `!!int` and `!!bool` make quoted text a number and a boolean.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: quoted-under-a-tag
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    env:
+    - name: PORT
+      value: !!int "8080"
+    - name: DEBUG
+      value: !!bool "yes"

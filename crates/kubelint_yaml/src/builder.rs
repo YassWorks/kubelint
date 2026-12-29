@@ -8,8 +8,9 @@ use saphyr_parser::{Event, Parser, ScalarStyle as SaphyrStyle, Span, Tag};
 use crate::comments::{self, Comment, inside_range, to_size};
 use crate::limits::{AliasBudget, MAX_DEPTH};
 use crate::merge;
+use crate::placeholder::has_placeholder;
 use crate::quoted;
-use crate::{Document, Entry, Node, NodeKind, Scalar, ScalarStyle};
+use crate::{Document, Entry, Node, NodeKind, ResolvedScalar, Scalar, ScalarStyle, ScalarTag};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError {
@@ -314,6 +315,14 @@ fn bad_merge(offset: TextSize) -> Stop {
     }
 }
 
+fn bad_tag(offset: TextSize, tag: &str) -> Stop {
+    Stop {
+        message: format!("the text does not match its `!!{tag}` tag"),
+        at: offset,
+        limit: false,
+    }
+}
+
 #[derive(Clone, Copy)]
 struct Counted {
     /// The decoder's visit count before the collection's own visit.
@@ -413,10 +422,13 @@ impl<'a> Builder<'a> {
                 return Ok(Some(Document { root, range }));
             }
             Event::Scalar(value, style, anchor, tag) => {
-                let start = if anchor != 0 || tag.is_some() {
-                    self.skip_properties(range.start())
-                } else {
+                let start = if anchor == 0 && tag.is_none() {
                     range.start()
+                } else if style == SaphyrStyle::Plain && value.is_empty() {
+                    // The span covers only the anchor and the tag.
+                    range.end()
+                } else {
+                    self.skip_properties(range.start())
                 };
                 let end = match style {
                     SaphyrStyle::SingleQuoted | SaphyrStyle::DoubleQuoted => {
@@ -441,20 +453,7 @@ impl<'a> Builder<'a> {
                 if !self.take_merge_key(style, &value, tag.as_deref()) {
                     self.budget.visit().map_err(at(range.start()))?;
                 }
-                let node = if style == SaphyrStyle::Plain && value.is_empty() {
-                    Node {
-                        kind: NodeKind::Null,
-                        range: TextRange::empty(start),
-                    }
-                } else {
-                    Node {
-                        kind: NodeKind::Scalar(Scalar {
-                            value: value.into_owned(),
-                            style: convert_style(style),
-                        }),
-                        range,
-                    }
-                };
+                let node = leaf(value.into_owned(), style, tag.as_deref(), range)?;
                 let written = node.range;
                 self.finish(node, anchor, self.budget.visits() - before, 0, written);
             }
@@ -550,11 +549,13 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the scalar is a `<<` key, which `go-yaml` merges and does not visit. Like
-    /// its `isMerge`, a plain `<<` without a tag or any `<<` tagged `!!merge`.
+    /// its `isMerge`, a plain `<<` without a tag or any `<<` tagged `!!merge` or `!`.
     fn take_merge_key(&mut self, style: SaphyrStyle, value: &str, tag: Option<&Tag>) -> bool {
         let merge = match tag {
             None => style == SaphyrStyle::Plain,
-            Some(tag) => is_merge_tag(tag),
+            Some(tag) => {
+                yaml_tag(tag) == Some("merge") || (tag.handle.is_empty() && tag.suffix == "!")
+            }
         };
         match self.stack.last_mut() {
             Some(Frame::Map {
@@ -728,11 +729,56 @@ fn close(frame: Frame, end_marker: TextSize) -> Result<(Node, usize, TextRange),
     Ok((Node { kind, range }, anchor, written))
 }
 
-/// `!!merge` and the verbatim `!<tag:yaml.org,2002:merge>`, not a local `!merge`.
-fn is_merge_tag(tag: &Tag) -> bool {
+/// Fails when the text does not match the tag, unless a template tool may still change it.
+fn leaf(
+    value: String,
+    style: SaphyrStyle,
+    tag: Option<&Tag>,
+    range: TextRange,
+) -> Result<Node, Stop> {
+    let scalar = Scalar {
+        value,
+        style: convert_style(style),
+        tag: tag.map(scalar_tag),
+    };
+    if !scalar.fits_tag() && !has_placeholder(&scalar.value) {
+        let tag = tag.and_then(yaml_tag).unwrap_or_default();
+        return Err(bad_tag(range.start(), tag));
+    }
+    let missing = scalar.style == ScalarStyle::Plain
+        && scalar.value.is_empty()
+        && scalar.resolve_kubernetes() == ResolvedScalar::Null;
+    Ok(Node {
+        kind: if missing {
+            NodeKind::Null
+        } else {
+            NodeKind::Scalar(scalar)
+        },
+        range,
+    })
+}
+
+/// `str` for `!!str` and the verbatim `!<tag:yaml.org,2002:str>`, `None` for a local
+/// `!str`.
+fn yaml_tag(tag: &Tag) -> Option<&str> {
     const YAML: &str = "tag:yaml.org,2002:";
-    (tag.handle == YAML && tag.suffix == "merge")
-        || (tag.handle.is_empty() && tag.suffix.strip_prefix(YAML) == Some("merge"))
+    match tag.handle.as_str() {
+        YAML => Some(&tag.suffix),
+        "" => tag.suffix.strip_prefix(YAML),
+        _ => None,
+    }
+}
+
+/// How `resolve.go` of yaml.v2 reads each tag. It keeps the text of a tag it does not
+/// know as a string.
+fn scalar_tag(tag: &Tag) -> ScalarTag {
+    match yaml_tag(tag) {
+        Some("int") => ScalarTag::Int,
+        Some("float") => ScalarTag::Float,
+        Some("bool") => ScalarTag::Bool,
+        Some("null") => ScalarTag::Null,
+        _ => ScalarTag::String,
+    }
 }
 
 fn convert_style(style: SaphyrStyle) -> ScalarStyle {

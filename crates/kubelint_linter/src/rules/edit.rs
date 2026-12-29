@@ -12,35 +12,9 @@ use crate::ObjectContext;
 pub(super) fn plain_untagged<'a>(text: &str, node: &'a Node) -> Option<&'a Scalar> {
     let scalar = node.as_scalar()?;
     let plain = scalar.style == ScalarStyle::Plain
-        && text[node.range] == scalar.value
-        && !has_tag(&text[..node.range.start().into()]);
+        && scalar.tag.is_none()
+        && text[node.range] == scalar.value;
     plain.then_some(scalar)
-}
-
-/// Whether the scalar that starts right after `before` has an explicit tag, such as
-/// `!!int` or `!<tag:yaml.org,2002:int>`. The scalar's range leaves the tag and the
-/// anchor out, and quoting a tagged value does not make it a string: kubectl rejects
-/// `!!int "12"`. In flow style a tag can follow the `:` of its key with no space.
-fn has_tag(before: &str) -> bool {
-    let mut rest = before.trim_end();
-    loop {
-        if rest.ends_with('>') {
-            return true;
-        }
-        let start = rest
-            .char_indices()
-            .rev()
-            .find(|&(_, c)| c.is_whitespace() || matches!(c, ':' | ',' | '[' | '{'))
-            .map_or(0, |(index, c)| index + c.len_utf8());
-        let token = &rest[start..];
-        if token.starts_with('!') {
-            return true;
-        }
-        if !token.starts_with('&') {
-            return false;
-        }
-        rest = rest[..start].trim_end();
-    }
 }
 
 /// The edit that sets the field at `path` below `mapping` to `value`, a plain scalar,
@@ -132,7 +106,8 @@ fn append_entry(
     if is_flow(text, mapping) {
         let (offset, separator) = match last {
             None => (size(usize::from(mapping.range.end()) - 1)?, ""),
-            Some(entry) if matches!(entry.value.kind, NodeKind::Null) => return None,
+            // `key:` or `key: !!str`, where the comma could end up in the key or the tag.
+            Some(entry) if entry.value.range.is_empty() => return None,
             Some(entry) => (entry.value.range.end(), ", "),
         };
         let inner = flow_value(rest, value);

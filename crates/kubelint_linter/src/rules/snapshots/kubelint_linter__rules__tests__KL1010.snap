@@ -397,4 +397,11 @@ error[KL1010]: topology key `bad cron` is invalid: its name part must contain on
     |                                                ^^^^^^^^
   = help: write the key as an optional lowercase DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `bad-cron`
 
-56 finding(s) in 66 object(s)
+error[KL1010]: label `version` has a value that YAML reads as a number, not a string
+    --> correctness/KL1010.yaml:1072:20
+     |
+1072 |     version: !!int "2"
+     |                    ^^^
+  = help: remove the tag and quote the value: `version: "2"`
+
+57 finding(s) in 68 object(s)

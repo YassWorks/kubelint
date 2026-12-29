@@ -87,6 +87,18 @@ fn anchors_and_aliases() {
 }
 
 #[test]
+fn explicit_tags() {
+    insta::assert_snapshot!(dump(include_str!("fixtures/parse/explicit_tags.yaml")));
+}
+
+#[test]
+fn values_that_do_not_match_their_tag_are_errors() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/values_that_do_not_match_their_tag.yaml"
+    )));
+}
+
+#[test]
 fn multiple_documents_and_empty_ones() {
     insta::assert_snapshot!(dump(include_str!(
         "fixtures/parse/multiple_documents_and_empty_ones.yaml"

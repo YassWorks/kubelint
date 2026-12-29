@@ -2,7 +2,8 @@
 
 Reports a container environment variable whose `value` is not a string once YAML has
 read it: an unquoted number such as `8080` or `1.10`, or a boolean such as `true`, `yes`
-or `off`.
+or `off`. An explicit tag decides before quotes do: `!!str 8080` is a string, and
+`!!int "8080"` a number. The safe fix that quotes the value is not offered under a tag.
 
 ## Why it matters
 

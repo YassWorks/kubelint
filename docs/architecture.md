@@ -118,7 +118,11 @@ pub enum NodeKind {
     Null,                  // a missing value (`key:`); an explicit `~` is a plain scalar
 }
 pub struct Entry { pub key: Node, pub value: Node }
-pub struct Scalar { pub value: String, pub style: ScalarStyle /* plain, quoted, block */ }
+pub struct Scalar {
+    pub value: String,
+    pub style: ScalarStyle,     // plain, quoted, block
+    pub tag: Option<ScalarTag>, // the type an explicit tag such as `!!str` gives it
+}
 ```
 
 **Why:** a linter must point at the exact key or value that is wrong, and must see the
@@ -145,6 +149,25 @@ Principles:
   YAML 1.1 style library, where `yes`, `no`, `on`, `off`, `y` and `n` are booleans. The
   tree keeps the raw text and style, and offers `resolve_kubernetes()` helpers. This is
   what makes rules like KL1009 (`value: yes` in an env var) possible.
+- **An explicit tag decides a scalar's type before its style and text do,** as in
+  `resolve.go` of `go-yaml` v2: `!!str 8080` is a string and `!!int "3"` an integer.
+  `!!binary`, `!!timestamp`, a lone `!` and every unknown tag (`!port`) give a string. A
+  whole number under `!!float` stays an integer, as `!!float 3` reaches the server as the
+  JSON number `3`. Text that does not match its `!!int`, `!!float`, `!!bool` or `!!null`
+  tag (`!!int abc`) makes kubectl refuse the document, so the builder reports a KL0001
+  error at the text and drops the document, except when it holds a template placeholder
+  (`has_placeholder`). A tag on a list or a mapping changes nothing.
+
+  **Why:** the server accepts `data: {k: !!str 8080}`, so a KL1102 there is a false
+  positive, and it rejects `data: {k: !!int "3"}`, which looks like a string.
+
+  **Rejected:** reading the tag in each rule from the text before the value (every rule
+  that reads a type would repeat it); keeping a document whose value does not match its
+  tag and reporting the value as a wrong type (kubectl never sends the document, and a
+  value in a custom resource would go unreported); reporting a mismatch only in documents
+  that hold a Kubernetes object (KL0001 reports whatever kubectl cannot read in any YAML
+  file, as for merge keys and the alias limits, so `!!int 1:30`, a base 60 number that
+  only other YAML 1.1 parsers read, is reported in every file).
 - **Aliases are resolved** to the anchored node, keeping the anchor's range. Manifests
   rarely use anchors, so this is simple and good enough until proven otherwise. An alias
   is expanded only within the limits below.
@@ -214,8 +237,9 @@ Principles:
   (that is the cost the limit exists to avoid).
 - **Merge keys (`<<`) are expanded when their mapping closes,** with the precedence
   `go-yaml` v2 gives them, which is what `kubectl` and the API server use. Only a plain
-  `<<`, one tagged `!!merge` or one tagged with the verbatim `!<tag:yaml.org,2002:merge>`
-  is a merge key; a quoted `"<<"` or a local `!merge <<` is an ordinary key. The entries
+  `<<`, or one (quoted or not) with a lone `!`, `!!merge` or the verbatim
+  `!<tag:yaml.org,2002:merge>`, is a merge key; an untagged `"<<"` or a local `!merge <<`
+  is an ordinary key. The entries
   are written in document order and the last write of a key wins, so the builder replaces
   each `<<` entry in place by the entries of its source mapping (they keep the source's
   ranges, as an alias does). A key written before a `<<` that repeats it is overridden by

@@ -8,7 +8,7 @@ use kubelint_k8s::{
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
 
 use super::invalid_object_name::subdomain_suggestion;
-use super::{has_placeholder, quote_fix, shown};
+use super::{has_placeholder, quote_advice, quote_fix, shown};
 use crate::rules::string_value;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -323,7 +323,7 @@ fn check_entry(cx: &mut ObjectContext<'_>, entry: &Entry, what: &str) {
     );
     let mut diagnostic = cx
         .diagnostic(entry.value.range, message)
-        .with_help(format!("quote the value: `{key}: \"{value}\"`"));
+        .with_help(format!("{}: `{key}: \"{value}\"`", quote_advice(scalar)));
     if let Some(fix) = quote_fix(cx.file().text(), &entry.value) {
         diagnostic = diagnostic.with_fix(fix);
     }

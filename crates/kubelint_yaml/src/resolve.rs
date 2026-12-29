@@ -7,45 +7,66 @@
 //! the version Kubernetes v1.37.2 pins
 //! (<https://github.com/yaml/go-yaml/blob/v2.4.4/resolve.go>).
 
-use crate::{Scalar, ScalarStyle};
+use crate::{Scalar, ScalarStyle, ScalarTag};
 
 /// What Kubernetes' YAML decoder turns a scalar into.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ResolvedScalar {
-    /// `~`, `null`, `Null`, `NULL` or an empty plain scalar.
+    /// `~`, `null`, `Null`, `NULL` or an empty scalar, plain or tagged `!!null`.
     Null,
     /// `true`/`false` in the spellings yaml.v2 accepts, plus `yes`/`no`, `on`/`off`, `y`/`n`.
     Bool(bool),
-    /// An integer that fits in `i64`.
+    /// An integer that fits in `i64`, also under `!!float`: Kubernetes gets the same JSON.
     Int(i64),
     /// A non-negative integer that only fits in `u64`.
     Uint(u64),
     /// A float, including `.inf` and `.nan` spellings and integers too large for `u64`.
     Float(f64),
-    /// Everything else, and every quoted or block scalar.
+    /// Everything else, and every quoted or block scalar without a tag.
     String,
 }
 
 impl Scalar {
     /// Decides the type Kubernetes would give this scalar.
     ///
-    /// Quoted and block scalars are always strings. Plain scalars follow yaml.v2.
+    /// An explicit tag decides first: `!!str 8080` is a string and `!!int "3"` an integer.
+    /// Without one, quoted and block scalars are strings and plain scalars follow yaml.v2.
     ///
     /// ```
     /// use kubelint_yaml::ResolvedScalar;
     ///
-    /// let doc = &kubelint_yaml::parse("a: yes\nb: \"yes\"\nc: 0x1f").documents[0];
+    /// let doc = &kubelint_yaml::parse("a: yes\nb: \"yes\"\nc: 0x1f\nd: !!str 8080").documents[0];
     /// let root = doc.root.as_ref().unwrap();
     /// let resolve = |k| root.get(k).unwrap().as_scalar().unwrap().resolve_kubernetes();
     /// assert_eq!(resolve("a"), ResolvedScalar::Bool(true));
     /// assert_eq!(resolve("b"), ResolvedScalar::String);
     /// assert_eq!(resolve("c"), ResolvedScalar::Int(31));
+    /// assert_eq!(resolve("d"), ResolvedScalar::String);
     /// ```
     pub fn resolve_kubernetes(&self) -> ResolvedScalar {
-        match self.style {
-            ScalarStyle::Plain => resolve_plain(&self.value),
-            _ => ResolvedScalar::String,
+        match (self.tag, self.style) {
+            (Some(ScalarTag::String), _) => ResolvedScalar::String,
+            (Some(_), _) | (None, ScalarStyle::Plain) => resolve_plain(&self.value),
+            (None, _) => ResolvedScalar::String,
         }
+    }
+
+    /// Whether the text reads as the type its tag names. yaml.v2 refuses the whole document
+    /// otherwise (``cannot decode !!str `abc` as a !!int``).
+    pub(crate) fn fits_tag(&self) -> bool {
+        use ResolvedScalar::{Bool, Float, Int, Null, Uint};
+        let Some(tag) = self.tag else {
+            return true;
+        };
+        // yaml.v2 converts an `i64` under `!!float`, but not a `u64`.
+        matches!(
+            (tag, resolve_plain(&self.value)),
+            (ScalarTag::String, _)
+                | (ScalarTag::Int, Int(_) | Uint(_))
+                | (ScalarTag::Float, Int(_) | Float(_))
+                | (ScalarTag::Bool, Bool(_))
+                | (ScalarTag::Null, Null)
+        )
     }
 
     /// Whether this is a quoted or block scalar whose text a plain scalar would read as
@@ -61,17 +82,18 @@ impl Scalar {
         self.style != ScalarStyle::Plain && resolve_plain(&self.value) == ResolvedScalar::Null
     }
 
-    /// Whether this is a quoted or block scalar whose text a plain scalar would read as
-    /// something other than a string: `"true"`, `"1.0"` or `"null"`.
+    /// Whether this is a string whose text needs quotes to stay one, because an untagged
+    /// plain scalar would read it as another type: `"true"`, `"1.0"` or `!!str 8080`.
     ///
     /// ```
-    /// let doc = &kubelint_yaml::parse("a: \"true\"\nb: true\nc: \"x\"").documents[0];
+    /// let doc = &kubelint_yaml::parse("a: \"true\"\nb: true\nc: \"x\"\nd: !!str 1").documents[0];
     /// let root = doc.root.as_ref().unwrap();
-    /// let quoted = |k| root.get(k).unwrap().as_scalar().unwrap().is_non_string_text_in_quotes();
-    /// assert_eq!((quoted("a"), quoted("b"), quoted("c")), (true, false, false));
+    /// let quotes = |k| root.get(k).unwrap().as_scalar().unwrap().needs_quotes();
+    /// assert_eq!((quotes("a"), quotes("b"), quotes("c"), quotes("d")), (true, false, false, true));
     /// ```
-    pub fn is_non_string_text_in_quotes(&self) -> bool {
-        self.style != ScalarStyle::Plain && resolve_plain(&self.value) != ResolvedScalar::String
+    pub fn needs_quotes(&self) -> bool {
+        self.resolve_kubernetes() == ResolvedScalar::String
+            && resolve_plain(&self.value) != ResolvedScalar::String
     }
 }
 

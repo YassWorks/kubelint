@@ -105,7 +105,7 @@ error[KL1102]: `data[tagged]` of ConfigMap `unfixable` must be a string, not an 
     |
 112 |   tagged: !!int 8080
     |                 ^^^^
-  = help: quote the value: `"8080"`
+  = help: remove the tag and quote the value: `"8080"`
 
 error[KL1102]: `data[anchored]` of ConfigMap `unfixable` must be a string, not an integer
    --> correctness/KL1102.yaml:113:19
@@ -154,7 +154,7 @@ error[KL1102]: `data[port]` of ConfigMap `json-tag` must be a string, not an int
     |
 147 | data: {"port":!!int 8083}
     |                     ^^^^
-  = help: quote the value: `"8083"`
+  = help: remove the tag and quote the value: `"8083"`
 
 error[KL1102]: `spec.containers[0].livenessProbe.httpGet.port` of Pod `probe` must be a 32-bit integer or a string, not a boolean
    --> correctness/KL1102.yaml:159:34
@@ -233,4 +233,53 @@ error[KL1102]: `spec.containers[0].resources.limits[memory]` of Pod `quantity` m
     |                          ^^^^^^^^^^^^
   = help: write a value of that type
 
-32 finding(s) in 35 object(s)
+error[KL1102]: `spec.replicas` of Deployment `string-replicas` must be a 32-bit integer, not a string
+   --> correctness/KL1102.yaml:492:19
+    |
+492 |   replicas: !!str 3
+    |                   ^
+  = help: write the value without a tag or quotes: `3`
+
+error[KL1102]: `immutable` of ConfigMap `string-immutable` must be a boolean, not a string
+   --> correctness/KL1102.yaml:508:18
+    |
+508 | immutable: !!str true
+    |                  ^^^^
+  = help: write the value without a tag or quotes: `true`
+
+error[KL1102]: `data[k]` of ConfigMap `quoted-int` must be a string, not an integer
+   --> correctness/KL1102.yaml:516:12
+    |
+516 |   k: !!int "3"
+    |            ^^^
+  = help: remove the tag and quote the value: `"3"`
+
+error[KL1102]: `data[k]` of ConfigMap `quoted-float` must be a string, not a number
+   --> correctness/KL1102.yaml:523:14
+    |
+523 |   k: !!float "1.5"
+    |              ^^^^^
+  = help: remove the tag and quote the value: `"1.5"`
+
+error[KL1102]: `data[k]` of ConfigMap `quoted-bool` must be a string, not a boolean
+   --> correctness/KL1102.yaml:530:32
+    |
+530 |   k: !<tag:yaml.org,2002:bool> 'yes'
+    |                                ^^^^^
+  = help: remove the tag and quote the value: `"yes"`
+
+error[KL1102]: `data[k]` of ConfigMap `string-tag-on-a-list` must be a string, not a list
+   --> correctness/KL1102.yaml:538:12
+    |
+538 |   k: !!str [a]
+    |            ^^^
+  = help: write a value of that type
+
+error[KL1102]: `data[pin]` of Secret `tagged-pin` must be a base64 string, not an integer
+   --> correctness/KL1102.yaml:546:14
+    |
+546 |   pin: !!int "1234"
+    |              ^^^^^^
+  = help: remove the tag and write the value in base64, in quotes
+
+39 finding(s) in 47 object(s)

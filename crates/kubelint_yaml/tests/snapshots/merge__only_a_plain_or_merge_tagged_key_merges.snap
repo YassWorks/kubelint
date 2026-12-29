@@ -2,8 +2,8 @@
 source: crates/kubelint_yaml/tests/merge.rs
 expression: "dump(include_str!(\"fixtures/merge/keys.yaml\"))"
 ---
-document 0..239
-  mapping 0..239
+document 0..297
+  mapping 0..297
     entry
       scalar Plain "é" 0..2
       mapping 7..18
@@ -38,7 +38,7 @@ document 0..239
       scalar Plain "other_tag" 118..127
       mapping 137..148
         entry
-          scalar Plain "<<" 137..139
+          scalar Plain "<<" 137..139 tagged String
           scalar Plain "literal" 141..148
     entry
       scalar Plain "verbatim_tag" 149..161
@@ -53,7 +53,7 @@ document 0..239
       scalar Plain "local_tag" 206..215
       mapping 7..239
         entry
-          scalar Plain "<<" 226..228
+          scalar Plain "<<" 226..228 tagged String
           mapping 7..18
             entry
               scalar Plain "m" 8..9
@@ -61,4 +61,19 @@ document 0..239
         entry
           scalar Plain "k" 235..236
           scalar Plain "v" 238..239
+    entry
+      scalar Plain "lone_tag" 240..248
+      mapping 254..267
+        entry
+          scalar Plain "m" 8..9
+          scalar Plain "merged" 11..17
+        entry
+          scalar Plain "k" 263..264
+          scalar Plain "v" 266..267
+    entry
+      scalar Plain "quoted_lone_tag" 268..283
+      mapping 289..297
+        entry
+          scalar Plain "m" 8..9
+          scalar Plain "merged" 11..17
 aliased 7..18

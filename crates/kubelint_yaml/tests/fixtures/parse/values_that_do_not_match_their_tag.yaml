@@ -1,0 +1,12 @@
+é: !!int abc
+---
+é: !!bool "1"
+---
+é: !!null x
+---
+é: !!float
+n: 1
+---
+!!int é: x
+---
+é: valid

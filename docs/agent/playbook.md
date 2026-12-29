@@ -342,10 +342,10 @@ Traps earlier runs fell into. Add new ones as you find them.
 - rustfmt lays out long `&[&str]` tables one value per line. Put long test tables in
   module-level `const`s to stay under clippy's `too_many_lines`.
 - A Bash `cat > file` without a heredoc waits on stdin and hangs. Use the Write tool.
-- `Node::is_null` is true only for a missing value (`key:`, also after a tag or an
-  anchor: `key: !!null`, `key: &a`). Kubernetes also reads plain scalars such as `~` or
-  `null` (not quoted ones) as null: use `Node::is_kubernetes_null` when a null field
-  falls back to a default.
+- `Node::is_null` is true only for a missing value (`key:`, also after `!!null` or an
+  anchor: `key: !!null`, `key: &a`). `key: !!str` is an empty string. Kubernetes also
+  reads plain scalars such as `~` or `null` (not quoted ones) as null: use
+  `Node::is_kubernetes_null` when a null field falls back to a default.
 - GitGuardian scans every PR, and its check must pass too. Fake secrets in fixtures
   and snapshots can trip it (`POSTGRES_PASSWORD: postgres` did). Use values that read
   as placeholders (`placeholder`, `changeme`), and never add an ignore file to get
