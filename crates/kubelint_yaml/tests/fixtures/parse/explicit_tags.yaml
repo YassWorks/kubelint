@@ -1,0 +1,15 @@
+é: !!str 8080
+quoted: !!int "3"
+empty: !!str
+null: !!null
+anchored: &a !!str yes
+alias: *a
+anchor_last: !!str &b 1
+comment: !!str # é
+flow: {x: !!bool on, y: !!float 1.5, z: !!str }
+list:
+- !port 80
+- ! 80
+- !<tag:yaml.org,2002:int> 80
+- !!binary ZQ==
+!!str yes: key

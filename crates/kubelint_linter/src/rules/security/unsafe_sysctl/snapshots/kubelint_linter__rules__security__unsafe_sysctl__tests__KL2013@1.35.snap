@@ -93,4 +93,11 @@ warning[KL2013]: the pod sets sysctl `kernel.sèm`, which `baseline` does not al
     |       ^^^^^^^^^^^^^^^^
   = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
 
-13 finding(s) in 18 object(s)
+warning[KL2013]: the pod sets sysctl `42`, which `baseline` does not allow
+   --> security/KL2013.yaml:295:8
+    |
+295 |     - {name: !!str 42, value: "1"}
+    |        ^^^^^^^^^^^^^^
+  = help: remove it: `baseline` allows only sysctls that are isolated to the pod, such as `net.ipv4.ip_local_port_range`
+
+14 finding(s) in 19 object(s)

@@ -8,8 +8,9 @@ use saphyr_parser::{Event, Parser, ScalarStyle as SaphyrStyle, Span, Tag};
 use crate::comments::{self, Comment, inside_range, to_size};
 use crate::limits::{AliasBudget, MAX_DEPTH};
 use crate::merge;
+use crate::placeholder::has_placeholder;
 use crate::quoted;
-use crate::{Document, Entry, Node, NodeKind, Scalar, ScalarStyle};
+use crate::{Document, Entry, Node, NodeKind, ResolvedScalar, Scalar, ScalarStyle, ScalarTag};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParseError {
@@ -17,9 +18,17 @@ pub struct ParseError {
     pub message: String,
     /// Always empty: it marks a position, not a span.
     pub range: TextRange,
-    /// The document is over a limit `kubectl` enforces (aliases, nesting) and not
-    /// malformed.
-    pub limit: bool,
+    pub kind: ParseErrorKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParseErrorKind {
+    /// The document is malformed.
+    Syntax,
+    /// The document is over a limit `kubectl` enforces (aliases, nesting).
+    Limit,
+    /// The text of a scalar does not match its tag, such as `!!int abc`.
+    Tag,
 }
 
 /// The result of [`parse`].
@@ -73,7 +82,7 @@ pub fn parse(text: &str) -> Parse {
             .extend(part.errors.into_iter().map(|e| ParseError {
                 message: e.message,
                 range: e.range + delta,
-                limit: e.limit,
+                kind: e.kind,
             }));
         out.comments
             .extend(part.comments.into_iter().map(|c| Comment {
@@ -87,6 +96,9 @@ pub fn parse(text: &str) -> Parse {
             None => break,
         }
     }
+    // An error on the line of a `---`, after it, is found again by the parse that resumes
+    // at that `---`.
+    out.errors.dedup();
     out
 }
 
@@ -217,7 +229,7 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
                     out.errors.push(ParseError {
                         message: stop.message,
                         range: TextRange::empty(stop.at),
-                        limit: stop.limit,
+                        kind: stop.kind,
                     });
                     limit = stop.at;
                     break;
@@ -228,7 +240,7 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
                 out.errors.push(ParseError {
                     message: err.info().to_owned(),
                     range: TextRange::empty(at),
-                    limit: false,
+                    kind: ParseErrorKind::Syntax,
                 });
                 limit = at;
                 break;
@@ -283,18 +295,18 @@ impl ByteOffsets {
     }
 }
 
-/// Why a document stopped: the message, the offset, and whether a limit caused it.
+/// Why a document stopped, and where.
 struct Stop {
     message: String,
     at: TextSize,
-    limit: bool,
+    kind: ParseErrorKind,
 }
 
 fn at(offset: TextSize) -> impl Fn(&'static str) -> Stop {
     move |message| Stop {
         message: message.to_owned(),
         at: offset,
-        limit: true,
+        kind: ParseErrorKind::Limit,
     }
 }
 
@@ -302,7 +314,7 @@ fn too_deep(offset: TextSize) -> Stop {
     Stop {
         message: format!("nesting is deeper than {MAX_DEPTH} levels"),
         at: offset,
-        limit: true,
+        kind: ParseErrorKind::Limit,
     }
 }
 
@@ -310,7 +322,15 @@ fn bad_merge(offset: TextSize) -> Stop {
     Stop {
         message: "a merge key needs a mapping or a list of mappings".to_owned(),
         at: offset,
-        limit: false,
+        kind: ParseErrorKind::Syntax,
+    }
+}
+
+fn bad_tag(offset: TextSize, tag: &str) -> Stop {
+    Stop {
+        message: format!("the text does not match its `!!{tag}` tag"),
+        at: offset,
+        kind: ParseErrorKind::Tag,
     }
 }
 
@@ -413,15 +433,20 @@ impl<'a> Builder<'a> {
                 return Ok(Some(Document { root, range }));
             }
             Event::Scalar(value, style, anchor, tag) => {
-                let start = if anchor != 0 || tag.is_some() {
-                    self.skip_properties(range.start())
-                } else {
+                let start = if anchor == 0 && tag.is_none() {
                     range.start()
+                } else if style == SaphyrStyle::Plain && value.is_empty() {
+                    // The span covers only the anchor and the tag.
+                    range.end()
+                } else {
+                    self.skip_properties(range.start())
                 };
                 let end = match style {
                     SaphyrStyle::SingleQuoted | SaphyrStyle::DoubleQuoted => {
                         quoted::scan(self.text, usize::from(start)).map(|(end, _)| to_size(end))
                     }
+                    // The span of a missing value can cover the next token (`{a}`).
+                    SaphyrStyle::Plain if value.is_empty() => Some(start),
                     _ => None,
                 };
                 let range = TextRange::new(start, end.unwrap_or(range.end()).max(start));
@@ -441,20 +466,7 @@ impl<'a> Builder<'a> {
                 if !self.take_merge_key(style, &value, tag.as_deref()) {
                     self.budget.visit().map_err(at(range.start()))?;
                 }
-                let node = if style == SaphyrStyle::Plain && value.is_empty() {
-                    Node {
-                        kind: NodeKind::Null,
-                        range: TextRange::empty(start),
-                    }
-                } else {
-                    Node {
-                        kind: NodeKind::Scalar(Scalar {
-                            value: value.into_owned(),
-                            style: convert_style(style),
-                        }),
-                        range,
-                    }
-                };
+                let node = leaf(value.into_owned(), style, tag.as_deref(), range)?;
                 let written = node.range;
                 self.finish(node, anchor, self.budget.visits() - before, 0, written);
             }
@@ -550,11 +562,13 @@ impl<'a> Builder<'a> {
     }
 
     /// Whether the scalar is a `<<` key, which `go-yaml` merges and does not visit. Like
-    /// its `isMerge`, a plain `<<` without a tag or any `<<` tagged `!!merge`.
+    /// its `isMerge`, a plain `<<` without a tag or any `<<` tagged `!!merge` or `!`.
     fn take_merge_key(&mut self, style: SaphyrStyle, value: &str, tag: Option<&Tag>) -> bool {
         let merge = match tag {
             None => style == SaphyrStyle::Plain,
-            Some(tag) => is_merge_tag(tag),
+            Some(tag) => {
+                yaml_tag(tag) == Some("merge") || (tag.handle.is_empty() && tag.suffix == "!")
+            }
         };
         match self.stack.last_mut() {
             Some(Frame::Map {
@@ -598,7 +612,8 @@ impl<'a> Builder<'a> {
         matches!(byte, Some(b'[' | b'{')).then_some(at)
     }
 
-    /// Skips `&anchor` and `!tag` prefixes (the parser includes them in a node's span).
+    /// Skips `&anchor` and `!tag` prefixes and the comments after them (the parser includes
+    /// them in a node's span).
     fn skip_properties(&self, from: TextSize) -> TextSize {
         let bytes = self.text.as_bytes();
         let mut pos = usize::from(from);
@@ -608,6 +623,9 @@ impl<'a> Builder<'a> {
             }
             while bytes.get(pos).is_some_and(u8::is_ascii_whitespace) {
                 pos += 1;
+                if bytes.get(pos) == Some(&b'#') {
+                    pos += bytes[pos..].iter().take_while(|&&b| b != b'\n').count();
+                }
             }
         }
         TextSize::new(u32::try_from(pos).unwrap_or(u32::MAX))
@@ -728,11 +746,56 @@ fn close(frame: Frame, end_marker: TextSize) -> Result<(Node, usize, TextRange),
     Ok((Node { kind, range }, anchor, written))
 }
 
-/// `!!merge` and the verbatim `!<tag:yaml.org,2002:merge>`, not a local `!merge`.
-fn is_merge_tag(tag: &Tag) -> bool {
+/// Fails when the text does not match the tag, unless a template tool may still change it.
+fn leaf(
+    value: String,
+    style: SaphyrStyle,
+    tag: Option<&Tag>,
+    range: TextRange,
+) -> Result<Node, Stop> {
+    let scalar = Scalar {
+        value,
+        style: convert_style(style),
+        tag: tag.map(scalar_tag),
+    };
+    if !scalar.fits_tag() && !has_placeholder(&scalar.value) {
+        let tag = tag.and_then(yaml_tag).unwrap_or_default();
+        return Err(bad_tag(range.start(), tag));
+    }
+    let missing = scalar.style == ScalarStyle::Plain
+        && scalar.value.is_empty()
+        && scalar.resolve_kubernetes() == ResolvedScalar::Null;
+    Ok(Node {
+        kind: if missing {
+            NodeKind::Null
+        } else {
+            NodeKind::Scalar(scalar)
+        },
+        range,
+    })
+}
+
+/// `str` for `!!str` and the verbatim `!<tag:yaml.org,2002:str>`, `None` for a local
+/// `!str`.
+fn yaml_tag(tag: &Tag) -> Option<&str> {
     const YAML: &str = "tag:yaml.org,2002:";
-    (tag.handle == YAML && tag.suffix == "merge")
-        || (tag.handle.is_empty() && tag.suffix.strip_prefix(YAML) == Some("merge"))
+    match tag.handle.as_str() {
+        YAML => Some(&tag.suffix),
+        "" => tag.suffix.strip_prefix(YAML),
+        _ => None,
+    }
+}
+
+/// How `resolve.go` of yaml.v2 reads each tag. It keeps the text of a tag it does not
+/// know as a string.
+fn scalar_tag(tag: &Tag) -> ScalarTag {
+    match yaml_tag(tag) {
+        Some("int") => ScalarTag::Int,
+        Some("float") => ScalarTag::Float,
+        Some("bool") => ScalarTag::Bool,
+        Some("null") => ScalarTag::Null,
+        _ => ScalarTag::String,
+    }
 }
 
 fn convert_style(style: SaphyrStyle) -> ScalarStyle {

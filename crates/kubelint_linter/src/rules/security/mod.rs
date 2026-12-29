@@ -101,7 +101,11 @@ impl<'a> HostPathMount<'a> {
     }
 
     fn path(self) -> Option<&'a str> {
-        self.host_path.value.get("path").and_then(Node::as_str)
+        self.host_path
+            .value
+            .get("path")
+            .and_then(Node::as_str)
+            .filter(|path| !path.is_empty())
     }
 
     /// The `path` entry, or the `hostPath` key when there is no `path`.
@@ -180,8 +184,8 @@ fn proc_mounts(pod: PodSpec<'_>) -> impl Iterator<Item = (Container<'_>, &Entry,
 /// "volume `data`", or "volume" when it has no usable name.
 fn volume_subject(volume: &Node) -> String {
     match volume.get("name").and_then(Node::as_str) {
-        Some(name) => format!("volume `{name}`"),
-        None => "volume".to_owned(),
+        Some(name) if !name.is_empty() => format!("volume `{name}`"),
+        _ => "volume".to_owned(),
     }
 }
 

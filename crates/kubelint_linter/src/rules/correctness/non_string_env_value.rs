@@ -4,7 +4,7 @@ use kubelint_diagnostics::{Applicability, Severity};
 use kubelint_k8s::{Container, Object, PodSpec};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
-use super::quote_fix;
+use super::{quote_advice, quote_fix};
 use crate::rules::container_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
@@ -51,7 +51,7 @@ impl Rule for NonStringEnvValue {
                 "{} sets {var_name} to a value that YAML reads as {type_name}, not a string",
                 container_subject(container)
             );
-            let help = format!("quote the value: `value: \"{}\"`", scalar.value);
+            let help = format!("{}: `value: \"{}\"`", quote_advice(scalar), scalar.value);
             let mut diagnostic = cx.diagnostic(value.range, message).with_help(help);
             if let Some(fix) = quote_fix(cx.file().text(), value) {
                 diagnostic = diagnostic.with_fix(fix);

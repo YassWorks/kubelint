@@ -101,9 +101,8 @@ metadata:
   name: flow
 data: {retries: 3, debug: yes, ratio: 1.10, mode: 0755, "json":12}
 ---
-# Reported with no fix: values with an explicit tag, which quoting leaves a number,
-# values an alias reuses, and a value after an anchor and a comment, whose range starts
-# at the comment.
+# Reported with no fix: values with an explicit tag, which quoting leaves a number, and
+# values an alias reuses.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -112,6 +111,13 @@ data:
   tagged: !!int 8080
   anchored: &port 8081
   alias: *port
+---
+# Reported: a value after an anchor and a comment, fixed after the comment.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: comment
+data:
   comment: &comment # the port
     8082
 ---
@@ -424,3 +430,144 @@ metadata:
   name: widget
 spec:
   replicas: "3"
+---
+# Not reported: text that looks like a number, a boolean, null or a date under a tag that
+# makes it a string: `!!str`, its verbatim form, a lone `!`, `!!timestamp` and tags
+# Kubernetes does not know.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-tags
+data:
+  é: !!str 8080
+  flag: !!str yes
+  "null": !!str null
+  empty: !!str
+  verbatim: !<tag:yaml.org,2002:str> 8080
+  bang: ! 8080
+  local: !port 8080
+  unknown: !!port 8080
+  timestamp: !!timestamp 2024-01-01
+  block: !!str |
+    8080
+  anchored: &port !!str 8080
+  alias: *port
+---
+# Not reported: a string field holding `!!str 8080` in flow style.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: string-tag-in-flow}
+data: {k: !!str 8080}
+---
+# Not reported: a quoted number under `!!int`, and a whole number under `!!float`, for
+# an integer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: int-tags
+spec:
+  selector: {app: web}
+  ports:
+    - {name: http, port: !!int "80"}
+    - {name: https, port: !!float 443}
+---
+# Not reported: a missing value under `!!null`, which the server accepts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: null-tag
+  labels: !!null
+data:
+  k: !!null
+---
+# Not reported: a template placeholder under `!!int`, whose final text is unknown.
+# e2e-skip: kubectl reads the placeholder as written
+apiVersion: v1
+kind: Service
+metadata:
+  name: templated-tag
+spec:
+  selector: {app: web}
+  ports: [{port: !!int "${PORT}"}]
+---
+# Reported: `!!str` makes a number a string, which an integer field does not take.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: string-replicas
+spec:
+  replicas: !!str 3
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: `!!str` makes a boolean a string.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-immutable
+immutable: !!str true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-yes
+immutable: !!str yes
+---
+# Reported with no fix: a number under `!!int` in a time field.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: int-time
+  creationTimestamp: !!int 2024
+---
+# Reported: an empty string where a list belongs, which no list item can replace.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: empty-finalizers
+  finalizers: !!str
+---
+# Reported with no fix: `!!int`, `!!float` and `!!bool` make quoted text another type.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: quoted-int
+data:
+  k: !!int "3"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: quoted-float
+data:
+  k: !!float "1.5"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: quoted-bool
+data:
+  k: !<tag:yaml.org,2002:bool> 'yes'
+---
+# Reported: a tag on a list or a mapping changes nothing.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-tag-on-a-list
+data:
+  k: !!str [a]
+---
+# Reported with no fix: `!!int` makes quoted text a number in a base64 field.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: tagged-pin
+data:
+  pin: !!int "1234"

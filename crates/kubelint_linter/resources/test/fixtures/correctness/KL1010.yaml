@@ -1054,3 +1054,19 @@ metadata:
 spec:
   selector:
     matchLabels: {app: web app}
+---
+# Not reported: `!!str` makes a number a string.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: string-tag
+  labels: {version: !!str 2}
+---
+# Reported with no fix: `!!int` makes a quoted label value a number.
+# e2e-skip: a schema problem, which kubectl rejects before it sends the object
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: int-tag
+  labels:
+    version: !!int "2"

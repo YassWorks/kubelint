@@ -3,7 +3,7 @@
 
 use std::thread;
 
-use kubelint_yaml::{Document, parse};
+use kubelint_yaml::{Document, ParseErrorKind, parse};
 
 const ALIASES: &str = "aliases expand to too many nodes";
 /// The node counts of the budget tests include this header.
@@ -89,7 +89,7 @@ fn an_alias_bomb_stops_its_document_and_the_next_one_is_parsed() {
     let parse = parse(include_str!(
         "fixtures/parse/alias_bomb_then_a_valid_document.yaml"
     ));
-    assert!(parse.errors.iter().all(|e| e.limit));
+    assert!(parse.errors.iter().all(|e| e.kind == ParseErrorKind::Limit));
     let errors: Vec<_> = parse
         .errors
         .iter()
@@ -195,5 +195,5 @@ fn the_error_points_at_the_node_that_is_over_the_limit() {
 
 #[test]
 fn a_syntax_error_is_not_a_limit() {
-    assert!(!parse("é: [1\n").errors[0].limit);
+    assert_eq!(parse("é: [1\n").errors[0].kind, ParseErrorKind::Syntax);
 }

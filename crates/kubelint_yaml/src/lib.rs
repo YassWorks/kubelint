@@ -10,11 +10,13 @@ mod comments;
 mod limits;
 mod merge;
 mod nav;
+mod placeholder;
 mod quoted;
 mod resolve;
 mod tree;
 
-pub use builder::{Parse, ParseError, parse};
+pub use builder::{Parse, ParseError, ParseErrorKind, parse};
 pub use comments::Comment;
+pub use placeholder::has_placeholder;
 pub use resolve::ResolvedScalar;
-pub use tree::{Document, Entry, Node, NodeKind, Scalar, ScalarStyle};
+pub use tree::{Document, Entry, Node, NodeKind, Scalar, ScalarStyle, ScalarTag};

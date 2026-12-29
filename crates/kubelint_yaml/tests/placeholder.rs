@@ -1,4 +1,4 @@
-use super::has_placeholder;
+use kubelint_yaml::has_placeholder;
 
 #[test]
 fn placeholders() {

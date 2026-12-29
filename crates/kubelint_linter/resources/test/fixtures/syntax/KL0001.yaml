@@ -50,6 +50,49 @@ data:
   a3: &a3 [*a2, *a2, *a2, *a2, *a2, *a2, *a2, *a2, *a2, *a2]
   a4: &a4 [*a3, *a3, *a3, *a3, *a3, *a3, *a3, *a3, *a3, *a3]
 ---
+# Reported: text that is not an integer under `!!int`, which kubectl refuses.
+apiVersion: v1
+kind: ConfigMap
+data:
+  k: !!int abc
+---
+# Reported: a fraction under `!!int`.
+apiVersion: v1
+kind: ConfigMap
+data:
+  k: !!int 1.5
+---
+# Reported: a missing value under `!!bool`, at the end of the tag.
+apiVersion: v1
+kind: ConfigMap
+data:
+  k: !!bool
+  n: b
+---
+# Reported: a key that does not match its tag.
+apiVersion: v1
+kind: ConfigMap
+data:
+  !!null k: v
+---
+# Not reported: values that match their tags, and tags that accept any text.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tags
+data:
+  a: !!str abc
+  b: !local 8080
+  c: !!null ~
+---
+# Not reported: template placeholders under a tag, whose final text is unknown.
+# e2e-skip: kubectl reads the placeholders as written
+apiVersion: v1
+kind: ConfigMap
+data:
+  a: !!int "${PORT}"
+  b: !!bool "{{ .Values.debug }}"
+---
 # Not reported: the last document is valid.
 apiVersion: apps/v1
 kind: Deployment

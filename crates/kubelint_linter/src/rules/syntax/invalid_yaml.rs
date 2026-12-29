@@ -2,7 +2,7 @@
 
 use kubelint_diagnostics::{Diagnostic, Label, Severity};
 use kubelint_source::FileId;
-use kubelint_yaml::ParseError;
+use kubelint_yaml::{ParseError, ParseErrorKind};
 
 use crate::{Category, Rule, RuleMeta};
 
@@ -26,10 +26,16 @@ static META: RuleMeta = RuleMeta {
 
 impl InvalidYaml {
     pub(crate) fn diagnostic(file: FileId, error: &ParseError) -> Diagnostic {
-        let help = if error.limit {
-            "use fewer aliases or less nesting; kubelint skips this document until it is within the limit"
-        } else {
-            "fix the YAML syntax; kubelint skips this document until it parses"
+        let help = match error.kind {
+            ParseErrorKind::Limit => {
+                "use fewer aliases or less nesting; kubelint skips this document until it is within the limit"
+            }
+            ParseErrorKind::Tag => {
+                "remove the tag or write a value that matches it; kubelint skips this document until then"
+            }
+            ParseErrorKind::Syntax => {
+                "fix the YAML syntax; kubelint skips this document until it parses"
+            }
         };
         Diagnostic::new(
             META.code,

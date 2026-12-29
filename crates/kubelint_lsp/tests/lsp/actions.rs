@@ -260,7 +260,11 @@ fn offers_no_comment_where_it_would_not_silence_the_finding() {
     let mut client = opened("comments", COMMENTS);
     assert_eq!(
         titles(&actions(&mut client, &everything(), None)),
-        ["Fix non-string-env-value (KL1009)", FIX_ALL]
+        [
+            "Disable unpinned-image-tag (KL3003) for this line",
+            "Fix non-string-env-value (KL1009)",
+            FIX_ALL,
+        ]
     );
     client.finish();
 }

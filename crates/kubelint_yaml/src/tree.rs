@@ -48,9 +48,23 @@ pub struct Scalar {
     /// Quotes and escapes already processed.
     pub value: String,
     pub style: ScalarStyle,
+    /// `None` when the file gives no tag, so the style and the text decide the type.
+    pub tag: Option<ScalarTag>,
 }
 
-/// Quoted scalars are always strings in Kubernetes, plain ones are guessed.
+/// The type an explicit tag gives a scalar in Kubernetes, whatever its style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScalarTag {
+    /// `!!str`, and every tag the decoder does not turn into another type: `!!binary`,
+    /// `!!timestamp`, a lone `!` and unknown tags such as `!port`.
+    String,
+    Int,
+    Float,
+    Bool,
+    Null,
+}
+
+/// Without a tag, quoted scalars are always strings in Kubernetes, plain ones are guessed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScalarStyle {
     Plain,
@@ -123,7 +137,13 @@ impl fmt::Display for Dump<'_> {
         let (pad, range) = ("  ".repeat(depth), node.range);
         match &node.kind {
             NodeKind::Null => writeln!(f, "{pad}null {range:?}"),
-            NodeKind::Scalar(s) => writeln!(f, "{pad}scalar {:?} {:?} {range:?}", s.style, s.value),
+            NodeKind::Scalar(s) => {
+                write!(f, "{pad}scalar {:?} {:?} {range:?}", s.style, s.value)?;
+                match s.tag {
+                    Some(tag) => writeln!(f, " tagged {tag:?}"),
+                    None => writeln!(f),
+                }
+            }
             NodeKind::Sequence(items) => {
                 writeln!(f, "{pad}sequence {range:?}")?;
                 items
