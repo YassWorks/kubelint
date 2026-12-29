@@ -41,10 +41,11 @@ impl Rule for ZeroSurgeAndUnavailable {
         let Some(strategy) = object.node().get_path(&["spec", strategy_field]) else {
             return;
         };
-        let rolling = strategy
-            .get("type")
-            .is_none_or(|kind| kind.is_kubernetes_null() || kind.as_str() == Some("RollingUpdate"));
-        if !rolling {
+        if !strategy.get("type").is_none_or(|kind| {
+            kind.is_kubernetes_null()
+                || kind.is_kubernetes_empty()
+                || kind.as_str() == Some("RollingUpdate")
+        }) {
             return;
         }
         let Some(update) = strategy.get("rollingUpdate") else {
@@ -56,17 +57,15 @@ impl Rule for ZeroSurgeAndUnavailable {
         let surge = update
             .get("maxSurge")
             .filter(|node| !node.is_kubernetes_null());
-        let message = match surge {
-            Some(surge) if is_zero(surge) => format!(
-                "{} has a rolling update with `maxSurge` and `maxUnavailable` both 0",
-                object_subject(object)
-            ),
-            None if surge_defaults_to_zero => format!(
-                "{} has a rolling update with `maxUnavailable` 0, and `maxSurge` defaults to 0",
-                object_subject(object)
-            ),
+        let clause = match surge {
+            Some(surge) if is_zero(surge) => "`maxSurge` and `maxUnavailable` both 0",
+            None if surge_defaults_to_zero => "`maxUnavailable` 0, and `maxSurge` defaults to 0",
             _ => return,
         };
+        let message = format!(
+            "{} has a rolling update with {clause}",
+            object_subject(object)
+        );
         let mut diagnostic = cx
             .diagnostic(unavailable.range, message)
             .with_help("set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first");
@@ -78,18 +77,21 @@ impl Rule for ZeroSurgeAndUnavailable {
     }
 }
 
-/// Whether an int-or-string value is zero: `0`, or a percentage of zero such as `0%`.
+/// Whether an int-or-string value means zero: `0`, `0.0` (which kubectl sends as `0`), or
+/// a string of zeros with an optional sign and `%`, such as `0%` or `"0"`. The server
+/// rejects such a string when it is not a percentage, and also counts it as 0.
 fn is_zero(node: &Node) -> bool {
     let NodeKind::Scalar(scalar) = &node.kind else {
         return false;
     };
     match scalar.resolve_kubernetes() {
         ResolvedScalar::Int(number) => number == 0,
-        ResolvedScalar::Uint(number) => number == 0,
-        ResolvedScalar::String => scalar
-            .value
-            .strip_suffix('%')
-            .is_some_and(|digits| !digits.is_empty() && digits.bytes().all(|b| b == b'0')),
+        ResolvedScalar::Float(number) => number == 0.0,
+        ResolvedScalar::String => {
+            let text = scalar.value.trim_start_matches(['+', '-']);
+            let digits = text.strip_suffix('%').unwrap_or(text);
+            !digits.is_empty() && digits.bytes().all(|b| b == b'0')
+        }
         _ => false,
     }
 }

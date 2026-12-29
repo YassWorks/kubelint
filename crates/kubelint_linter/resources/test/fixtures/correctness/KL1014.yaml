@@ -96,6 +96,65 @@ spec:
       - name: app
         image: app:1.0
 ---
+# Reported: an empty type, which defaults to RollingUpdate, and whole floats, which
+# kubectl sends as 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: empty-type
+  annotations: {note: "déploiement à l'arrêt"}
+spec:
+  selector:
+    matchLabels: {app: empty-type}
+  strategy: {type: "", rollingUpdate: {maxSurge: 0e0, maxUnavailable: 0.0}}
+  template:
+    metadata:
+      labels: {app: empty-type}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: empty-type
+spec:
+  selector:
+    matchLabels: {app: empty-type}
+  updateStrategy:
+    type: ""
+    rollingUpdate:
+      maxUnavailable: 0.0
+  template:
+    metadata:
+      labels: {app: empty-type}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: quoted zeros that are not percentages, which the server rejects as such and
+# also counts as 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quoted
+spec:
+  selector:
+    matchLabels: {app: quoted}
+  strategy:
+    rollingUpdate:
+      maxSurge: "0"
+      maxUnavailable: "+0%"
+  template:
+    metadata:
+      labels: {app: quoted}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
 # Not reported: a Deployment with one field 0 and the other left out, null or above 0,
 # because a Deployment's fields default to 25%.
 apiVersion: apps/v1
@@ -215,7 +274,7 @@ spec:
         image: app:1.0
 ---
 # Not reported: a Recreate Deployment, which the server rejects for having rollingUpdate
-# at all, and values the server rejects as percentages, both other checks.
+# at all (Forbidden), a check of its own.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -236,7 +295,8 @@ spec:
       - name: app
         image: app:1.0
 ---
-# e2e-skip: the server rejects these values as percentages, then also counts each as 0
+# Not reported: a template placeholder, which is not the final text.
+# e2e-skip: the server rejects the placeholder as a percentage, then also counts it as 0
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -246,7 +306,7 @@ spec:
     matchLabels: {app: not-percent}
   strategy:
     rollingUpdate:
-      maxSurge: "0"
+      maxSurge: 0
       maxUnavailable: "${UNAVAILABLE}"
   template:
     metadata:
