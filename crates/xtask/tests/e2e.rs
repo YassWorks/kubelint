@@ -133,6 +133,8 @@ const SECCOMP: &str = r#"Warning: would violate PodSecurity "restricted:latest":
 const FORBIDDEN: &str = r#"pods "a" is forbidden: violates PodSecurity "restricted:latest": seccompProfile (x), runAsUser=0 (container "a" must not set runAsUser=0)"#;
 const NAMELESS: &str = r#"The Pod "a" is invalid: spec.containers[0].name: Required value"#;
 const QUANTITY: &str = r#"Pod in version "v1" cannot be handled as a Pod: quantities must match the regular expression '^x$'"#;
+const NEGATIVE_STORAGE: &str = r#"PersistentVolumeClaim "data" is invalid: spec.resources[storage]: Invalid value: "-10Gi": must be greater than zero"#;
+const ZERO_STORAGE: &str = r#"PersistentVolumeClaim "data" is invalid: spec.resources[storage]: Invalid value: "0": must be greater than zero"#;
 const ARRAY: &str = r#"Pod in version "v1" cannot be handled as a Pod: json: cannot unmarshal array into Go struct field Container.spec.containers.name of type string"#;
 const ENV_NAME: &str = r#"Pod in version "v1" cannot be handled as a Pod: json: cannot unmarshal bool into Go struct field EnvVar.spec.containers.env.name of type string"#;
 const ENV_VALUE: &str = r#"Pod in version "v1" cannot be handled as a Pod: json: cannot unmarshal number into Go struct field EnvVar.spec.containers.env.value of type string"#;
@@ -199,8 +201,12 @@ const ANSWERS: &[(&str, bool, bool, &str, Option<&str>)] = &[
         false,
         false,
         QUANTITY,
-        Some("not reported, but the server says quantities must match the regular expression"),
+        Some(
+            "not reported, but the server says quantities must match the regular expression or must be greater than or equal to 0 or storage]: Invalid value: \"-*\": must be greater than zero or emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
+        ),
     ),
+    ("KL1007", true, false, NEGATIVE_STORAGE, None),
+    ("KL1007", false, false, ZERO_STORAGE, None),
     ("KL1006", false, false, NAMELESS, None),
     ("KL1006", true, false, DUPLICATE, None),
     ("KL1006", false, false, DUPLICATE_VOLUME, None),

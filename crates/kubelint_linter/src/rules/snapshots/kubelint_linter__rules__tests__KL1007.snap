@@ -135,4 +135,116 @@ error[KL1007]: invalid quantity `1core` for `cpu`: `core` is not a quantity suff
     |            ^^^^^
   = help: CPU is counted in cores without a unit: write `1` or `1000m`
 
-19 finding(s) in 11 object(s)
+error[KL1007]: negative quantity `-1` for `cpu`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:147:18
+    |
+147 |             cpu: -1
+    |                  ^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-128Mi` for `memory`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:148:21
+    |
+148 |             memory: "-128Mi"
+    |                     ^^^^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-0.5` for `cpu`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:150:18
+    |
+150 |             cpu: -0.5
+    |                  ^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1e3` for `ephemeral-storage`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:151:32
+    |
+151 |             ephemeral-storage: -1e3
+    |                                ^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-64Mi` for `memory`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:164:17
+    |
+164 |         memory: " -64Mi "
+    |                 ^^^^^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1Gi` for `memory`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:177:15
+    |
+177 |       memory: -1Gi
+    |               ^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-250m` for `cpu`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:189:10
+    |
+189 |     cpu: -250m
+    |          ^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-500Mi` for `sizeLimit`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:203:18
+    |
+203 |       sizeLimit: -500Mi
+    |                  ^^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1` for `pods`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:215:11
+    |
+215 |     pods: "-1"
+    |           ^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-10Gi` for `storage`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:226:16
+    |
+226 |       storage: -10Gi
+    |                ^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-20Gi` for `storage`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:250:20
+    |
+250 |           storage: -20Gi
+    |                    ^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-.5` for `cpu`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:265:71
+    |
+265 |           - {name: app, image: "app:1.0", resources: {requests: {cpu: -.5, example.com/gpü: -1}, limits: {memory: -0x10, ephemeral-storage: -1_000}}}
+    |                                                                       ^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1` for `example.com/gpü`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:265:93
+    |
+265 |           - {name: app, image: "app:1.0", resources: {requests: {cpu: -.5, example.com/gpü: -1}, limits: {memory: -0x10, ephemeral-storage: -1_000}}}
+    |                                                                                             ^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-0x10` for `memory`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:265:115
+    |
+265 |           - {name: app, image: "app:1.0", resources: {requests: {cpu: -.5, example.com/gpü: -1}, limits: {memory: -0x10, ephemeral-storage: -1_000}}}
+    |                                                                                                                   ^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1_000` for `ephemeral-storage`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:265:141
+    |
+265 |           - {name: app, image: "app:1.0", resources: {requests: {cpu: -.5, example.com/gpü: -1}, limits: {memory: -0x10, ephemeral-storage: -1_000}}}
+    |                                                                                                                                             ^^^^^^
+  = help: remove the minus sign
+
+error[KL1007]: negative quantity `-1e-30` for `cpu`: an amount cannot be below zero
+   --> correctness/KL1007.yaml:278:14
+    |
+278 |         cpu: "-1e-30"
+    |              ^^^^^^^^
+  = help: remove the minus sign
+
+35 finding(s) in 27 object(s)

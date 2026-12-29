@@ -80,7 +80,9 @@ impl Rule for InvalidFieldType {
 /// Where the scalars that KL1007, KL1009 and KL1010 check are. A range, not a node,
 /// because an alias copies the node and keeps the anchor's range.
 fn scalars_of_other_rules(object: Object<'_>) -> HashSet<TextRange> {
-    let quantities = quantity_values(object).into_iter().map(|(value, _)| value);
+    let quantities = quantity_values(object)
+        .into_iter()
+        .map(|quantity| quantity.value);
     let env = env_values(object).into_iter().map(|(_, _, value)| value);
     let labels = label_maps(object)
         .into_iter()

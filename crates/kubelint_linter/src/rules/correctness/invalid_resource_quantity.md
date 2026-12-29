@@ -1,8 +1,9 @@
 ## What it does
 
-Reports a CPU, memory or storage amount that is not a valid Kubernetes quantity, in
-container and pod resources, pod overhead, `emptyDir.sizeLimit`, persistent volume
-claims, resource quotas and limit ranges.
+Reports a CPU, memory or storage amount that the API server rejects, in container and
+pod resources, pod overhead, `emptyDir.sizeLimit`, persistent volume claims, resource
+quotas and limit ranges: one that is not a valid Kubernetes quantity, and a negative
+one where the server checks the sign.
 
 ## Why it matters
 
@@ -13,6 +14,12 @@ Kubernetes writes amounts as a number with an optional, case-sensitive suffix: `
 apply. Note that `m` means milli: `memory: 512m` is half a byte, not 512 megabytes.
 
 CPU is counted in cores without a unit: `0.5` and `500m` both mean half a core.
+
+An amount of a resource cannot be below zero. The server rejects a negative request or
+limit of a container or a pod, a negative pod overhead, `emptyDir.sizeLimit`, resource
+quota and requested claim `storage`. It accepts a negative value on its own in the
+`max`, `min`, `default` and `defaultRequest` of a limit range, in the `limits` of a
+claim and in its requests other than `storage`, so this rule leaves those alone.
 
 ## Example
 

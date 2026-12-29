@@ -127,6 +127,234 @@ spec:
     defaultRequest:
       cpu: 100m
 ---
+# Reported: negative requests and limits in containers, as strings and YAML numbers.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: negative
+spec:
+  selector:
+    matchLabels: {app: negative}
+  template:
+    metadata:
+      labels: {app: negative}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests:
+            cpu: -1
+            memory: "-128Mi"
+          limits:
+            cpu: -0.5
+            ephemeral-storage: -1e3
+---
+# Reported: a negative limit in an init container.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-init
+spec:
+  initContainers:
+  - name: setup
+    image: app:1.0
+    resources:
+      limits:
+        memory: " -64Mi "
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a negative pod-level limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-pod-level
+spec:
+  resources:
+    limits:
+      memory: -1Gi
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a negative pod overhead.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-overhead
+spec:
+  overhead:
+    cpu: -250m
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a negative emptyDir size limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-empty-dir
+spec:
+  volumes:
+  - name: scratch
+    emptyDir:
+      sizeLimit: -500Mi
+  containers:
+  - name: app
+    image: app:1.0
+---
+# Reported: a negative resource quota.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: negative-quota
+spec:
+  hard:
+    pods: "-1"
+---
+# Reported: a negative requested storage, in a claim and in a claim template.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: negative-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: -10Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: negative-template
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources:
+        requests:
+          storage: -20Gi
+---
+# Reported: negative values in flow style, under a non-ASCII resource name, and in
+# YAML 1.1 spellings.
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: negative-flow}
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - {name: app, image: "app:1.0", resources: {requests: {cpu: -.5, example.com/gpü: -1}, limits: {memory: -0x10, ephemeral-storage: -1_000}}}
+---
+# Reported: a negative value finer than a nano, which Kubernetes rounds away from zero.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-tiny
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: "-1e-30"
+---
+# Not reported: negative zero is zero.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: negative-zero
+spec:
+  volumes:
+  - name: scratch
+    emptyDir:
+      sizeLimit: "-0"
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: -0.0
+        memory: -0Mi
+---
+# Not reported: the server accepts a negative value on its own in a limit range's max,
+# min, default and defaultRequest, in a claim's limits and in a claim's requests other
+# than storage.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: negative-limits
+spec:
+  limits:
+  - type: Container
+    max:
+      memory: -2Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: negative-min
+spec:
+  limits:
+  - type: PersistentVolumeClaim
+    min:
+      storage: -1Gi
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: negative-default
+spec:
+  limits:
+  - type: Container
+    default:
+      cpu: -1
+    defaultRequest:
+      cpu: -2
+---
+# Not reported: a negative maxLimitRequestRatio, which the server rejects as a ratio
+# below one, a check this rule does not make.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: negative-ratio
+spec:
+  limits:
+  - type: Container
+    maxLimitRequestRatio:
+      cpu: -2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: negative-claim-limits
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+      example.com/thing: -1
+    limits:
+      storage: -1Gi
+---
 # Not reported: every valid spelling, including YAML numbers, exponents, null and
 # surrounding whitespace in a quoted value.
 apiVersion: v1

@@ -193,8 +193,13 @@ pub const CHECKS: &[Check] = &[
     Check {
         code: "KL1007",
         request: Request::Apply,
-        stage: Stage::Decoding,
-        needles: &["quantities must match the regular expression"],
+        stage: Stage::Validation,
+        needles: &[
+            "quantities must match the regular expression",
+            "must be greater than or equal to 0",
+            "storage]: Invalid value: \"-*\": must be greater than zero",
+            "emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
+        ],
     },
     Check {
         code: "KL1008",
