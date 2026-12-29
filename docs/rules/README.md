@@ -468,6 +468,7 @@ misses `MYSQL_RANDOM_ROOT_PASSWORD` and every prefix it does not list.
 | KL3003 | `unpinned-image-tag` | on | warning | implemented | M2 | An image uses `:latest` or no tag at all (digests are fine). |
 | KL3004 | `missing-readiness-probe` | off | info | implemented | M2 | A long-running workload container has no `readinessProbe`. |
 | KL3005 | `single-replica` | off | info | implemented | M2 | A Deployment or StatefulSet sets `replicas: 1`. |
+| KL3006 | `blocking-disruption-budget` | off | warning | implemented | M10 | A PodDisruptionBudget that allows no disruption (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so a node drain cannot evict the pods it covers. |
 | KL3007 | `unmatched-service-selector` | on | warning | implemented | M10 | A Service selects none of the pods defined in its file, which has the workload it was probably written for. |
 
 KL3004 checks the regular containers of Deployments, StatefulSets, DaemonSets,
@@ -493,6 +494,19 @@ autoscaled workload.
 **Rejected:** reporting a missing `replicas` (noise on every autoscaled workload);
 checking ReplicaSets and ReplicationControllers (a ReplicaSet is usually owned by a
 Deployment, and ReplicationControllers are legacy).
+
+KL3006 ships off by default.
+
+**Why:** a budget that allows no disruption is often there on purpose, and no field says
+so. On 68 public repositories (45,200 objects) it reported 13 budgets: six
+samples of a policy that forbids them, six in `kubernetes/k8s.io` that keep the cluster
+autoscaler and drains away from running CI jobs (four of them say so in a comment), and
+one in `grafana/mimir` that holds every ingester in place while a migration runs. None
+was a mistake.
+
+**Rejected:** shipping it on (every finding outside the samples was a false positive);
+reporting an integer `minAvailable`, or a percentage below 100 that rounds up to every pod
+(the number of pods is in another object, and an autoscaler can change it).
 
 KL3007 reports a Service only when its file also has the workload it was probably written
 for, tied to it by a name or a typo, and nothing suggests that the pods come from elsewhere.

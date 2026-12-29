@@ -1,0 +1,15 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/comments_before_a_quoted_value.yaml\"))"
+---
+document 0..63
+  mapping 0..63
+    entry
+      scalar DoubleQuoted "é'" 0..6
+      scalar DoubleQuoted "\u{7}'" 21..27
+    entry
+      scalar Plain "bell" 28..32
+      scalar DoubleQuoted "\u{7}" 47..51
+    entry
+      scalar Plain "after" 52..57
+      scalar DoubleQuoted "'" 59..63

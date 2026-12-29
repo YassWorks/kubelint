@@ -8,6 +8,7 @@
 use kubelint_diagnostics::Diagnostic;
 use kubelint_source::{FileId, SourceFile};
 
+mod excerpt;
 mod github;
 mod human;
 mod json;

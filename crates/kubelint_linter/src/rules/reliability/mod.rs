@@ -1,6 +1,7 @@
 //! `KL3xxx`: settings that are valid and safe, but likely to cause outages or
 //! unpredictable behavior.
 
+mod blocking_disruption_budget;
 mod missing_memory_limit;
 mod missing_readiness_probe;
 mod missing_resource_requests;
@@ -8,6 +9,7 @@ mod single_replica;
 mod unmatched_service_selector;
 mod unpinned_image_tag;
 
+pub use blocking_disruption_budget::BlockingDisruptionBudget;
 pub use missing_memory_limit::MissingMemoryLimit;
 pub use missing_readiness_probe::MissingReadinessProbe;
 pub use missing_resource_requests::MissingResourceRequests;
