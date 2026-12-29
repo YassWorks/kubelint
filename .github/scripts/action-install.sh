@@ -62,5 +62,6 @@ if [ "$ext" = zip ]; then
 else
   tar -xzf "$name.$ext"
 fi
+"$dir/$name/kubelint" --version
 echo "$dir/$name" >> "$GITHUB_PATH"
 echo "Installed kubelint $VERSION ($target)."
