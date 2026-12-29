@@ -108,8 +108,7 @@ fn quick_fixes(
 /// Where to insert a `kubelint-disable-next-line` comment for `diagnostic`, whose
 /// finding starts on the 0-based `line`, and its text. `None` when the comment would
 /// not silence exactly the findings of that rule on that line, or would change other
-/// findings: a line that continues a multi-line scalar, one that holds only a comment,
-/// or a value whose anchor or tag is on the line above.
+/// findings: a line that continues a multi-line scalar or one that holds only a comment.
 fn comment(
     file: &SourceFile,
     found: &[(Diagnostic, lsp_types::Diagnostic)],

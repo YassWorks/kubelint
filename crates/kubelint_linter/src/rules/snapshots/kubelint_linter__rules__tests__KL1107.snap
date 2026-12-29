@@ -51,4 +51,11 @@ error[KL1107]: `webhooks[0].clientConfig.caBundle` of ValidatingWebhookConfigura
    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   = help: write the value in base64, such as the output of `base64 < file | tr -d '\n'`
 
-7 finding(s) in 15 object(s)
+error[KL1107]: `data[pin]` of Secret `string-tag` is not valid base64
+   --> correctness/KL1107.yaml:150:14
+    |
+150 |   pin: !!str 12345
+    |              ^^^^^
+  = help: write the value in base64, or move it to `stringData`, which takes plain text
+
+8 finding(s) in 16 object(s)

@@ -1,0 +1,53 @@
+---
+source: crates/kubelint_yaml/tests/parse.rs
+expression: "dump(include_str!(\"fixtures/parse/explicit_tags.yaml\"))"
+---
+document 0..268
+  mapping 0..268
+    entry
+      scalar Plain "é" 0..2
+      scalar Plain "8080" 10..14 tagged String
+    entry
+      scalar Plain "quoted" 15..21
+      scalar DoubleQuoted "3" 29..32 tagged Int
+    entry
+      scalar Plain "empty" 33..38
+      scalar Plain "" 45..45 tagged String
+    entry
+      scalar Plain "null" 46..50
+      null 58..58
+    entry
+      scalar Plain "anchored" 59..67
+      scalar Plain "yes" 78..81 tagged String
+    entry
+      scalar Plain "alias" 82..87
+      scalar Plain "yes" 78..81 tagged String
+    entry
+      scalar Plain "anchor_last" 92..103
+      scalar Plain "1" 114..115 tagged String
+    entry
+      scalar Plain "comment" 116..123
+      scalar Plain "" 130..130 tagged String
+    entry
+      scalar Plain "flow" 136..140
+      mapping 142..183
+        entry
+          scalar Plain "x" 143..144
+          scalar Plain "on" 153..155 tagged Bool
+        entry
+          scalar Plain "y" 157..158
+          scalar Plain "1.5" 168..171 tagged Float
+        entry
+          scalar Plain "z" 173..174
+          scalar Plain "" 181..181 tagged String
+    entry
+      scalar Plain "list" 184..188
+      sequence 198..253
+        scalar Plain "80" 198..200 tagged String
+        scalar Plain "80" 205..207 tagged String
+        scalar Plain "80" 235..237 tagged Int
+        scalar Plain "ZQ==" 249..253 tagged String
+    entry
+      scalar Plain "yes" 260..263 tagged String
+      scalar Plain "key" 265..268
+aliased 78..81

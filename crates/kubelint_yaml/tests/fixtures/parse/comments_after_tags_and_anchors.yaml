@@ -1,0 +1,13 @@
+é: &a # ü
+  12
+tagged: !!int # C:\apps
+  # two
+  3
+quoted: !!str # C:\apps
+  "it\'s"
+flow: !!map # c
+  {a: 1}
+missing: !!str # c
+---
+é: !!int # c
+  x

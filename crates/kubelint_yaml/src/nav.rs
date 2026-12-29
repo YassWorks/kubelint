@@ -27,8 +27,8 @@ impl Node {
         self.as_scalar().map(|s| s.value.as_str())
     }
 
-    /// The boolean Kubernetes reads from this node, if it is a plain scalar that resolves
-    /// to one (see [`Scalar::resolve_kubernetes`]). A quoted `"true"` is a string.
+    /// The boolean Kubernetes reads from this node, if it is a scalar that resolves to one
+    /// (see [`Scalar::resolve_kubernetes`]). A quoted `"true"` without a tag is a string.
     ///
     /// ```
     /// let doc = &kubelint_yaml::parse("a: on\nb: \"true\"").documents[0];
@@ -79,8 +79,8 @@ impl Node {
         matches!(self.kind, NodeKind::Null)
     }
 
-    /// Whether Kubernetes decodes this node as null: a missing value (`key:`) or a plain
-    /// scalar such as `~` or `null`.
+    /// Whether Kubernetes decodes this node as null: a missing value (`key:`) or a scalar
+    /// that resolves to null, such as `~`, `null` or `!!null "~"`.
     ///
     /// ```
     /// let doc = &kubelint_yaml::parse("a:\nb: ~\nc: \"null\"").documents[0];

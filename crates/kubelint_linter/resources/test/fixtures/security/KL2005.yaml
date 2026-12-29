@@ -41,6 +41,20 @@ spec:
       - {name: varlog, hostPath: {path: /var/log}}
       - hostPath: {path: /données}
 ---
+# Reported: an empty name and an empty path.
+# e2e-skip: the server rejects the empty name first
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+  volumes:
+  - name: ""
+    hostPath: {path: ""}
+---
 # Reported: a Deployment.
 apiVersion: apps/v1
 kind: Deployment

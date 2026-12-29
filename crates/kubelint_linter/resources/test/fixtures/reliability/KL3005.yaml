@@ -155,3 +155,37 @@ metadata:
   labels: {app: unnamed}
 spec:
   replicas: 1
+---
+# Reported: a quoted 1 under `!!int`, which the server reads as a number.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: int-tag
+spec:
+  replicas: !!int "1"
+  selector:
+    matchLabels: {app: int-tag}
+  template:
+    metadata:
+      labels: {app: int-tag}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0
+---
+# Reported: 1 under `!!float`, which reaches the server as `1`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: float-tag
+spec:
+  replicas: !!float 1
+  selector:
+    matchLabels: {app: float-tag}
+  template:
+    metadata:
+      labels: {app: float-tag}
+    spec:
+      containers:
+      - name: app
+        image: app:1.0

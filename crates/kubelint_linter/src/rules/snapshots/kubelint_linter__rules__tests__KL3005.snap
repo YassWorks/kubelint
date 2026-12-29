@@ -23,4 +23,18 @@ info[KL3005]: the Deployment runs a single replica (`replicas: 1`)
     |   ^^^^^^^^^^^
   = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
 
-3 finding(s) in 11 object(s)
+info[KL3005]: Deployment `int-tag` runs a single replica (`replicas: 1`)
+   --> reliability/KL3005.yaml:165:3
+    |
+165 |   replicas: !!int "1"
+    |   ^^^^^^^^^^^^^^^^^^^
+  = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
+
+info[KL3005]: Deployment `float-tag` runs a single replica (`replicas: 1`)
+   --> reliability/KL3005.yaml:182:3
+    |
+182 |   replicas: !!float 1
+    |   ^^^^^^^^^^^^^^^^^^^
+  = help: set `replicas` to 2 or more so that one pod failure, node drain or rollout does not take the workload down
+
+5 finding(s) in 13 object(s)

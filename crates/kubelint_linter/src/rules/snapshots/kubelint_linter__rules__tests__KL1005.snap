@@ -145,4 +145,15 @@ error[KL1005]: `ReplicationController` selector requires `k: x`, but the pod tem
     |         ------- pod template label
   = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
 
-13 finding(s) in 24 object(s)
+error[KL1005]: `Deployment` selector requires `version: "1"`, but the pod template has `version: "2"`
+   --> correctness/KL1005.yaml:432:19
+    |
+432 |     matchLabels: {version: !!str 1}
+    |                   ^^^^^^^^^^^^^^^^
+   --> correctness/KL1005.yaml:435:16
+    |
+435 |       labels: {version: !!str 2}
+    |                ---------------- pod template label
+  = help: make `spec.selector` and `spec.template.metadata.labels` agree, usually by adding the label to the template
+
+14 finding(s) in 26 object(s)

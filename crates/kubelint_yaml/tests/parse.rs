@@ -101,9 +101,33 @@ fn missing_values_are_null() {
 }
 
 #[test]
+fn flow_keys_without_a_colon_have_null_values() {
+    insta::assert_snapshot!(dump("é: {a}\nb: [{c, d: 1}, {? e}]\n"));
+}
+
+#[test]
+fn comments_between_a_tag_or_an_anchor_and_the_value() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/comments_after_tags_and_anchors.yaml"
+    )));
+}
+
+#[test]
 fn anchors_and_aliases() {
     insta::assert_snapshot!(dump(include_str!(
         "fixtures/parse/anchors_and_aliases.yaml"
+    )));
+}
+
+#[test]
+fn explicit_tags() {
+    insta::assert_snapshot!(dump(include_str!("fixtures/parse/explicit_tags.yaml")));
+}
+
+#[test]
+fn values_that_do_not_match_their_tag_are_errors() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/values_that_do_not_match_their_tag.yaml"
     )));
 }
 
@@ -149,6 +173,13 @@ fn error_resumes_at_the_next_document_marker() {
     insta::assert_snapshot!(dump(include_str!(
         "fixtures/parse/error_resumes_at_the_next_document_marker.yaml"
     )));
+}
+
+#[test]
+fn an_error_on_the_line_of_a_document_marker_is_reported_once() {
+    let parse = parse("é: 1\n--- {k: !!int x}\n--- @\n---\nb: 2\n");
+    assert_eq!(parse.errors.len(), 2);
+    assert_eq!(parse.documents.len(), 2);
 }
 
 #[test]

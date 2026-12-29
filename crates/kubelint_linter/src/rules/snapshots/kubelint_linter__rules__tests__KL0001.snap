@@ -37,4 +37,32 @@ error[KL0001]: invalid YAML: aliases expand to too many nodes
    |                      ^
   = help: use fewer aliases or less nesting; kubelint skips this document until it is within the limit
 
-5 finding(s) in 4 object(s)
+error[KL0001]: invalid YAML: the text does not match its `!!int` tag
+  --> syntax/KL0001.yaml:57:12
+   |
+57 |   k: !!int abc
+   |            ^
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
+
+error[KL0001]: invalid YAML: the text does not match its `!!int` tag
+  --> syntax/KL0001.yaml:63:12
+   |
+63 |   k: !!int 1.5
+   |            ^
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
+
+error[KL0001]: invalid YAML: the text does not match its `!!bool` tag
+  --> syntax/KL0001.yaml:69:12
+   |
+69 |   k: !!bool
+   |            ^
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
+
+error[KL0001]: invalid YAML: the text does not match its `!!null` tag
+  --> syntax/KL0001.yaml:76:10
+   |
+76 |   !!null k: v
+   |          ^
+  = help: remove the tag or write a value that matches it; kubelint skips this document until then
+
+9 finding(s) in 6 object(s)

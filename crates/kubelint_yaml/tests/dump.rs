@@ -10,6 +10,7 @@ fn scalar(value: &str, style: ScalarStyle, r: TextRange) -> Node {
         kind: NodeKind::Scalar(Scalar {
             value: value.to_owned(),
             style,
+            tag: None,
         }),
         range: r,
     }

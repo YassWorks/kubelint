@@ -29,12 +29,15 @@ case "$RUNNER_OS/$RUNNER_ARCH" in
 esac
 
 name="kubelint-$target"
+unzip_dir="$name"
 sums=sha256.sum
 dir="$RUNNER_TEMP/kubelint"
 mkdir -p "$dir"
 cd "$dir"
 if ! curl -fsLO "$repo/releases/download/$VERSION/$sums"; then
   name="kubelint-$VERSION-$target"
+  # The zips of these releases have a top folder with this name.
+  unzip_dir=.
   sums=SHA256SUMS
   curl -fsSLO "$repo/releases/download/$VERSION/$sums"
 fi
@@ -46,10 +49,19 @@ grep -E " \*?$name\.$ext\$" "$sums" > expected
 if command -v sha256sum > /dev/null; then sha256sum -c expected; else shasum -a 256 -c expected; fi
 
 if [ "$ext" = zip ]; then
-  powershell.exe -NoProfile -NonInteractive -Command \
-    "Expand-Archive -Force -LiteralPath '$name.$ext' -DestinationPath '$name'"
+  # powershell.exe takes 40 seconds or more here on GitHub's Windows ARM64 runners
+  # (actions/runner-images#14830). Windows Server 2016 has no tar.exe.
+  tar="$SYSTEMROOT/System32/tar.exe"
+  if [ -x "$tar" ]; then
+    mkdir -p "$unzip_dir"
+    "$tar" -xf "$name.$ext" -C "$unzip_dir"
+  else
+    powershell.exe -NoProfile -NonInteractive -Command \
+      "Expand-Archive -Force -LiteralPath '$name.$ext' -DestinationPath '$unzip_dir'"
+  fi
 else
   tar -xzf "$name.$ext"
 fi
+"$dir/$name/kubelint" --version
 echo "$dir/$name" >> "$GITHUB_PATH"
 echo "Installed kubelint $VERSION ($target)."

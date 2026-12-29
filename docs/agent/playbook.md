@@ -342,10 +342,10 @@ Traps earlier runs fell into. Add new ones as you find them.
 - rustfmt lays out long `&[&str]` tables one value per line. Put long test tables in
   module-level `const`s to stay under clippy's `too_many_lines`.
 - A Bash `cat > file` without a heredoc waits on stdin and hangs. Use the Write tool.
-- `Node::is_null` is true only for a missing value (`key:`, also after a tag or an
-  anchor: `key: !!null`, `key: &a`). Kubernetes also reads plain scalars such as `~` or
-  `null` (not quoted ones) as null: use `Node::is_kubernetes_null` when a null field
-  falls back to a default.
+- `Node::is_null` is true only for a missing value (`key:`, also after `!!null` or an
+  anchor: `key: !!null`, `key: &a`). `key: !!str` is an empty string. Kubernetes also
+  reads `~` or `null` as null when it is plain without a tag, or tagged `!!null`: use
+  `Node::is_kubernetes_null` when a null field falls back to a default.
 - GitGuardian scans every PR, and its check must pass too. Fake secrets in fixtures
   and snapshots can trip it (`POSTGRES_PASSWORD: postgres` did). Use values that read
   as placeholders (`placeholder`, `changeme`), and never add an ignore file to get
@@ -375,11 +375,11 @@ Traps earlier runs fell into. Add new ones as you find them.
   first nightly tag after a code change. Pin a version in `docs/user/ci-integration.md`
   (`rev: v0.18.6`, `@v0.18.7`) only once that tag exists and contains the file
   (`gh api "repos/YassWorks/kubelint/contents/<file>?ref=<tag>"`).
-- PR checks are the eighteen `ci.yml` jobs (including three `action (<os>)` jobs, four
+- PR checks are the nineteen `ci.yml` jobs (including four `action (<os>)` jobs, four
   `e2e (<version>)` jobs and three `vscode (<os>)` jobs), GitGuardian, and eight from
   `release.yml` (`plan`, plus `build-local-artifacts`, `build-global-artifacts`, `host`,
   `publish-homebrew-formula`, `custom-publish-ghcr`, `custom-publish-marketplace` and
-  `announce`, which show as skipped): twenty-seven check runs in all. A wait script
+  `announce`, which show as skipped): twenty-eight check runs in all. A wait script
   that counts check runs must expect all of them before it reports done.
 - Self-review is also a fact check (skill step 2 and the brief's Facts bullet). It often
   finds wrong claims about what an upstream file contains or whether an example works
@@ -461,8 +461,7 @@ Traps earlier runs fell into. Add new ones as you find them.
   KL9001` silences nothing and KL0003 reports it as unknown. Test suppression with a
   built-in rule.
 - A rule that reads keys or values the user wrote must skip text with a template
-  placeholder (`has_placeholder` in
-  `crates/kubelint_linter/src/rules/correctness/mod.rs`): `${REPLICAS}` or
+  placeholder (`kubelint_yaml::has_placeholder`): `${REPLICAS}` or
   `{{ .Values.key }}` in a manifest is not its final text. Add a "Not reported"
   fixture case for it. Self-review found this missing in KL1101 and KL1102.
 - When a rule skips values that another rule checks, compare their ranges, not node
@@ -509,7 +508,8 @@ Traps earlier runs fell into. Add new ones as you find them.
   no `unzip` in Git Bash, so `action (windows-latest)` failed on a PR that did not touch
   the Action. When a job fails in a step the diff does not touch, compare with the same
   job on the last green `main` run, fix the cause in its own PR first, then rebase the
-  blocked one. Prefer tools that ship with the OS (`powershell.exe` on Windows).
+  blocked one. Prefer tools that ship with the OS (`System32\tar.exe` on Windows, which
+  also reads zip files: `powershell.exe` is slow on `windows-11-arm`).
 - A fix that writes text must hold for every field it can reach, not only the one in
   its fixture. Quoting looked safe for every string field KL1102 reports until the
   self-review tried Secret `data` (the server decodes quoted digits as base64 and stores
@@ -552,9 +552,8 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A text edit that the editor applies on a click (a fix, a suppression comment) can
   break the YAML or silence nothing in shapes that reading misses. A comment above a
   finding's line failed for a line inside a quoted or plain scalar spanning lines, a
-  value whose anchor or tag is on the line above, a comment-only line and the first line
-  after a byte order mark. Check such an edit by linting the edited text, as the
-  language server does.
+  comment-only line and the first line after a byte order mark. Check such an edit by
+  linting the edited text, as the language server does.
 - `/usr/bin/time` is not installed. To time a lint, read the summary line of the human
   output (`Checked 1 file and 960 objects in 43ms.`) or use the shell's `time`.
 - The VS Code extension's tests run with `bash .github/scripts/vscode.sh`, which needs

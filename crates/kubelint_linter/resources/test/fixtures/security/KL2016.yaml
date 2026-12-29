@@ -168,3 +168,15 @@ spec:
   - name: app
     livenessProbe:
       httpGet: {host: 10.0.0.5, port: 80}
+---
+# Reported: `!!str` makes a number a string, which is a host.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: string-tag
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    readinessProbe:
+      tcpSocket: {host: !!str 42, port: 80}

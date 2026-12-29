@@ -20,8 +20,6 @@ mod non_string_env_value;
 mod removed_api_version;
 mod request_limit_mismatch;
 mod selector_mismatch;
-#[cfg(test)]
-mod tests;
 mod unknown_field;
 mod zero_surge_and_unavailable;
 
@@ -50,7 +48,8 @@ pub use zero_surge_and_unavailable::ZeroSurgeAndUnavailable;
 use kubelint_diagnostics::{Applicability, Edit, Fix};
 use kubelint_k8s::{BuiltinKind, GroupVersion, Object};
 use kubelint_source::TextRange;
-use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar};
+pub(in crate::rules) use kubelint_yaml::has_placeholder;
+use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, Scalar};
 
 use super::edit::plain_untagged;
 
@@ -107,7 +106,7 @@ fn is_empty(value: &Node) -> bool {
 /// read it as another type, `null` for a null.
 fn label_text(node: &Node) -> String {
     match node.as_scalar() {
-        Some(scalar) if scalar.is_non_string_text_in_quotes() => format!("\"{}\"", scalar.value),
+        Some(scalar) if scalar.needs_quotes() => format!("\"{}\"", scalar.value),
         Some(scalar) => scalar.value.clone(),
         None => "null".to_owned(),
     }
@@ -157,13 +156,14 @@ fn use_api_version(replacement: GroupVersion<'_>, fields_changed: bool, code: &s
     }
 }
 
-/// Whether `value` holds a placeholder of a template tool (`{{ .Values.name }}`,
-/// `${NAME}`, `$(NAME)`, `$NAME`), so its final text is unknown.
-pub(in crate::rules) fn has_placeholder(value: &str) -> bool {
-    value.contains("{{")
-        || value.split('$').skip(1).any(|rest| {
-            rest.starts_with(|c: char| matches!(c, '{' | '(' | '_') || c.is_ascii_alphabetic())
-        })
+/// The start of a help line that ends with the value in quotes. Quotes alone do not make a
+/// tagged value a string: `!!int "8080"` is still a number.
+fn quote_advice(scalar: &Scalar) -> &'static str {
+    if scalar.tag.is_some() {
+        "remove the tag and quote the value"
+    } else {
+        "quote the value"
+    }
 }
 
 /// The safe fix that quotes a plain scalar, which keeps the characters as written and

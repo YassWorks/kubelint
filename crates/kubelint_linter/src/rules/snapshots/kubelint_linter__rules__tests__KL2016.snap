@@ -44,4 +44,11 @@ warning[KL2016]: container `report` points `livenessProbe.httpGet` at host `hôt
    |                                                                                                                 ^^^^^^^^^^^^^^^^^^^^
   = help: remove `host`, so the kubelet connects to the pod's IP
 
-6 finding(s) in 9 object(s)
+warning[KL2016]: container `app` points `readinessProbe.tcpSocket` at host `42`
+   --> security/KL2016.yaml:182:19
+    |
+182 |       tcpSocket: {host: !!str 42, port: 80}
+    |                   ^^^^^^^^^^^^^^
+  = help: remove `host`, so the kubelet connects to the pod's IP
+
+7 finding(s) in 10 object(s)
