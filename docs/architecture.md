@@ -189,12 +189,14 @@ Principles:
 - **One probe finds what to rewrite.** After the parser rejects a `\'` escape or a run of
   tabs, the builder parses a probe copy of the text with every later candidate of both
   kinds rewritten. In the probe, a tab becomes a space and `\'` becomes `^'`, which is
-  ordinary text in every kind of scalar and still closes a single-quoted one (`'C:\'`), so
-  each scalar ends where it does in the real text. The builder then rewrites, in the real
-  text, the escapes inside the probe's double-quoted scalars, and the tabs before the
-  probe's first error and outside its scalars and comments. The probe ends at a line
-  break, about twice as far into the text as the parser came, and at least 256 bytes
-  further.
+  ordinary text in every kind of scalar and in an anchor name, and still closes a
+  single-quoted scalar (`'C:\'`), so each scalar ends where it does in the real text. The
+  builder then rewrites, in the real text, the escapes inside the probe's double-quoted
+  scalars, and the tabs that a scalar of the probe starts right after. The probe ends at a
+  line break, about twice as far into the text as the parser came, and at least 256 bytes
+  further. When the probe has an error, often because it ends inside a flow collection, the
+  builder parses it again up to that error: `saphyr-parser` reports nothing of a flow
+  collection that may be a key when it finds an error in it.
 
   **Why:** one parse per rejected place is quadratic: 5,000 lines with a `\'` took 9.6
   seconds. One probe for both kinds also covers a file that mixes them. The text that a
@@ -407,7 +409,8 @@ rustc uses, for the familiar `error[KL2001]: ... --> file:line:col` layout.
 When all labels of a finding are in one file, the renderer gets only the lines within 5
 lines of the first and last line of a label (`excerpt.rs` in `kubelint_output`), and the
 line numbers of its output are then corrected. The text is the same as with every line
-between the labels, which `src/human/tests.rs` checks.
+between the labels, which `src/human/tests.rs` checks. A path or a label with a line break
+in it could look like a numbered line, so such a finding gets every line.
 
 **Why:** `annotate-snippets` visits every line it gets, also those it folds to `...`. The
 labels of a KL1004 finding can be a whole file apart, so 10,000 duplicate objects in one
@@ -1690,11 +1693,11 @@ thread, so four walks per object took the one file case to 0.65 to 0.78 s. Readi
 parsing that file alone (`--select KL0001`) takes 0.24 to 0.34 s.
 
 Measured on 2026-12-29 (release builds, 4 cores, Linux cloud container) on one file of
-the worst kind for the human renderer and one for the parser, with v0.44.1 and with the
+the worst kind for the human renderer and one for the parser, at `7e836a4` and with the
 [excerpts](#diagnostics-and-exit-codes) and the probe of the YAML layer
 ([our own YAML tree](#our-own-yaml-tree)):
 
-| File | Output | v0.44.1 | After |
+| File | Output | `7e836a4` | After |
 | --- | --- | --- | --- |
 | 10,000 copies of one ConfigMap | `--format human` | 16.1 s | 0.22 to 0.25 s |
 | 10,000 copies of one ConfigMap | `--format json` | 0.21 to 0.31 s | 0.18 to 0.19 s |
@@ -1703,7 +1706,7 @@ the worst kind for the human renderer and one for the parser, with v0.44.1 and w
 
 The corpus holds the budget with room to spare. The 60 s of one large file, which is what
 `helm template | kubelint check -` gives, came from rendering the whole file for each
-finding. The same file took 0.74 to 0.83 s in human output on 2026-12-29. The 2026-11-12
+finding. With the excerpts, the same file took 0.74 to 0.83 s. The 2026-11-12
 measurement counted 19,375 findings because KL2002 and KL2003 were still on by default.
 Reading files one by one and walking excluded directories are not measurable at this size.
 

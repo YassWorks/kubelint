@@ -173,10 +173,14 @@ fn group<'a>(
             .primary_title(diagnostic.message.as_str())
             .id(diagnostic.code),
     );
-    // A line map corrects the numbers of one snippet, below a path on one line.
-    let one_line = |id| file(files, id).is_some_and(|f| !path_string(f).contains('\n'));
+    // A line map corrects the numbers of one snippet, whose path and labels take one line.
+    let one_line = |label: &Label| {
+        let path = file(files, label.file).map(path_string);
+        let texts = [path.as_deref(), label.message.as_deref()];
+        !texts.iter().flatten().any(|text| text.contains('\n'))
+    };
     let context = match by_file.as_slice() {
-        [(id, _)] if one_line(*id) => context,
+        [(_, labels)] if labels.iter().all(|(label, _)| one_line(label)) => context,
         _ => u32::MAX,
     };
     let mut line_map = None;

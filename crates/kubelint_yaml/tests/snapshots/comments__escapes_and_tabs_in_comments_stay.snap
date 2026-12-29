@@ -1,0 +1,6 @@
+---
+source: crates/kubelint_yaml/tests/comments.rs
+expression: "comments(include_str!(\"fixtures/parse/escapes_and_tabs_mixed.yaml\"))"
+---
+64..77 "# \"not\\'this\""
+90..103 "# \"nor\\'this\""

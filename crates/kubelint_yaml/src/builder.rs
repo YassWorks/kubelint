@@ -126,12 +126,15 @@ fn parse_segment(text: &str) -> Parse {
     let mut rewritten = Vec::new();
     loop {
         let out = parse_attempt(&patched, &offsets, &rewritten).parse;
-        let Some(first) = out.errors.first().and_then(|e| Rejected::at(&patched, e)) else {
+        let error = out.errors.first();
+        let Some(rejected) =
+            error.and_then(|e| Rejected::from_error(e, &patched, &offsets, &rewritten))
+        else {
             return out;
         };
-        let rejected = first.with_later(&patched, &offsets, &rewritten);
         rejected.rewrite(patched.to_mut(), "\\a");
         rewritten.extend(rejected.escapes);
+        rewritten.sort_unstable();
     }
 }
 
@@ -144,6 +147,16 @@ struct Rejected {
 }
 
 impl Rejected {
+    /// What `error` is about, and what the parser would reject in the text after it.
+    fn from_error(
+        error: &ParseError,
+        text: &str,
+        offsets: &ByteOffsets,
+        rewritten: &[usize],
+    ) -> Option<Self> {
+        Some(Self::at(text, error)?.with_later(text, offsets, rewritten))
+    }
+
     /// The run of tabs or the escapes of the scalar that `error` is about.
     fn at(text: &str, error: &ParseError) -> Option<Self> {
         let at = usize::from(error.range.start());
@@ -163,11 +176,10 @@ impl Rejected {
         })
     }
 
-    /// Every place in `text[from..]` that the parser would reject in some context.
-    fn candidates(text: &str, from: usize) -> Self {
+    /// Every place that the parser would reject in some context.
+    fn candidates(text: &str) -> Self {
         let bytes = text.as_bytes();
-        let find = |pattern| text[from..].match_indices(pattern).map(|(i, _)| from + i);
-        let tabs = find(":").filter_map(|colon| {
+        let tabs = text.match_indices(':').filter_map(|(colon, _)| {
             let start = colon + 1;
             let end = start + bytes[start..].iter().take_while(|&&b| b == b'\t').count();
             let rejected = bytes
@@ -175,7 +187,7 @@ impl Rejected {
                 .is_some_and(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'));
             (end > start && rejected).then_some(start..end)
         });
-        let escapes = find("\\'").filter(|&at| {
+        let escapes = text.match_indices("\\'").map(|(at, _)| at).filter(|&at| {
             let backslashes = bytes[..=at].iter().rev().take_while(|&&b| b == b'\\');
             backslashes.count() % 2 == 1
         });
@@ -193,22 +205,29 @@ impl Rejected {
         let until = text.len().min(from + from.max(MIN_LOOKAHEAD));
         let line_end = text.as_bytes()[until..].iter().position(|&b| b == b'\n');
         let text = &text[..line_end.map_or(text.len(), |i| until + i + 1)];
-        let later = Self::candidates(text, from);
+        let mut later = Self::candidates(text);
+        let mut probe = text.to_owned();
+        later.rewrite(&mut probe, "^'");
+        later.tabs.retain(|run| run.start >= from);
+        later.escapes.retain(|&at| at >= from);
         if later.tabs.is_empty() && later.escapes.is_empty() {
             return self;
         }
-        let mut probe = text.to_owned();
-        self.rewrite(&mut probe, "^'");
-        later.rewrite(&mut probe, "^'");
-        let attempt = parse_attempt(&probe, offsets, rewritten);
-        let limit = usize::from(attempt.limit);
-        let comments: Vec<_> = attempt.parse.comments.iter().map(|c| c.range).collect();
-        self.tabs.extend(later.tabs.into_iter().filter(|run| {
-            let colon = run.start - 1;
-            run.end <= limit
-                && !inside_range(&attempt.scalars, colon)
-                && !inside_range(&comments, colon)
-        }));
+        let mut attempt = parse_attempt(&probe, offsets, rewritten);
+        if let Some(error) = attempt.parse.errors.first() {
+            // `saphyr-parser` reads a flow collection that may be a key to its end before it
+            // reports the scalars in it, and reports none when it finds an error there.
+            let end = probe.len().min(error.range.start().into());
+            attempt = parse_attempt(&probe[..end], offsets, rewritten);
+        }
+        // The value after rejected tabs is a plain scalar.
+        let starts_scalar = |at| {
+            let start = |r: &TextRange| r.start();
+            attempt.scalars.binary_search_by_key(&to_size(at), start)
+        };
+        let tabs = later.tabs.into_iter();
+        self.tabs
+            .extend(tabs.filter(|run| starts_scalar(run.end).is_ok()));
         let escapes = later.escapes.into_iter();
         self.escapes
             .extend(escapes.filter(|&at| inside_range(&attempt.double_quoted, at)));
@@ -243,7 +262,6 @@ struct Attempt {
     parse: Parse,
     scalars: Vec<TextRange>,
     double_quoted: Vec<TextRange>,
-    limit: TextSize,
 }
 
 fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Attempt {
@@ -286,7 +304,6 @@ fn parse_attempt(text: &str, offsets: &ByteOffsets, rewritten: &[usize]) -> Atte
         parse: out,
         scalars: builder.scalars,
         double_quoted: builder.double_quoted,
-        limit,
     }
 }
 
@@ -409,7 +426,7 @@ struct Builder<'a> {
     depth: usize,
     /// Ranges of every scalar seen so far, for comment extraction.
     scalars: Vec<TextRange>,
-    /// The double-quoted ones of `scalars`, in source order.
+    /// The double-quoted ones of `scalars` that start at their quote, in source order.
     double_quoted: Vec<TextRange>,
     /// Sorted offsets of the `\'` escapes rewritten before parsing.
     rewritten: &'a [usize],
@@ -469,6 +486,8 @@ impl<'a> Builder<'a> {
                     }
                     _ => None,
                 };
+                // `start` is at a comment when one stands between a property and the scalar.
+                let at_quote = end.is_some();
                 let range = TextRange::new(start, end.unwrap_or(range.end()).max(start));
                 let value = if style == SaphyrStyle::DoubleQuoted
                     && self
@@ -482,7 +501,7 @@ impl<'a> Builder<'a> {
                     value
                 };
                 self.scalars.push(range);
-                if style == SaphyrStyle::DoubleQuoted {
+                if at_quote && style == SaphyrStyle::DoubleQuoted {
                     self.double_quoted.push(range);
                 }
                 let before = self.budget.visits();

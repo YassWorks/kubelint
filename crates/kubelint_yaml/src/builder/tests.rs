@@ -5,8 +5,7 @@ fn first_rewrite(text: &str) -> Rejected {
     let offsets = ByteOffsets::new(text);
     let out = parse_attempt(text, &offsets, &[]).parse;
     let error = out.errors.first().expect("the parser rejects the text");
-    let first = Rejected::at(text, error).expect("`kubectl` accepts the text");
-    first.with_later(text, &offsets, &[])
+    Rejected::from_error(error, text, &offsets, &[]).expect("`kubectl` accepts the text")
 }
 
 #[test]
@@ -26,19 +25,46 @@ fn one_probe_finds_every_place_in_a_short_text() {
 fn a_probe_looks_ahead_as_far_as_the_text_already_parsed() {
     for line in ["k: \"\\'\"\n", "k:\tv\n"] {
         let plain = "é: 1\n".repeat(1000);
-        let text = format!("{plain}{}", line.repeat(2000));
+        let text = format!("{plain}{}", line.repeat(4000));
         let rejected = first_rewrite(&text);
         let found = rejected.escapes.len().max(rejected.tabs.len());
+        let as_far = plain.len() / line.len();
         assert!(
-            found >= plain.len() / line.len(),
+            (as_far..=as_far + 3).contains(&found),
             "{found} places of {line}"
         );
     }
 }
 
 #[test]
-fn a_tab_in_a_comment_after_a_lone_carriage_return_stays() {
+fn a_probe_that_ends_inside_a_flow_collection_finds_the_places_before_its_end() {
+    let entry = format!("  \"é\": \"it\\'s{}\",\n", "\n    long".repeat(20));
+    for start in ["{", "- {"] {
+        let plain = "  a: 1,\n".repeat(500);
+        let text = format!("{start}{plain}{}}}\n", entry.repeat(100));
+        let found = first_rewrite(&text).escapes.len();
+        assert!(found >= plain.len() / entry.len(), "{found} after {start}");
+    }
+}
+
+#[test]
+fn a_probe_finds_the_places_after_an_anchor_named_with_an_escape() {
+    let text = "é: &a\\' v\nb:\tits\nc: *a\\'\nd:\tits\n";
+    assert_eq!(first_rewrite(text).tabs.len(), 2);
+}
+
+#[test]
+fn a_probe_finds_the_places_after_a_comment_that_ends_at_a_lone_carriage_return() {
     // The parser ends a line at `\r`, and comments run on to the `\n`.
-    let text = "é: \"\\'\"\n# a\rb: \"\\'\" # c:\td\n";
-    assert!(first_rewrite(text).tabs.is_empty());
+    let text = "# é\ra:\tb\rc:\td\re: \"\\'\" # f:\tg\n";
+    let rejected = first_rewrite(text);
+    assert_eq!((rejected.tabs.len(), rejected.escapes.len()), (2, 1));
+}
+
+#[test]
+fn a_probe_may_end_at_a_directive() {
+    // `saphyr-parser` reports an error there past the end of the text.
+    let directive = format!("%{}", "é".repeat(MIN_LOOKAHEAD));
+    let text = format!("é: \"\\'\"\nb: \"\\'\"\n...\n{directive}\nc: 1\n");
+    assert_eq!(first_rewrite(&text).escapes.len(), 2);
 }
