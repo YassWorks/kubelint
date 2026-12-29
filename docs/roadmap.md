@@ -109,7 +109,7 @@ already. Each one needs no cluster: the numbers and the objects are in the file.
 milestone of known gaps (they are small and fit the milestones they touch); checks
 across files (KL1004 showed how noisy they are).
 
-- [ ] KL1007 for a negative quantity in a container's `resources`, which the server
+- [x] KL1007 for a negative quantity in a container's `resources`, which the server
   rejects (`must be greater than or equal to 0`), with its catalog row widened from
   values that do not parse to values the server rejects (one rule for every wrong
   quantity, so one code turns them off)
@@ -374,6 +374,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one), although the server rejects the object while decoding (`cannot unmarshal
   number`) and never runs Pod Security. KL2019 skips such a list (`string_value`), and
   KL2006 could do the same.
+- KL1007 reports a negative requested claim `storage` but not a zero one, which the
+  server also rejects (`must be greater than zero`).
+- KL1007 does not report a LimitRange `maxLimitRequestRatio` below 1, which the server
+  rejects (`ratio -2 is less than 1`).
 
 ### CLI and output
 
@@ -423,9 +427,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 Not in the catalog yet. Add one to [`rules/README.md`](rules/README.md) with a reason
 before building it.
 
-- Negative quantities outside a container's `resources`: a v1.38.0 server rejects a
-  ResourceQuota `spec.hard` of `-1` (`must be greater than or equal to 0`) and a
-  PersistentVolumeClaim request of `-1Gi` (`must be greater than zero`).
 - Non-string values in `ConfigMap.data` and in annotations.
 - Annotation key syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.35

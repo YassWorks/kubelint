@@ -6,15 +6,17 @@ use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
-/// Reports a resource quantity that Kubernetes cannot parse, such as `512mb` or
-/// `0.5cores`.
+/// Reports a resource quantity that the API server rejects: one it cannot parse, such
+/// as `512mb` or `0.5cores`, or a negative one where the server wants zero or more.
 ///
 /// Checked places: container and pod-level `resources.requests`/`limits`, pod
 /// `overhead`, `emptyDir.sizeLimit`, `PersistentVolumeClaim` resources (also in a
 /// StatefulSet's `volumeClaimTemplates`), `ResourceQuota` `spec.hard` and `LimitRange`
 /// limits. YAML numbers (`cpu: 0.5`, `memory: 1e9`) are valid quantities, and so is
 /// null (Kubernetes reads it as zero). Mappings and sequences are schema problems and
-/// are left to schema validation.
+/// are left to schema validation. The server takes a negative value on its own in a
+/// `LimitRange`'s `max`, `min`, `default` and `defaultRequest`, in a claim's `limits` and in
+/// a claim's requests other than `storage`.
 pub struct InvalidResourceQuantity;
 
 static META: RuleMeta = RuleMeta {
@@ -24,7 +26,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource quantity that Kubernetes cannot parse.",
+    summary: "A resource quantity that Kubernetes cannot parse, or a negative one.",
     explanation: include_str!("invalid_resource_quantity.md"),
 };
 
@@ -43,41 +45,91 @@ impl Rule for InvalidResourceQuantity {
     }
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
-        for (value, resource) in quantity_values(cx.object()) {
-            check_value(cx, value, resource);
+        for quantity in quantity_values(cx.object()) {
+            check_value(cx, quantity);
         }
     }
 }
 
-/// The quantities this rule checks, each with its resource name.
-pub(super) fn quantity_values(object: Object<'_>) -> Vec<(&Node, &str)> {
+#[derive(Clone, Copy)]
+pub(super) struct QuantityValue<'a> {
+    pub(super) value: &'a Node,
+    pub(super) resource: &'a str,
+    /// Whether the server rejects a negative value here.
+    pub(super) non_negative: bool,
+}
+
+/// Which values of a resource list the server wants to be zero or more.
+#[derive(Clone, Copy)]
+enum Sign {
+    Any,
+    NonNegative,
+    /// Only `storage`, in the `requests` of a claim.
+    StorageRequest,
+}
+
+/// The quantities this rule checks.
+pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
     let kind = object.builtin_kind();
-    let mut lists: Vec<&Node> = Vec::new();
-    let mut single: Vec<(&Node, &str)> = Vec::new();
+    let mut lists: Vec<(&Node, Sign)> = Vec::new();
+    let mut single: Vec<QuantityValue<'_>> = Vec::new();
     if let Some(pod) = object.pod_spec() {
         for container in pod.containers() {
-            push_requirements(&mut lists, container.resources());
+            push_requirements(
+                &mut lists,
+                container.resources(),
+                Sign::NonNegative,
+                Sign::NonNegative,
+            );
         }
-        push_requirements(&mut lists, pod.node().get("resources"));
-        lists.extend(pod.node().get("overhead"));
+        push_requirements(
+            &mut lists,
+            pod.node().get("resources"),
+            Sign::NonNegative,
+            Sign::NonNegative,
+        );
+        lists.extend(
+            pod.node()
+                .get("overhead")
+                .map(|list| (list, Sign::NonNegative)),
+        );
         for volume in pod.volumes() {
             if let Some(size) = volume.get_path(&["emptyDir", "sizeLimit"]) {
-                single.push((size, "sizeLimit"));
+                single.push(QuantityValue {
+                    value: size,
+                    resource: "sizeLimit",
+                    non_negative: true,
+                });
             }
         }
         if kind == Some(BuiltinKind::StatefulSet) {
             let templates = object.node().get_path(&["spec", "volumeClaimTemplates"]);
             for template in templates.into_iter().flat_map(Node::items) {
-                push_requirements(&mut lists, template.get_path(&["spec", "resources"]));
+                push_requirements(
+                    &mut lists,
+                    template.get_path(&["spec", "resources"]),
+                    Sign::StorageRequest,
+                    Sign::Any,
+                );
             }
         }
     } else {
         match kind {
             Some(BuiltinKind::PersistentVolumeClaim) => {
-                push_requirements(&mut lists, object.node().get_path(&["spec", "resources"]));
+                push_requirements(
+                    &mut lists,
+                    object.node().get_path(&["spec", "resources"]),
+                    Sign::StorageRequest,
+                    Sign::Any,
+                );
             }
             Some(BuiltinKind::ResourceQuota) => {
-                lists.extend(object.node().get_path(&["spec", "hard"]));
+                lists.extend(
+                    object
+                        .node()
+                        .get_path(&["spec", "hard"])
+                        .map(|list| (list, Sign::NonNegative)),
+                );
             }
             Some(BuiltinKind::LimitRange) => {
                 let limits = object.node().get_path(&["spec", "limits"]);
@@ -85,17 +137,27 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<(&Node, &str)> {
                     lists.extend(
                         LIMIT_RANGE_FIELDS
                             .iter()
-                            .filter_map(|field| item.get(field)),
+                            .filter_map(|field| item.get(field))
+                            .map(|list| (list, Sign::Any)),
                     );
                 }
             }
             _ => {}
         }
     }
-    for list in lists {
+    for (list, sign) in lists {
         for entry in list.entries() {
             if let Some(resource) = entry.key.as_str() {
-                single.push((&entry.value, resource));
+                let non_negative = match sign {
+                    Sign::Any => false,
+                    Sign::NonNegative => true,
+                    Sign::StorageRequest => resource == "storage",
+                };
+                single.push(QuantityValue {
+                    value: &entry.value,
+                    resource,
+                    non_negative,
+                });
             }
         }
     }
@@ -103,43 +165,62 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<(&Node, &str)> {
 }
 
 /// Adds the `requests` and `limits` lists of a `resources` block.
-fn push_requirements<'a>(lists: &mut Vec<&'a Node>, resources: Option<&'a Node>) {
+fn push_requirements<'a>(
+    lists: &mut Vec<(&'a Node, Sign)>,
+    resources: Option<&'a Node>,
+    requests: Sign,
+    limits: Sign,
+) {
     let Some(resources) = resources else {
         return;
     };
-    lists.extend(resources.get("requests"));
-    lists.extend(resources.get("limits"));
+    lists.extend(resources.get("requests").map(|list| (list, requests)));
+    lists.extend(resources.get("limits").map(|list| (list, limits)));
 }
 
-fn check_value(cx: &mut ObjectContext<'_>, value: &Node, resource: &str) {
-    let NodeKind::Scalar(scalar) = &value.kind else {
+fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
+    let NodeKind::Scalar(scalar) = &quantity.value.kind else {
         return;
     };
     let text = scalar.value.as_str();
-    let (reason, help) = match scalar.resolve_kubernetes() {
-        ResolvedScalar::Null | ResolvedScalar::Int(_) | ResolvedScalar::Uint(_) => return,
-        ResolvedScalar::Float(number) if number.is_finite() => return,
-        ResolvedScalar::Float(_) => ("it is not a finite number".to_owned(), None),
-        ResolvedScalar::Bool(_) => ("YAML reads it as a boolean".to_owned(), None),
-        ResolvedScalar::String => {
-            // Kubernetes trims surrounding whitespace before parsing (`Quantity.UnmarshalJSON`).
-            let trimmed = text.trim();
-            let Err(error) = Quantity::parse(trimmed) else {
-                return;
-            };
-            let help = match error {
-                QuantityError::InvalidSuffix(suffix) => {
-                    suggest_suffix(&trimmed[..trimmed.len() - suffix.len()], suffix)
-                }
-                QuantityError::Empty | QuantityError::InvalidNumber => None,
-            };
-            (error.to_string(), help)
-        }
+    // Kubernetes trims surrounding whitespace before parsing (`Quantity.UnmarshalJSON`).
+    let trimmed = text.trim();
+    let (negative, problem) = match scalar.resolve_kubernetes() {
+        ResolvedScalar::Null | ResolvedScalar::Uint(_) => (false, None),
+        ResolvedScalar::Int(number) => (number < 0, None),
+        ResolvedScalar::Float(number) if number.is_finite() => (number < 0.0, None),
+        ResolvedScalar::Float(_) => (false, Some(("it is not a finite number".to_owned(), None))),
+        ResolvedScalar::Bool(_) => (false, Some(("YAML reads it as a boolean".to_owned(), None))),
+        ResolvedScalar::String => match Quantity::parse(trimmed) {
+            Ok(parsed) => (parsed.is_negative(), None),
+            Err(error) => {
+                let help = match error {
+                    QuantityError::InvalidSuffix(suffix) => {
+                        suggest_suffix(&trimmed[..trimmed.len() - suffix.len()], suffix)
+                    }
+                    QuantityError::Empty | QuantityError::InvalidNumber => None,
+                };
+                (false, Some((error.to_string(), help)))
+            }
+        },
     };
-    cx.report(
-        cx.diagnostic(value.range, invalid(text, resource, &reason))
-            .with_help(help.as_deref().unwrap_or(GENERIC_HELP)),
-    );
+    let diagnostic = if let Some((reason, help)) = problem {
+        cx.diagnostic(
+            quantity.value.range,
+            invalid(text, quantity.resource, &reason),
+        )
+        .with_help(help.as_deref().unwrap_or(GENERIC_HELP))
+    } else if negative && quantity.non_negative {
+        let message = format!(
+            "negative quantity `{trimmed}` for `{}`: an amount cannot be below zero",
+            quantity.resource
+        );
+        cx.diagnostic(quantity.value.range, message)
+            .with_help("remove the minus sign")
+    } else {
+        return;
+    };
+    cx.report(diagnostic);
 }
 
 /// The diagnostic message: `invalid quantity `512mb` for `memory`: <reason>`.

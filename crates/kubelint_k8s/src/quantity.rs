@@ -124,6 +124,19 @@ impl<'a> Quantity<'a> {
         };
         number * factor
     }
+
+    /// Whether the value is below zero. `-0` and `-0.0Mi` are zero.
+    ///
+    /// ```
+    /// use kubelint_k8s::Quantity;
+    ///
+    /// assert!(Quantity::parse("-1n").unwrap().is_negative());
+    /// assert!(!Quantity::parse("-0").unwrap().is_negative());
+    /// assert!(!Quantity::parse("-0.0Mi").unwrap().is_negative());
+    /// ```
+    pub fn is_negative(&self) -> bool {
+        self.number.starts_with('-') && self.number.bytes().any(|b| matches!(b, b'1'..=b'9'))
+    }
 }
 
 fn count_digits(bytes: &[u8]) -> usize {
