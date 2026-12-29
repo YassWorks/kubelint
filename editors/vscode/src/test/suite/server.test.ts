@@ -13,14 +13,46 @@ function codes(uri: vscode.Uri): string[] {
     .map(({ code }) => String(typeof code === "object" ? code.value : code));
 }
 
+function sleep(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 async function waitForCodes(uri: vscode.Uri, expected: string[]): Promise<void> {
   for (let attempt = 0; attempt < 200; attempt++) {
     if (JSON.stringify(codes(uri)) === JSON.stringify(expected)) {
       return;
     }
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await sleep(100);
   }
   assert.deepStrictEqual(codes(uri), expected);
+}
+
+// VS Code cancels a code action request when the document or its providers change, and
+// then returns no actions or throws "Canceled".
+async function waitForActions(
+  uri: vscode.Uri,
+  range: vscode.Range,
+  kind?: string,
+): Promise<vscode.CodeAction[]> {
+  let actions: vscode.CodeAction[] = [];
+  for (let attempt = 0; attempt < 100 && actions.length === 0; attempt++) {
+    try {
+      actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
+        "vscode.executeCodeActionProvider",
+        uri,
+        range,
+        kind,
+      );
+    } catch (error) {
+      if (!(error instanceof Error && error.message === "Canceled")) {
+        throw error;
+      }
+    }
+    if (actions.length === 0) {
+      await sleep(100);
+    }
+  }
+  return actions;
 }
 
 describe("kubelint server", () => {
@@ -34,11 +66,7 @@ describe("kubelint server", () => {
     assert.strictEqual(diagnostic.source, "kubelint");
     assert.strictEqual(diagnostic.range.start.line, 10);
 
-    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
-      "vscode.executeCodeActionProvider",
-      uri,
-      diagnostic.range,
-    );
+    const actions = await waitForActions(uri, diagnostic.range);
     const fix = actions.find((action) => action.isPreferred);
     assert.ok(fix?.edit, `a preferred fix among ${actions.map((a) => a.title)}`);
     assert.ok(await vscode.workspace.applyEdit(fix.edit));
@@ -54,8 +82,7 @@ describe("kubelint server", () => {
     await vscode.window.showTextDocument(document);
     await waitForCodes(uri, ["KL1009"]);
 
-    const actions = await vscode.commands.executeCommand<vscode.CodeAction[]>(
-      "vscode.executeCodeActionProvider",
+    const actions = await waitForActions(
       uri,
       new vscode.Range(0, 0, 0, 0),
       vscode.CodeActionKind.SourceFixAll.value,

@@ -421,15 +421,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   `crates/kubelint/tests/self_update.rs` replaces the unresolved `exe.display()` with
   `[EXE]`. The same worktree passes with the resolved path. Replacing the canonical path
   too would fix it.
-- The VS Code extension tests in `editors/vscode/src/test/suite/server.test.ts` fail
-  now and then on PRs that do not touch the extension or the server, while `main`
-  passes the same jobs. On 2026-12-29, #280 failed `vscode (macos-latest)` (1.91) with
-  `Canceled` from `vscode.executeCodeActionProvider` in "reports the rules kubelint.toml
-  selects and applies a quick fix", and #281 failed `vscode (ubuntu-latest)` with an
-  empty list of actions in "applies every safe fix with source.fixAll.kubelint". Both
-  ask for code actions right after `waitForCodes`: a request canceled by a later
-  document event, or sent before the server answers, would explain both. Find the race
-  and make the tests wait for what they need.
 
 ## Rule ideas
 
