@@ -146,7 +146,7 @@ fn parse_segment(text: &str) -> Parse {
         };
         rejected.rewrite(patched.to_mut(), "\\a");
         rewritten.extend(rejected.escapes);
-        rewritten.sort_unstable();
+        debug_assert!(rewritten.is_sorted(), "later places come later");
     }
 }
 
@@ -217,6 +217,11 @@ impl Rejected {
         let until = text.len().min(from + from.max(MIN_LOOKAHEAD));
         let line_end = text.as_bytes()[until..].iter().position(|&b| b == b'\n');
         let text = &text[..line_end.map_or(text.len(), |i| until + i + 1)];
+        let end = non_ascii_directive(text).unwrap_or(text.len());
+        if end < from {
+            return self;
+        }
+        let text = &text[..end];
         let mut later = Self::candidates(text);
         let mut probe = text.to_owned();
         later.rewrite(&mut probe, "^'");
@@ -229,7 +234,7 @@ impl Rejected {
         if let Some(error) = attempt.parse.errors.first() {
             // `saphyr-parser` reads a flow collection that may be a key to its end before it
             // reports the scalars in it, and reports none when it finds an error there.
-            let end = probe.len().min(error.range.start().into());
+            let end = usize::from(error.range.start());
             attempt = parse_attempt(&probe[..end], offsets, rewritten);
         }
         // The value after rejected tabs is a plain scalar.
@@ -268,6 +273,18 @@ fn tabs_after_colon(text: &str, at: usize, message: &str) -> Option<Range<usize>
     let before = text.get(..at)?;
     let start = before.trim_end_matches('\t').len();
     (start < at && before[..start].ends_with(':')).then_some(start..at)
+}
+
+/// The start of the first line that may be a directive with non-ASCII text. `saphyr-parser`
+/// counts the bytes of a directive as characters, so every later position is wrong.
+fn non_ascii_directive(text: &str) -> Option<usize> {
+    let mut signs = text.match_indices('%').map(|(at, _)| text.split_at(at));
+    let (before, _) = signs.find(|(before, line)| {
+        let mut line = line.bytes().take_while(|b| !matches!(b, b'\n' | b'\r'));
+        (before.is_empty() || before.ends_with(['\n', '\r', '\u{feff}']))
+            && !line.all(|b| b.is_ascii())
+    })?;
+    Some(before.len())
 }
 
 struct Attempt {
@@ -446,7 +463,7 @@ struct Builder<'a> {
     depth: usize,
     /// Ranges of every scalar seen so far, for comment extraction.
     scalars: Vec<TextRange>,
-    /// The double-quoted ones of `scalars` that start at their quote, in source order.
+    /// The double-quoted ones of `scalars`, in source order.
     double_quoted: Vec<TextRange>,
     /// Sorted offsets of the `\'` escapes rewritten before parsing.
     rewritten: &'a [usize],
@@ -511,8 +528,6 @@ impl<'a> Builder<'a> {
                     SaphyrStyle::Plain if value.is_empty() => Some(start),
                     _ => None,
                 };
-                // `start` is at a comment when one stands between a property and the scalar.
-                let at_quote = end.is_some();
                 let range = TextRange::new(start, end.unwrap_or(range.end()).max(start));
                 let value = if style == SaphyrStyle::DoubleQuoted
                     && self
@@ -526,7 +541,7 @@ impl<'a> Builder<'a> {
                     value
                 };
                 self.scalars.push(range);
-                if at_quote && style == SaphyrStyle::DoubleQuoted {
+                if style == SaphyrStyle::DoubleQuoted {
                     self.double_quoted.push(range);
                 }
                 let before = self.budget.visits();

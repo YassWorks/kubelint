@@ -2,8 +2,8 @@
 source: crates/kubelint_yaml/tests/parse.rs
 expression: "dump(include_str!(\"fixtures/parse/escapes_and_tabs_mixed.yaml\"))"
 ---
-document 0..284
-  mapping 0..284
+document 0..289
+  mapping 0..289
     entry
       scalar DoubleQuoted "é'" 0..6
       scalar DoubleQuoted "one's" 8..16
@@ -17,44 +17,44 @@ document 0..284
       scalar DoubleQuoted "after'" 43..52
       scalar SingleQuoted "it's \\" 54..63
     entry
-      scalar Plain "even" 78..82
-      scalar DoubleQuoted "\\'" 84..89
+      scalar Plain "even" 83..87
+      scalar DoubleQuoted "\\'" 89..94
     entry
-      scalar Plain "odd" 104..107
-      scalar DoubleQuoted "\\'" 109..115
+      scalar Plain "odd" 109..112
+      scalar DoubleQuoted "\\'" 114..120
     entry
-      scalar Plain "plain" 116..121
-      scalar Plain "it\\'s \"nor\\'this\"" 123..140
+      scalar Plain "plain" 121..126
+      scalar Plain "it\\'s \"nor\\'this\"" 128..145
     entry
-      scalar Plain "literal" 141..148
-      scalar Literal "\"nor\\'this\"\na:\tb\n" 154..173
+      scalar Plain "literal" 146..153
+      scalar Literal "\"nor\\'this\"\na:\tb\n" 159..178
     entry
-      scalar Plain "folded" 173..179
-      scalar Folded "\"nor\\'this\"" 186..198
+      scalar Plain "folded" 178..184
+      scalar Folded "\"nor\\'this\"" 191..203
     entry
-      scalar Plain "flow" 198..202
-      mapping 204..233
+      scalar Plain "flow" 203..207
+      mapping 209..238
         entry
-          scalar Plain "a" 205..206
-          scalar DoubleQuoted "b'" 208..213
+          scalar Plain "a" 210..211
+          scalar DoubleQuoted "b'" 213..218
         entry
-          scalar SingleQuoted "c\\" 215..219
-          scalar DoubleQuoted "d'" 221..226
+          scalar SingleQuoted "c\\" 220..224
+          scalar DoubleQuoted "d'" 226..231
         entry
-          scalar Plain "e" 228..229
-          scalar Plain "f" 231..232
+          scalar Plain "e" 233..234
+          scalar Plain "f" 236..237
     entry
-      scalar Plain "lines" 234..239
-      scalar DoubleQuoted "one' a:\ttwo'" 241..259
+      scalar Plain "lines" 239..244
+      scalar DoubleQuoted "one' a:\ttwo'" 246..264
     entry
-      scalar Plain "bell" 260..264
-      scalar DoubleQuoted "\u{7}'" 266..272
+      scalar Plain "bell" 265..269
+      scalar DoubleQuoted "\u{7}'" 271..277
     entry
-      scalar Plain "last" 273..277
-      scalar Plain "value" 279..284
-document 303..320
-  mapping 307..320
+      scalar Plain "last" 278..282
+      scalar Plain "value" 284..289
+document 308..325
+  mapping 312..325
     entry
-      scalar Plain "after" 307..312
-      scalar DoubleQuoted "ok'" 314..320
-error "while parsing a flow sequence, expected ',' or ']'" at 303
+      scalar Plain "after" 312..317
+      scalar DoubleQuoted "ok'" 319..325
+error "while parsing a flow sequence, expected ',' or ']'" at 308

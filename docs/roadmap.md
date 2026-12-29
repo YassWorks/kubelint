@@ -265,6 +265,9 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   (KL1007, KL1009, KL1010).
 - A tab right after a block `-`, or after the `:` of a `? key` line, is accepted although
   kubectl refuses the file ("found character that cannot start any token").
+- After a directive line with non-ASCII text (`%FOO é`), every position is too far to the
+  right, because `saphyr-parser` counts the bytes of a directive as characters. A `\'`
+  after one is reported as KL0001.
 - After each document that does not parse, the builder maps the character indices of the
   whole rest of the file, so 20,000 small broken documents in one file with non-ASCII
   text take 3 seconds.

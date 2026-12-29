@@ -1,7 +1,7 @@
 "é\'": "one\'s"
 tab:	value
 windows: 'C:\'
-"after\'": 'it''s \' # "not\'this"
+"after\'": 'it''s \' # "not\'this" a:	b
 even: "\\'" # "nor\'this"
 odd: "\\\'"
 plain: it\'s "nor\'this"

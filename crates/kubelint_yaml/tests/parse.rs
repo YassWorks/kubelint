@@ -88,6 +88,13 @@ fn a_tab_in_a_quoted_string_of_a_long_flow_collection_stays() {
 }
 
 #[test]
+fn escapes_after_a_directive_with_non_ascii_text_are_told_from_plain_text() {
+    insta::assert_snapshot!(dump(include_str!(
+        "fixtures/parse/directive_with_non_ascii_text.yaml"
+    )));
+}
+
+#[test]
 fn escapes_after_a_comment_between_an_anchor_and_its_value_are_told_from_bells() {
     insta::assert_snapshot!(dump(include_str!(
         "fixtures/parse/comments_before_a_quoted_value.yaml"

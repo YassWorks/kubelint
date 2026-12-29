@@ -62,9 +62,11 @@ fn a_probe_finds_the_places_after_a_comment_that_ends_at_a_lone_carriage_return(
 }
 
 #[test]
-fn a_probe_may_end_at_a_directive() {
-    // `saphyr-parser` reports an error there past the end of the text.
-    let directive = format!("%{}", "é".repeat(MIN_LOOKAHEAD));
-    let text = format!("é: \"\\'\"\nb: \"\\'\"\n...\n{directive}\nc: 1\n");
-    assert_eq!(first_rewrite(&text).escapes.len(), 2);
+fn a_probe_ends_before_a_directive_with_non_ascii_text() {
+    let documents = |directive| {
+        let document = "é: \"\\'\"\nb: \"\\'\"\n...\n";
+        first_rewrite(&format!("{document}{directive}\n---\n{document}"))
+    };
+    assert_eq!(documents("%YAML 1.1").escapes.len(), 4);
+    assert_eq!(documents("%FOO é").escapes.len(), 2);
 }

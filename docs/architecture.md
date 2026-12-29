@@ -210,8 +210,8 @@ Principles:
   scalars, keys and later documents); rewriting one run per parse (one reparse of the
   file per run, quadratic in a file that uses tabs throughout).
 - **One probe finds what to rewrite.** After the parser rejects a `\'` escape or a run of
-  tabs, the builder parses a probe copy of the text with every later candidate of both
-  kinds rewritten. In the probe, a tab becomes a space and `\'` becomes `^'`, which is
+  tabs, the builder parses a probe copy of the text with every candidate of both kinds
+  rewritten. In the probe, a tab becomes a space and `\'` becomes `^'`, which is
   ordinary text in every kind of scalar and in an anchor name, and still closes a
   single-quoted scalar (`'C:\'`), so each scalar ends where it does in the real text. The
   builder then rewrites, in the real text, the escapes inside the probe's double-quoted
@@ -219,7 +219,9 @@ Principles:
   line break, about twice as far into the text as the parser came, and at least 256 bytes
   further. When the probe has an error, often because it ends inside a flow collection, the
   builder parses it again up to that error: `saphyr-parser` reports nothing of a flow
-  collection that may be a key when it finds an error in it.
+  collection that may be a key when it finds an error in it. A probe never holds a
+  directive line with non-ASCII text (`%FOO é`), since `saphyr-parser` reports wrong
+  positions after one.
 
   **Why:** one parse per rejected place is quadratic: 5,000 lines with a `\'` took 9.6
   seconds. One probe for both kinds also covers a file that mixes them. The text that a
