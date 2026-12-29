@@ -1,0 +1,335 @@
+# Reported: a typo in the selector, with the Service before the Deployment of its name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+spec:
+  selector:
+    app: fronted
+  ports: [{port: 80}]
+---
+# Not reported: the Deployment itself.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+spec:
+  selector: {matchLabels: {app: frontend}}
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec: {containers: [{name: web, image: nginx}]}
+---
+# Reported: the selector has the name of the Pod below, in flow style, after non-ASCII text.
+{apiVersion: v1, kind: Service, metadata: {namespace: flow, name: public, annotations: {note: "réseau"}}, spec: {selector: {app: api}, ports: [{port: 80}]}}
+---
+{apiVersion: v1, kind: Pod, metadata: {namespace: flow, name: api, labels: {app: server}}, spec: {containers: [{name: api, image: nginx}]}}
+---
+# Reported: only a typo ties the Service to a workload, and one of two labels differs.
+apiVersion: v1
+kind: Service
+metadata: {namespace: typo, name: mail-service}
+spec:
+  selector:
+    version: "1"
+    app: mialer
+  ports: [{port: 25}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {namespace: typo, name: mail-server}
+spec:
+  selector: {matchLabels: {app: mailer}}
+  template:
+    metadata: {labels: {app: mailer, version: "1"}}
+    spec: {containers: [{name: mailer, image: nginx}]}
+---
+# Reported: two workloads are as close, so the finding points at the one with the name.
+apiVersion: v1
+kind: Service
+metadata: {namespace: closest, name: shop}
+spec: {selector: {app: shopp}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: closest, name: worker, labels: {app: shops}}
+spec: {containers: [{name: shops, image: nginx}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: closest, name: shop, labels: {app: shop}}
+spec: {containers: [{name: shop, image: nginx}]}
+---
+# Reported: the Pod with its name differs in both labels, so the finding points at the other.
+apiVersion: v1
+kind: Service
+metadata: {namespace: closer, name: shop}
+spec: {selector: {app: shopp, tier: web}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: closer, name: shop, labels: {app: cart, tier: db}}
+spec: {containers: [{name: shop, image: nginx}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: closer, name: front, labels: {app: shop, tier: web}}
+spec: {containers: [{name: front, image: nginx}]}
+---
+# Reported: an empty namespace is the same as none.
+# e2e-skip: the check would create a namespace without a name
+apiVersion: v1
+kind: Service
+metadata: {namespace: "", name: billing}
+spec: {selector: {app: biling}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: billing, labels: {app: billing}}
+spec: {containers: [{name: billing, image: nginx}]}
+---
+# Reported: a List, where the selected value is an alias, and the other one needs quotes.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: Service
+    metadata: {namespace: list, name: &name cache}
+    spec:
+      selector:
+        app: *name
+      ports: [{port: 80}]
+  - apiVersion: v1
+    kind: Pod
+    metadata: {namespace: list, name: cache, labels: {app: "2"}}
+    spec: {containers: [{name: cache, image: nginx}]}
+---
+# Not reported: the Service selects the Pod below by one of its two labels.
+apiVersion: v1
+kind: Service
+metadata: {namespace: matched, name: web}
+spec: {selector: {app: web}, ports: [{port: 80}]}
+---
+# Not reported: the only workload it could be meant for already has a Service.
+apiVersion: v1
+kind: Service
+metadata: {namespace: matched, name: web2}
+spec: {selector: {app: web2}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: matched, name: web, labels: {app: web, tier: front}}
+spec: {containers: [{name: web, image: nginx}]}
+---
+# Not reported: nothing ties the Service to the DaemonSet, which needs no Service.
+apiVersion: v1
+kind: Service
+metadata: {namespace: unrelated, name: elasticsearch}
+spec: {selector: {app: elasticsearch}, ports: [{port: 9200}]}
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {namespace: unrelated, name: fluent-bit}
+spec:
+  selector: {matchLabels: {app: fluent-bit}}
+  template:
+    metadata: {labels: {app: fluent-bit}}
+    spec: {containers: [{name: fluent-bit, image: fluent/fluent-bit}]}
+---
+# Not reported: a similar value that is in the name of the Service is no typo.
+apiVersion: v1
+kind: Service
+metadata: {namespace: similar, name: cart-db}
+spec: {selector: {app: cart-db}, ports: [{port: 5432}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: similar, name: card-db, labels: {app: card-db}}
+spec: {containers: [{name: db, image: postgres}]}
+---
+# Not reported: neither is another version.
+apiVersion: v1
+kind: Service
+metadata: {namespace: version, name: orders}
+spec: {selector: {app: api-v2}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: version, name: orders-old, labels: {app: api-v1}}
+spec: {containers: [{name: api, image: nginx}]}
+---
+# Not reported: two of five characters differ, which is another word and not a typo.
+apiVersion: v1
+kind: Service
+metadata: {namespace: short, name: database}
+spec: {selector: {app: mysql}, ports: [{port: 3306}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: short, name: events, labels: {app: pgsql}}
+spec: {containers: [{name: events, image: postgres}]}
+---
+# Not reported: one character is half of the value.
+apiVersion: v1
+kind: Service
+metadata: {namespace: shorter, name: shop-backend}
+spec: {selector: {app: shop, tier: be}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: shorter, name: shop-frontend, labels: {app: shop, tier: fe}}
+spec: {containers: [{name: shop, image: nginx}]}
+---
+# Not reported: the label with the name of the Deployment is the one that matches.
+apiVersion: v1
+kind: Service
+metadata: {namespace: shared, name: wordpress-mysql}
+spec: {selector: {app: wordpress, tier: mysql}, ports: [{port: 3306}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {namespace: shared, name: wordpress}
+spec:
+  selector: {matchLabels: {app: wordpress}}
+  template:
+    metadata: {labels: {app: wordpress, tier: frontend}}
+    spec: {containers: [{name: wordpress, image: wordpress}]}
+---
+# Not reported: the Service has no selector, so someone else writes its endpoints.
+apiVersion: v1
+kind: Service
+metadata: {namespace: manual, name: none}
+spec: {ports: [{port: 80}]}
+---
+# Not reported: an empty selector counts as none.
+apiVersion: v1
+kind: Service
+metadata: {namespace: manual, name: empty}
+spec: {selector: {}, ports: [{port: 80}]}
+---
+# Not reported: so does a null one.
+apiVersion: v1
+kind: Service
+metadata: {namespace: manual, name: "null"}
+spec: {selector: null, ports: [{port: 80}]}
+---
+# Not reported: an ExternalName Service is a DNS alias, and its selector is ignored.
+apiVersion: v1
+kind: Service
+metadata: {namespace: manual, name: web}
+spec: {type: ExternalName, externalName: web.example.com, selector: {app: wbe}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: manual, name: web, labels: {app: web}}
+spec: {containers: [{name: web, image: nginx}]}
+---
+# Not reported: the template lacks a label, which the StatefulSet controller adds, so the
+# other label can come from elsewhere too.
+apiVersion: v1
+kind: Service
+metadata: {namespace: controller, name: db}
+spec: {selector: {app: database, statefulset.kubernetes.io/pod-name: db-0}, ports: [{port: 5432}]}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {namespace: controller, name: db}
+spec:
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata: {labels: {app: db}}
+    spec: {containers: [{name: db, image: postgres}]}
+---
+# Reported: the empty selector above does not count for this workload.
+apiVersion: v1
+kind: Service
+metadata: {namespace: manual, name: api}
+spec: {selector: {app: apis}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: manual, name: api, labels: {app: api}}
+spec: {containers: [{name: api, image: nginx}]}
+---
+# Not reported: a Job and a PodTemplate rarely have a Service.
+apiVersion: v1
+kind: Service
+metadata: {namespace: job, name: migrate}
+spec: {selector: {app: migrated}, ports: [{port: 80}]}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {namespace: job, name: migrate}
+spec:
+  template:
+    metadata: {labels: {app: migrate}}
+    spec: {restartPolicy: Never, containers: [{name: migrate, image: nginx}]}
+---
+apiVersion: v1
+kind: PodTemplate
+metadata: {namespace: job, name: migrate}
+template:
+  metadata: {labels: {app: migrate}}
+  spec: {containers: [{name: migrate, image: nginx}]}
+---
+# Not reported: the Deployment of its name has no namespace, and the Pod another one.
+apiVersion: v1
+kind: Service
+metadata: {namespace: alone, name: frontend}
+spec: {selector: {app: fronted}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: alone-too, name: frontend, labels: {app: frontend}}
+spec: {containers: [{name: web, image: nginx}]}
+---
+# Not reported: the Pod below has no namespace, so it can land in this one.
+apiVersion: v1
+kind: Service
+metadata: {namespace: unset, name: other}
+spec: {selector: {app: unset}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: unset, labels: {app: unset}}
+spec: {containers: [{name: web, image: nginx}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: unset, name: other, labels: {app: other}}
+spec: {containers: [{name: other, image: nginx}]}
+---
+# Not reported: a template placeholder can become the namespace of any Service.
+# e2e-skip: the server rejects the placeholder as a namespace
+apiVersion: v1
+kind: Service
+metadata: {namespace: "${NAMESPACE}", name: queue}
+spec: {selector: {app: queue}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Service
+metadata: {namespace: placeholder, name: jobs}
+spec: {selector: {app: queues}, ports: [{port: 80}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: placeholder, name: jobs, labels: {app: queue}}
+spec: {containers: [{name: jobs, image: nginx}]}
+---
+# Not reported: the namespace of the first Pod is a placeholder, so it can be this one.
+apiVersion: v1
+kind: Service
+metadata: {namespace: placeholder, name: mailer}
+spec: {selector: {app: mail}, ports: [{port: 25}]}
+---
+# e2e-skip: the server rejects the placeholder as a namespace
+apiVersion: v1
+kind: Pod
+metadata: {namespace: "${NAMESPACE}", name: mail, labels: {app: mail}}
+spec: {containers: [{name: mail, image: nginx}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {namespace: placeholder, name: mailer, labels: {app: mailer}}
+spec: {containers: [{name: mailer, image: nginx}]}

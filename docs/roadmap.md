@@ -126,8 +126,8 @@ across files (KL1004 showed how noisy they are).
   (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so the eviction API, and with
   it a node drain, refuses every pod it selects. Some teams block drains on purpose, so
   the corpus run decides its default as for the others
-- [ ] A reliability rule for a Service whose selector matches none of the pod templates
-  in its file, when the file has at least one workload in the Service's namespace
+- [x] A reliability rule (KL3007) for a Service whose selector matches none of the pod
+  templates in its file, when the file has the workload it was probably written for
 
 ## Known gaps
 

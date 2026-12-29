@@ -468,6 +468,7 @@ misses `MYSQL_RANDOM_ROOT_PASSWORD` and every prefix it does not list.
 | KL3003 | `unpinned-image-tag` | on | warning | implemented | M2 | An image uses `:latest` or no tag at all (digests are fine). |
 | KL3004 | `missing-readiness-probe` | off | info | implemented | M2 | A long-running workload container has no `readinessProbe`. |
 | KL3005 | `single-replica` | off | info | implemented | M2 | A Deployment or StatefulSet sets `replicas: 1`. |
+| KL3007 | `unmatched-service-selector` | on | warning | implemented | M10 | A Service selects none of the pods defined in its file, which has the workload it was probably written for. |
 
 KL3004 checks the regular containers of Deployments, StatefulSets, DaemonSets,
 ReplicaSets and ReplicationControllers only.
@@ -492,3 +493,27 @@ autoscaled workload.
 **Rejected:** reporting a missing `replicas` (noise on every autoscaled workload);
 checking ReplicaSets and ReplicationControllers (a ReplicaSet is usually owned by a
 Deployment, and ReplicationControllers are legacy).
+
+KL3007 reports a Service only when its file also has the workload it was probably written
+for, tied to it by a name or a typo, and nothing suggests that the pods come from elsewhere.
+
+**Why:** a file often holds a Service without its pods. Of 4,157 Services next to a
+workload in 68 public repositories (45,200 objects), 58 match no pod template of their
+file. In most of them the pods come from a custom resource (Argo Rollouts, the Prometheus
+operator), from another file or from the cluster itself, or a controller or the program in
+the pod adds the label (`statefulset.kubernetes.io/pod-name`, the `role` of Patroni). The
+rest are examples with a missing Deployment and test data that is wrong by design. The rule
+reports none of the 58, so two more runs measured it on the same repositories:
+
+- With one character removed from a selector that matched, in 952 files, it reported 691.
+- With each Service that matched next to one other workload of its directory, as if its own
+  pods were in another file, it reported 15 of 9,330.
+
+**Rejected:** reporting every Service next to a workload in its namespace, as the roadmap
+first described it (the 58 above); reporting a label key that the template lacks, such as
+`app.kubernetes.io/name` next to `app` (Kustomize can add it to the templates only);
+skipping only the labels that known controllers add (Patroni and Longhorn label their own
+pods, and no list can hold every such program); counting every similar value as a typo
+(`api-v1` and `api-v2`, or `cart-db` and `card-db`, can be two workloads); looking for the
+pods in the other files of the run (an unrelated file with the same label would hide a
+finding, and an editor checks one file).

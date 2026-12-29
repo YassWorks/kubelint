@@ -100,11 +100,9 @@ fn is_empty(value: &Node) -> bool {
     }
 }
 
-/// The range a diagnostic about `entry` points at: the whole `key: value` pair, or just
-/// the key when the value is missing (its range is empty and sits after the colon).
 /// A label value as it must be written to keep its text: quoted when a plain scalar would
 /// read it as another type, `null` for a null.
-fn label_text(node: &Node) -> String {
+pub(in crate::rules) fn label_text(node: &Node) -> String {
     match node.as_scalar() {
         Some(scalar) if scalar.needs_quotes() => format!("\"{}\"", scalar.value),
         Some(scalar) => scalar.value.clone(),
@@ -112,8 +110,11 @@ fn label_text(node: &Node) -> String {
     }
 }
 
-fn entry_range(entry: &Entry) -> TextRange {
-    if entry.value.is_null() {
+/// The range a diagnostic about `entry` points at: the whole `key: value` pair, or just
+/// the key when the value is missing (its range is empty and sits after the colon) or an
+/// alias (its range is that of the anchor, which comes first).
+pub(in crate::rules) fn entry_range(entry: &Entry) -> TextRange {
+    if entry.value.is_null() || entry.value.range.start() < entry.key.range.start() {
         entry.key.range
     } else {
         entry.key.range.cover(entry.value.range)
