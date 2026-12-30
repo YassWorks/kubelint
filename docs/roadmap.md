@@ -223,7 +223,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - When `kubelint server` cannot start, VS Code shows two error messages, the client
   library's and the extension's, and no test sees the second one: each extension gets
   its own `vscode` API object, so a test cannot replace `showErrorMessage`.
-- The nightly release workflow treats every change under `crates/` as code, so a change
+- The weekly release workflow treats every change under `crates/` as code, so a change
   that touches only `crates/xtask` publishes a release with an unchanged binary.
 - The `vscode` job failed once (#239, 2026-12-21) in "applies every safe fix with
   source.fixAll.kubelint" on VS Code 1.151.1: `vscode.executeCodeActionProvider` with

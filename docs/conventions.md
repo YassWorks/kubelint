@@ -184,7 +184,7 @@ and snapshot double as documentation of its behavior.
 
 ## Releases
 
-- Every night at 00:17 UTC, `.github/workflows/nightly.yml` releases what was merged
+- Every Monday at 00:17 UTC, `.github/workflows/weekly.yml` releases what was merged
   since the last tag, if it changed code (`crates/`, `Cargo.toml`, `Cargo.lock`,
   `rust-toolchain.toml`, `dist-workspace.toml`, and the container image's files:
   `.github/docker/`, `.github/scripts/publish-ghcr.sh`,
@@ -194,7 +194,7 @@ and snapshot double as documentation of its behavior.
 - The version comes from the commit titles since the last tag: a breaking change (`!`)
   or a `feat` bumps the minor version, anything else the patch version. Before 1.0, a
   breaking change never bumps the major version.
-- The nightly job writes the version into `Cargo.toml` and `Cargo.lock`, adds a section
+- The weekly job writes the version into `Cargo.toml` and `Cargo.lock`, adds a section
   built from the commit titles to `CHANGELOG.md`, commits `chore(release): vX.Y.Z` to
   `main`, tags that commit `vX.Y.Z` and pushes both at once. It pushes with the
   `RELEASE_TOKEN` secret: the default token cannot pass the `main` ruleset, and its
@@ -233,10 +233,10 @@ and snapshot double as documentation of its behavior.
   `KUBELINT_NO_MODIFY_PATH` and on `dist-manifest.json`
   ([self update](architecture.md#self-update)).
 - Nobody edits the version or `CHANGELOG.md` by hand, and nobody tags or releases by
-  hand. Only the maintainer may run the nightly workflow by hand, for an urgent release.
+  hand. Only the maintainer may run the weekly workflow by hand, for an urgent release.
 
-**Why:** releases need no human step, and one release a day reads as one coherent
-change, with the day's notes in one place. With the real version on `main`, source
+**Why:** releases need no human step, and one release a week means one version to
+follow, with the week's notes in one place. With the real version on `main`, source
 builds report it too. dist builds the archives, installers and checksums from one config
 file, and its installers write a receipt that records how kubelint was installed. A tap
 of our own lets Homebrew users install and update kubelint with no review by Homebrew.
@@ -251,7 +251,7 @@ are already downloaded, and uploads it with the other release files, so attachin
 have no version, so `releases/latest/download/kubelint-linux-x64.vsix` always serves the
 newest one. The Windows ARM64 archive is built on GitHub's `windows-11-arm` runner, which
 the `test` job also uses: pull requests only plan a release, so that job is what finds a
-broken ARM64 build before the nightly release does.
+broken ARM64 build before the weekly release does.
 
 **Rejected:**
 
@@ -259,6 +259,7 @@ broken ARM64 build before the nightly release does.
   PR, CI run and merge, by hand or through more automation.
 - One release per merge. Ten releases in 25 minutes on 2026-11-17, each with a one-line
   note.
+- One release a night. 21 versions in the 25 nights up to 2026-12-30.
 - `0.0.0` on `main` with the version only in the tag. Source builds report `0.0.0`, and
   dist, which reads the version from `Cargo.toml`, cannot release the tag.
 - Hand-written build and publish scripts. They offer no installers, and every release
