@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
-use kubelint_k8s::Quantity;
+use kubelint_k8s::{ContainerKind, Quantity};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar, has_placeholder};
 
 use crate::rules::container_subject;
@@ -41,26 +41,61 @@ impl Rule for RequestLimitMismatch {
         let Some(pod) = cx.object().pod_spec() else {
             return;
         };
+        let mut container_limits = Vec::new();
         for container in pod.containers() {
-            check_requirements(cx, container.resources(), &container_subject(container));
+            check_requirements(
+                cx,
+                container.resources(),
+                &container_subject(container),
+                &[],
+            );
+            if container.kind() == ContainerKind::Regular {
+                let limits = container.resources().and_then(|r| r.get("limits"));
+                container_limits.extend(limits.into_iter().flat_map(Node::entries));
+            }
         }
+        // From 1.37, a Pod gets the containers' huge pages limits as its missing pod-level ones.
+        let huge_pages_limited: Vec<&str> = container_limits
+            .iter()
+            .filter(|entry| !entry.value.is_kubernetes_null())
+            .filter_map(|entry| entry.key.as_str())
+            .filter(|resource| resource.starts_with("hugepages-"))
+            .collect();
         let windows =
             pod.node().get_path(&["os", "name"]).and_then(Node::as_str) == Some("windows");
         if !windows {
-            check_requirements(cx, pod.node().get("resources"), "the pod");
+            check_requirements(
+                cx,
+                pod.node().get("resources"),
+                "the pod",
+                &huge_pages_limited,
+            );
         }
     }
 }
 
-fn check_requirements(cx: &mut ObjectContext<'_>, resources: Option<&Node>, subject: &str) {
+/// `limited_elsewhere` names the resources whose missing limit the server fills in.
+fn check_requirements(
+    cx: &mut ObjectContext<'_>,
+    resources: Option<&Node>,
+    subject: &str,
+    limited_elsewhere: &[&str],
+) {
     let Some(requests) = resources.and_then(|resources| resources.get("requests")) else {
         return;
     };
     let limits = resources.and_then(|resources| resources.get("limits"));
+    if limits.is_some_and(|limits| !limits.is_kubernetes_null() && limits.as_mapping().is_none()) {
+        return;
+    }
     for entry in requests.entries() {
         let Some(resource) = entry.key.as_str() else {
             continue;
         };
+        // Of repeated keys, kubectl keeps the last.
+        if requests.get_entry(resource).map(|last| last.key.range) != Some(entry.key.range) {
+            continue;
+        }
         let Some(requested) = nanos(&entry.value) else {
             continue;
         };
@@ -69,7 +104,7 @@ fn check_requirements(cx: &mut ObjectContext<'_>, resources: Option<&Node>, subj
             .and_then(|limits| limits.get(resource))
             .filter(|limit| !limit.is_kubernetes_null());
         let Some(limit) = limit else {
-            if exact && !has_placeholder(resource) {
+            if exact && !has_placeholder(resource) && !limited_elsewhere.contains(&resource) {
                 let message = format!(
                     "`{resource}` request `{}` of {subject} has no limit, and this resource \
                      cannot be overcommitted",

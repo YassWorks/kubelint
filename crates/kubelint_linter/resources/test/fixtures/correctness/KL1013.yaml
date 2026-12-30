@@ -398,5 +398,57 @@ spec:
       image: app:1.0
       resources:
         requests:
-          "{{ .Values.gpuResource }}": 1
+          "{{ .Values.vendor }}/gpu": 1
           nvidia.com/gpu: "${GPUS}"
+---
+# Not reported: pod-level huge pages without a limit, when a container sets one. From
+# 1.37 the server gives the pod the containers' limit.
+# e2e-skip 1.35: the server gives the pod no limit and rejects it
+# e2e-skip 1.36: the server gives the pod no limit and rejects it
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-hugepages-from-container
+spec:
+  resources:
+    requests: {memory: 1Gi, hugepages-2Mi: 2Mi}
+    limits: {memory: 1Gi}
+  containers:
+    - name: app
+      image: app:1.0
+      resources:
+        limits: {memory: 1Gi, hugepages-2Mi: 2Mi}
+---
+# Not reported: `limits` that is not a mapping, which is a schema problem.
+# e2e-skip: the server cannot decode `limits`
+apiVersion: v1
+kind: Pod
+metadata:
+  name: limits-not-a-mapping
+spec:
+  containers:
+    - name: app
+      image: app:1.0
+      resources:
+        requests: {nvidia.com/gpu: 1}
+        limits: "${GPU_LIMITS}"
+    - name: worker
+      image: app:1.0
+      resources:
+        requests: {nvidia.com/gpu: 1}
+        limits: [nvidia.com/gpu]
+---
+# Not reported: a repeated request key whose last value is null, which kubectl keeps
+# and then drops.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: repeated-request
+spec:
+  containers:
+    - name: app
+      image: app:1.0
+      resources:
+        requests:
+          example.com/gpu: 1
+          example.com/gpu: ~

@@ -4,7 +4,9 @@ Reports a container or pod-level `resources` block whose request for a resource 
 its limit for the same resource. For a resource that a node cannot overcommit, an
 extended resource such as `nvidia.com/gpu` or huge pages (`hugepages-2Mi`), it also
 reports a request below the limit, and a request without a limit. A request whose value
-is null is not reported: kubectl drops it.
+is null is not reported: kubectl drops it. Nor is a pod-level huge pages request without
+a limit when a container sets a limit for the same huge pages: from Kubernetes 1.37 a
+Pod gets that limit from its containers.
 
 ## Why it matters
 

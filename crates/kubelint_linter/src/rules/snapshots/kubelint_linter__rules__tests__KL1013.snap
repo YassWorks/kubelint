@@ -158,4 +158,4 @@ error[KL1013]: `example.com/gpu` request `1` of container `app` has no limit, an
     |                    ^^^^^^^^^^^^^^^
   = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
 
-16 finding(s) in 25 object(s)
+16 finding(s) in 28 object(s)
