@@ -781,6 +781,22 @@ Traps earlier runs fell into. Add new ones as you find them.
   checks that read the value, which count it as 0. A template placeholder there gets a
   rule's needle too, so its fixture case needs an `# e2e-skip:` line.
 
+- A server answer for a field can come from an admission plugin, not from validation:
+  `preemptionPolicy: never` and also the valid `Never` are refused by the priority
+  plugin (`must not be provided in pod spec`) when the value differs from the one the
+  Pod's PriorityClass gives, which is `PreemptLowerPriority` without a
+  `priorityClassName`. Before you conclude that the server accepts only certain values,
+  check that it accepts a valid one.
+- Defaulting can differ between a Pod and the pod template of a workload. From 1.37 a
+  Pod without a pod-level huge pages limit gets its containers' limit, while a
+  Deployment with the same template is rejected (`Limit must be set for non
+  overcommitable resources`), and 1.35 and 1.36 reject both. Run a pod-level case as a
+  Pod and as a Deployment on every version of the window.
+- A row in `crates/xtask/tests/e2e.rs` can mark a server answer as one the rule does
+  not report (`ZERO_STORAGE` for KL1007, with `reported` false). A needle in `CHECKS`
+  widened to match that answer fails `judges_server_answers`: flip the row's `reported`
+  value in the same PR.
+
 ## Keeping this playbook healthy
 
 Improve this playbook with small `docs(agent)` PRs when you hit friction. Never remove or
