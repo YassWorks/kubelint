@@ -83,6 +83,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
 - **"Resources, rollouts and the objects around a workload" (M10):** the server's checks
   on resource quantities and rolling updates, and reliability rules for the
   autoscaler, disruption budget and Service that work with a workload in the same file.
+- **"The last of the server's rejections" (M11):** the objects the server rejects that
+  earlier milestones recorded as rule ideas and known gaps, from values in the wrong
+  case to requests without limits and annotation keys.
 
 ## Non-goals (for now)
 
