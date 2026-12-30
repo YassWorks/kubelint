@@ -19,6 +19,12 @@ const ALLOWED_VALUES: &[(&str, &str, &[&str], Empty)] = &[
         Empty::Defaulted,
     ),
     (
+        "io.k8s.api.core.v1.Container",
+        "terminationMessagePolicy",
+        TERMINATION_MESSAGE_POLICIES,
+        Empty::Defaulted,
+    ),
+    (
         "io.k8s.api.core.v1.ContainerPort",
         "protocol",
         PROTOCOLS,
@@ -34,6 +40,18 @@ const ALLOWED_VALUES: &[(&str, &str, &[&str], Empty)] = &[
         "io.k8s.api.core.v1.EphemeralContainer",
         "imagePullPolicy",
         PULL_POLICIES,
+        Empty::Defaulted,
+    ),
+    (
+        "io.k8s.api.core.v1.EphemeralContainer",
+        "terminationMessagePolicy",
+        TERMINATION_MESSAGE_POLICIES,
+        Empty::Defaulted,
+    ),
+    (
+        "io.k8s.api.core.v1.PodSpec",
+        "dnsPolicy",
+        &["ClusterFirst", "ClusterFirstWithHostNet", "Default", "None"],
         Empty::Defaulted,
     ),
     (
@@ -93,6 +111,7 @@ const ALLOWED_VALUES: &[(&str, &str, &[&str], Empty)] = &[
 ];
 
 const PULL_POLICIES: &[&str] = &["Always", "IfNotPresent", "Never"];
+const TERMINATION_MESSAGE_POLICIES: &[&str] = &["FallbackToLogsOnError", "File"];
 const TRAFFIC_POLICIES: &[&str] = &["Cluster", "Local"];
 const PROTOCOLS: &[&str] = &["SCTP", "TCP", "UDP"];
 

@@ -110,11 +110,11 @@ more than that, and some of it is out of reach for a static tool.
   [rule page](../rules/KL1103.md) lists them all. An empty string or list in one of
   these fields, such as `name: ""`, counts as missing.
 - **Allowed values beyond a checked list.** KL1106 checks a container's
-  `imagePullPolicy`, a pod `restartPolicy` (by kind for a pod template, and by
-  `podFailurePolicy` in a Job or CronJob), a container `restartPolicy`, the `protocol`
-  of a port, a volume mount's `mountPropagation`, and the Service `type`, traffic
-  policies, `ipFamilyPolicy` and `sessionAffinity`. Other fields with a fixed set of
-  values, such as `dnsPolicy`, are not checked yet.
+  `imagePullPolicy` and `terminationMessagePolicy`, a pod `restartPolicy` (by kind for
+  a pod template, and by `podFailurePolicy` in a Job or CronJob) and `dnsPolicy`, a
+  container `restartPolicy`, the `protocol` of a port, a volume mount's
+  `mountPropagation`, and the Service `type`, traffic policies, `ipFamilyPolicy` and
+  `sessionAffinity`. Other fields with a fixed set of values are not checked yet.
 - **Whether a group version is served.** An alpha or beta API that a cluster must enable
   is checked like any other, although a default API server does not serve it.
 - **Everything that needs the cluster:** admission webhooks, policies, quotas, objects

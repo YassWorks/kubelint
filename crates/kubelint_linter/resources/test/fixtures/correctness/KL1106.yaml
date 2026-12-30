@@ -911,3 +911,123 @@ spec:
   externalTrafficPolicy: ""
   selector: {app: web}
   ports: [{port: 80}]
+---
+# Reported: a DNS policy in the wrong case, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dns-policy
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      dnsPolicy: clusterfirst
+      containers:
+        - name: web
+          image: nginx:1.27
+---
+# Reported: a termination message policy in the wrong case in an init container, in
+# flow style, and one that does not exist in a container.
+apiVersion: v1
+kind: Pod
+metadata: {name: termination-message-policy}
+spec:
+  initContainers: [{name: setup, image: "busybox:1.36", terminationMessagePolicy: file}]
+  containers:
+    - name: web
+      image: nginx:1.27
+      terminationMessagePolicy: Logs
+---
+# Reported: an ephemeral container termination message policy in the wrong case.
+# e2e-skip: the server refuses ephemeral containers on create
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-termination-message-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+  ephemeralContainers:
+    - name: debug
+      image: busybox:1.36
+      terminationMessagePolicy: file
+---
+# Not reported: every allowed DNS policy and termination message policy.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-cluster-first
+spec:
+  dnsPolicy: ClusterFirst
+  containers:
+    - name: web
+      image: nginx:1.27
+      terminationMessagePolicy: File
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-cluster-first-with-host-net
+spec:
+  dnsPolicy: ClusterFirstWithHostNet
+  containers:
+    - name: web
+      image: nginx:1.27
+      terminationMessagePolicy: FallbackToLogsOnError
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-default
+spec:
+  dnsPolicy: Default
+  containers: [{name: web, image: "nginx:1.27"}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: dns-none
+spec:
+  dnsPolicy: None
+  dnsConfig: {nameservers: [10.0.0.10]}
+  containers: [{name: web, image: "nginx:1.27"}]
+---
+# Not reported: an empty DNS policy and termination message policy, which the server
+# replaces with the default, and null ones, which it reads as unset.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: empty-dns-policy
+spec:
+  dnsPolicy: ""
+  initContainers: [{name: setup, image: "busybox:1.36", terminationMessagePolicy: ~}]
+  containers:
+    - name: web
+      image: nginx:1.27
+      terminationMessagePolicy: ""
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: null-dns-policy
+spec:
+  dnsPolicy:
+  containers: [{name: web, image: "nginx:1.27"}]
+---
+# Not reported: a DNS policy and a termination message policy with a template
+# placeholder, whose final text is unknown.
+# e2e-skip: the server reads the placeholder as the value
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placeholder-policies
+spec:
+  dnsPolicy: "${DNS_POLICY}"
+  containers:
+    - name: web
+      image: nginx:1.27
+      terminationMessagePolicy: "{{ .Values.policy }}"
