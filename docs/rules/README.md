@@ -70,7 +70,7 @@ and those references must stay valid and readable across releases.
 | KL1010 | `invalid-label` | on | error | implemented | M2 | A label key or value that breaks Kubernetes' label syntax, or a label value that YAML reads as a number or boolean. |
 | KL1011 | `duplicate-env-name` | on | warning | implemented | M2 | The same env var name is set twice in one container; only the last one wins. |
 | KL1012 | `empty-selector` | on | error | implemented | M6 | A Deployment, ReplicaSet, DaemonSet or StatefulSet whose `spec.selector` has no labels and no expressions. |
-| KL1013 | `request-limit-mismatch` | on | error | implemented | M10 | A container or pod-level request above its limit for the same resource, or different from it for a resource a node cannot overcommit (an extended resource or huge pages). |
+| KL1013 | `request-limit-mismatch` | on | error | implemented | M10 | A container or pod-level request above its limit for the same resource, or different from it or without one for a resource a node cannot overcommit (an extended resource or huge pages). |
 | KL1014 | `zero-surge-and-unavailable` | on | error | implemented | M10 | A Deployment or DaemonSet rolling update whose `maxSurge` and `maxUnavailable` are both 0 or `0%`, counting a DaemonSet's default `maxSurge` of 0. |
 | KL1101 | `unknown-field` | on | error | implemented | M4 | A field that does not exist in the schema, with a "did you mean" suggestion. |
 | KL1102 | `invalid-field-type` | on | error | implemented | M4 | A value of the wrong type (string where an integer is expected, and so on). |

@@ -116,7 +116,7 @@ editor and release gaps fit milestones about those areas).
 
 - [x] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
   which the server checks against fixed sets (`clusterfirst` and `file` are rejected)
-- [ ] KL1013 for a request without a limit for a resource a node cannot overcommit
+- [x] KL1013 for a request without a limit for a resource a node cannot overcommit
   (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable
   resources`)
 - [ ] KL1013 for a container limit above the pod-level limit of the same resource
@@ -354,6 +354,11 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   containers, which the server refuses on create.
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
+- KL1013 skips a pod-level huge pages request without a limit whenever a container
+  sets that limit, as a 1.37 or 1.38 Pod gets it from its containers. A 1.35 or 1.36
+  server rejects such a Pod, and a 1.38 server rejects such a Deployment pod template
+  (`Limit must be set for non overcommitable resources`). A rule for it must follow the
+  version and the kind.
 - KL3005, which is off by default, asks for 2 or more `replicas` on a workload whose
   `replicas: 1` KL3008 asks to remove.
 - KL1008 is silent on a `metadata.namespace` made of spaces, which the server answers

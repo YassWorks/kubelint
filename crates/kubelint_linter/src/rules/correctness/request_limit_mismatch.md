@@ -3,7 +3,10 @@
 Reports a container or pod-level `resources` block whose request for a resource is above
 its limit for the same resource. For a resource that a node cannot overcommit, an
 extended resource such as `nvidia.com/gpu` or huge pages (`hugepages-2Mi`), it also
-reports a request below the limit.
+reports a request below the limit, and a request without a limit. A request whose value
+is null is not reported: kubectl drops it. Nor is a pod-level huge pages request without
+a limit when a container sets a limit for the same huge pages: from Kubernetes 1.37 a
+Pod gets that limit from its containers.
 
 ## Why it matters
 
@@ -12,8 +15,10 @@ container may use, so a request above the limit cannot be met. The API server re
 the object (`must be less than or equal to cpu limit of 1`).
 
 A node cannot overcommit extended resources and huge pages, so the server requires
-their request and limit to be equal (`must be equal to nvidia.com/gpu limit of 1`). A
-request that is left out takes the value of the limit.
+their request and limit to be equal (`must be equal to nvidia.com/gpu limit of 1`), and
+rejects a request without a limit (`Limit must be set for non overcommitable
+resources`). A request that is left out takes the value of the limit, so writing only
+the limit is enough.
 
 Quantities are compared by value, as the server compares them: `1` equals `1000m`, and
 `1Gi` (1024 × 1024 × 1024 bytes) is above `1G` (1000 × 1000 × 1000 bytes). A YAML
