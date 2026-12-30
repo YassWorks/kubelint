@@ -2,8 +2,8 @@
 
 Reports a CPU, memory or storage amount that the API server rejects, in container and
 pod resources, pod overhead, `emptyDir.sizeLimit`, persistent volume claims, resource
-quotas and limit ranges: one that is not a valid Kubernetes quantity, and a negative
-one where the server checks the sign.
+quotas and limit ranges: one that is not a valid Kubernetes quantity, a negative one
+where the server checks the sign, and a claim that requests zero `storage`.
 
 ## Why it matters
 
@@ -20,6 +20,10 @@ limit of a container or a pod, a negative pod overhead, `emptyDir.sizeLimit`, re
 quota and requested claim `storage`. It accepts a negative value on its own in the
 `max`, `min`, `default` and `defaultRequest` of a limit range, in the `limits` of a
 claim and in its requests other than `storage`, so this rule leaves those alone.
+
+A persistent volume claim, or a StatefulSet's claim template, must request more than
+zero `storage` (`must be greater than zero`), in any spelling: `0`, `0Gi` and `-0` are
+all zero. A claim's `storage` limit and the other amounts above may be zero.
 
 ## Example
 

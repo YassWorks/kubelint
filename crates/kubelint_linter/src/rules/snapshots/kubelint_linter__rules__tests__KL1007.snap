@@ -247,4 +247,25 @@ error[KL1007]: negative quantity `-1e-30` for `cpu`: an amount cannot be below z
     |              ^^^^^^^^
   = help: remove the minus sign
 
-35 finding(s) in 27 object(s)
+error[KL1007]: zero quantity `0` for `storage`: a claim must request some storage
+   --> correctness/KL1007.yaml:425:16
+    |
+425 |       storage: 0
+    |                ^
+  = help: request the size the volume needs, such as `1Gi`
+
+error[KL1007]: zero quantity `0Gi` for `storage`: a claim must request some storage
+   --> correctness/KL1007.yaml:437:120
+    |
+437 |   volumeClaimTemplates: [{metadata: {name: data}, spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 0Gi}}}}]
+    |                                                                                                                        ^^^
+  = help: request the size the volume needs, such as `1Gi`
+
+error[KL1007]: zero quantity `-0.0` for `storage`: a claim must request some storage
+   --> correctness/KL1007.yaml:448:16
+    |
+448 |       storage: "-0.0"
+    |                ^^^^^^
+  = help: request the size the volume needs, such as `1Gi`
+
+38 finding(s) in 34 object(s)

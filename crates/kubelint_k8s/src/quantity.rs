@@ -135,7 +135,20 @@ impl<'a> Quantity<'a> {
     /// assert!(!Quantity::parse("-0.0Mi").unwrap().is_negative());
     /// ```
     pub fn is_negative(&self) -> bool {
-        self.number.starts_with('-') && self.number.bytes().any(|b| matches!(b, b'1'..=b'9'))
+        self.number.starts_with('-') && !self.is_zero()
+    }
+
+    /// Whether the value is zero, in any spelling: `0`, `-0`, `0.0Mi`, `0e3`.
+    ///
+    /// ```
+    /// use kubelint_k8s::Quantity;
+    ///
+    /// assert!(Quantity::parse("-0.0Mi").unwrap().is_zero());
+    /// assert!(Quantity::parse("0e3").unwrap().is_zero());
+    /// assert!(!Quantity::parse("0.0000000001").unwrap().is_zero());
+    /// ```
+    pub fn is_zero(&self) -> bool {
+        !self.number.bytes().any(|b| matches!(b, b'1'..=b'9'))
     }
 }
 
