@@ -472,6 +472,19 @@ spec:
     requests:
       storage: "0.0000000001"
 ---
+# Not reported: a null storage request, which the server drops and then reports as
+# missing.
+# e2e-skip: the server answers `spec.resources[storage]: Required value`, a check this rule does not make
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: null-storage-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: ~
+---
 # Not reported: zero container requests and a zero resource quota, which the server
 # accepts.
 apiVersion: v1

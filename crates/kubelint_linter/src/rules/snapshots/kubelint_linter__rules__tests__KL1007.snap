@@ -268,4 +268,4 @@ error[KL1007]: zero quantity `-0.0` for `storage`: a claim must request some sto
     |                ^^^^^^
   = help: request the size the volume needs, such as `1Gi`
 
-38 finding(s) in 34 object(s)
+38 finding(s) in 35 object(s)

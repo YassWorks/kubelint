@@ -186,3 +186,30 @@ fn values_beyond_what_kubernetes_keeps_exactly() {
         assert_eq!(quantity.as_nanos(), None, "{text}");
     }
 }
+
+#[test]
+fn signs() {
+    use Ordering::{Equal, Greater, Less};
+    let cases: &[(&str, Ordering)] = &[
+        ("0", Equal),
+        ("+0", Equal),
+        ("-0", Equal),
+        (".0", Equal),
+        ("0.", Equal),
+        ("0E0", Equal),
+        (".0e5", Equal),
+        ("0e-5", Equal),
+        ("0Ei", Equal),
+        ("-0.0Mi", Equal),
+        ("1n", Greater),
+        ("0.0000000001", Greater),
+        ("1e-30", Greater),
+        ("+10Gi", Greater),
+        ("-1e-30", Less),
+        ("-0.5", Less),
+    ];
+    for &(text, expected) in cases {
+        let quantity = Quantity::parse(text).expect("a valid quantity");
+        assert_eq!(quantity.sign(), expected, "{text}");
+    }
+}

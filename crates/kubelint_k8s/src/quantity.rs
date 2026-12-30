@@ -1,3 +1,4 @@
+use std::cmp::Ordering;
 use std::fmt;
 
 /// A parsed resource quantity: a signed decimal number and a suffix.
@@ -135,20 +136,28 @@ impl<'a> Quantity<'a> {
     /// assert!(!Quantity::parse("-0.0Mi").unwrap().is_negative());
     /// ```
     pub fn is_negative(&self) -> bool {
-        self.number.starts_with('-') && !self.is_zero()
+        self.sign() == Ordering::Less
     }
 
-    /// Whether the value is zero, in any spelling: `0`, `-0`, `0.0Mi`, `0e3`.
+    /// How the value compares with zero. Every spelling of zero is zero: `0`, `-0`,
+    /// `0.0Mi`, `0e3`.
     ///
     /// ```
+    /// use std::cmp::Ordering;
     /// use kubelint_k8s::Quantity;
     ///
-    /// assert!(Quantity::parse("-0.0Mi").unwrap().is_zero());
-    /// assert!(Quantity::parse("0e3").unwrap().is_zero());
-    /// assert!(!Quantity::parse("0.0000000001").unwrap().is_zero());
+    /// assert_eq!(Quantity::parse("-0.0Mi").unwrap().sign(), Ordering::Equal);
+    /// assert_eq!(Quantity::parse("0.0000000001").unwrap().sign(), Ordering::Greater);
+    /// assert_eq!(Quantity::parse("-1n").unwrap().sign(), Ordering::Less);
     /// ```
-    pub fn is_zero(&self) -> bool {
-        !self.number.bytes().any(|b| matches!(b, b'1'..=b'9'))
+    pub fn sign(&self) -> Ordering {
+        if !self.number.bytes().any(|b| matches!(b, b'1'..=b'9')) {
+            Ordering::Equal
+        } else if self.number.starts_with('-') {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        }
     }
 }
 

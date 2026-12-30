@@ -61,47 +61,39 @@ pub(super) struct QuantityValue<'a> {
     pub(super) bound: Bound,
 }
 
-/// The smallest value the server accepts for a quantity.
+/// The values the server accepts for a quantity.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Bound {
     Any,
     NonNegative,
+    /// Above zero. Only a claim's `storage` request: its other requests take any value.
     Positive,
-}
-
-/// Which values of a resource list the server wants to be zero or more.
-#[derive(Clone, Copy)]
-enum Sign {
-    Any,
-    NonNegative,
-    /// Above zero for `storage`, any value for the others, in the `requests` of a claim.
-    StorageRequest,
 }
 
 /// The quantities this rule checks.
 pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
     let kind = object.builtin_kind();
-    let mut lists: Vec<(&Node, Sign)> = Vec::new();
+    let mut lists: Vec<(&Node, Bound)> = Vec::new();
     let mut single: Vec<QuantityValue<'_>> = Vec::new();
     if let Some(pod) = object.pod_spec() {
         for container in pod.containers() {
             push_requirements(
                 &mut lists,
                 container.resources(),
-                Sign::NonNegative,
-                Sign::NonNegative,
+                Bound::NonNegative,
+                Bound::NonNegative,
             );
         }
         push_requirements(
             &mut lists,
             pod.node().get("resources"),
-            Sign::NonNegative,
-            Sign::NonNegative,
+            Bound::NonNegative,
+            Bound::NonNegative,
         );
         lists.extend(
             pod.node()
                 .get("overhead")
-                .map(|list| (list, Sign::NonNegative)),
+                .map(|list| (list, Bound::NonNegative)),
         );
         for volume in pod.volumes() {
             if let Some(size) = volume.get_path(&["emptyDir", "sizeLimit"]) {
@@ -118,8 +110,8 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                 push_requirements(
                     &mut lists,
                     template.get_path(&["spec", "resources"]),
-                    Sign::StorageRequest,
-                    Sign::Any,
+                    Bound::Positive,
+                    Bound::Any,
                 );
             }
         }
@@ -129,8 +121,8 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                 push_requirements(
                     &mut lists,
                     object.node().get_path(&["spec", "resources"]),
-                    Sign::StorageRequest,
-                    Sign::Any,
+                    Bound::Positive,
+                    Bound::Any,
                 );
             }
             Some(BuiltinKind::ResourceQuota) => {
@@ -138,7 +130,7 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                     object
                         .node()
                         .get_path(&["spec", "hard"])
-                        .map(|list| (list, Sign::NonNegative)),
+                        .map(|list| (list, Bound::NonNegative)),
                 );
             }
             Some(BuiltinKind::LimitRange) => {
@@ -148,20 +140,19 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                         LIMIT_RANGE_FIELDS
                             .iter()
                             .filter_map(|field| item.get(field))
-                            .map(|list| (list, Sign::Any)),
+                            .map(|list| (list, Bound::Any)),
                     );
                 }
             }
             _ => {}
         }
     }
-    for (list, sign) in lists {
+    for (list, bound) in lists {
         for entry in list.entries() {
             if let Some(resource) = entry.key.as_str() {
-                let bound = match sign {
-                    Sign::NonNegative => Bound::NonNegative,
-                    Sign::StorageRequest if resource == "storage" => Bound::Positive,
-                    Sign::Any | Sign::StorageRequest => Bound::Any,
+                let bound = match bound {
+                    Bound::Positive if resource != "storage" => Bound::Any,
+                    bound => bound,
                 };
                 single.push(QuantityValue {
                     value: &entry.value,
@@ -176,10 +167,10 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
 
 /// Adds the `requests` and `limits` lists of a `resources` block.
 fn push_requirements<'a>(
-    lists: &mut Vec<(&'a Node, Sign)>,
+    lists: &mut Vec<(&'a Node, Bound)>,
     resources: Option<&'a Node>,
-    requests: Sign,
-    limits: Sign,
+    requests: Bound,
+    limits: Bound,
 ) {
     let Some(resources) = resources else {
         return;
@@ -195,25 +186,18 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
     let text = scalar.value.as_str();
     // Kubernetes trims surrounding whitespace before parsing (`Quantity.UnmarshalJSON`).
     let trimmed = text.trim();
-    let (sign, problem) = match scalar.resolve_kubernetes() {
-        ResolvedScalar::Null => (Ordering::Greater, None),
-        ResolvedScalar::Uint(number) => (number.cmp(&0), None),
-        ResolvedScalar::Int(number) => (number.cmp(&0), None),
+    let sign = match scalar.resolve_kubernetes() {
+        // A null entry is dropped, and a missing `storage` is a check this rule does not make.
+        ResolvedScalar::Null => Ok(Ordering::Greater),
+        ResolvedScalar::Uint(number) => Ok(number.cmp(&0)),
+        ResolvedScalar::Int(number) => Ok(number.cmp(&0)),
         ResolvedScalar::Float(number) if number.is_finite() => {
-            (number.partial_cmp(&0.0).unwrap_or(Ordering::Equal), None)
+            Ok(number.partial_cmp(&0.0).unwrap_or(Ordering::Equal))
         }
-        ResolvedScalar::Float(_) => (
-            Ordering::Equal,
-            Some(("it is not a finite number".to_owned(), None)),
-        ),
-        ResolvedScalar::Bool(_) => (
-            Ordering::Equal,
-            Some(("YAML reads it as a boolean".to_owned(), None)),
-        ),
+        ResolvedScalar::Float(_) => Err(("it is not a finite number".to_owned(), None)),
+        ResolvedScalar::Bool(_) => Err(("YAML reads it as a boolean".to_owned(), None)),
         ResolvedScalar::String => match Quantity::parse(trimmed) {
-            Ok(parsed) if parsed.is_negative() => (Ordering::Less, None),
-            Ok(parsed) if parsed.is_zero() => (Ordering::Equal, None),
-            Ok(_) => (Ordering::Greater, None),
+            Ok(parsed) => Ok(parsed.sign()),
             Err(error) => {
                 let help = match error {
                     QuantityError::InvalidSuffix(suffix) => {
@@ -221,32 +205,34 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
                     }
                     QuantityError::Empty | QuantityError::InvalidNumber => None,
                 };
-                (Ordering::Equal, Some((error.to_string(), help)))
+                Err((error.to_string(), help))
             }
         },
     };
-    let diagnostic = if let Some((reason, help)) = problem {
-        cx.diagnostic(
-            quantity.value.range,
-            invalid(text, quantity.resource, &reason),
-        )
-        .with_help(help.as_deref().unwrap_or(GENERIC_HELP))
-    } else if sign == Ordering::Less && quantity.bound != Bound::Any {
-        let message = format!(
-            "negative quantity `{trimmed}` for `{}`: an amount cannot be below zero",
-            quantity.resource
-        );
-        cx.diagnostic(quantity.value.range, message)
-            .with_help("remove the minus sign")
-    } else if sign == Ordering::Equal && quantity.bound == Bound::Positive {
-        let message = format!(
-            "zero quantity `{trimmed}` for `{}`: a claim must request some storage",
-            quantity.resource
-        );
-        cx.diagnostic(quantity.value.range, message)
-            .with_help("request the size the volume needs, such as `1Gi`")
-    } else {
-        return;
+    let diagnostic = match sign {
+        Err((reason, help)) => cx
+            .diagnostic(
+                quantity.value.range,
+                invalid(text, quantity.resource, &reason),
+            )
+            .with_help(help.as_deref().unwrap_or(GENERIC_HELP)),
+        Ok(Ordering::Less) if quantity.bound != Bound::Any => {
+            let message = format!(
+                "negative quantity `{trimmed}` for `{}`: an amount cannot be below zero",
+                quantity.resource
+            );
+            cx.diagnostic(quantity.value.range, message)
+                .with_help("remove the minus sign")
+        }
+        Ok(Ordering::Equal) if quantity.bound == Bound::Positive => {
+            let message = format!(
+                "zero quantity `{trimmed}` for `{}`: a claim must request some storage",
+                quantity.resource
+            );
+            cx.diagnostic(quantity.value.range, message)
+                .with_help("request the size the volume needs, such as `1Gi`")
+        }
+        Ok(_) => return,
     };
     cx.report(diagnostic);
 }
