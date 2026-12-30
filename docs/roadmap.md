@@ -114,7 +114,7 @@ objects (KL3006 to KL3008 shipped in M10 on 2026-12-29, and their noise on real
 repositories is not known yet); folding every known gap into this milestone (the CLI,
 editor and release gaps fit milestones about those areas).
 
-- [ ] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
+- [x] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
   which the server checks against fixed sets (`clusterfirst` and `file` are rejected)
 - [ ] KL1013 for a request without a limit for a resource a node cannot overcommit
   (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable

@@ -247,4 +247,25 @@ error[KL1106]: `subsets[0].ports[0].protocol` of Endpoints `endpoints-protocol` 
     |                   ^^^
   = help: did you mean `TCP`? The values are `SCTP`, `TCP`, `UDP`
 
-35 finding(s) in 69 object(s)
+error[KL1106]: `spec.template.spec.dnsPolicy` of Deployment `dns-policy` cannot be `clusterfirst`
+   --> correctness/KL1106.yaml:927:18
+    |
+927 |       dnsPolicy: clusterfirst
+    |                  ^^^^^^^^^^^^
+  = help: did you mean `ClusterFirst`? The values are `ClusterFirst`, `ClusterFirstWithHostNet`, `Default`, `None`
+
+error[KL1106]: `spec.initContainers[0].terminationMessagePolicy` of Pod `termination-message-policy` cannot be `file`
+   --> correctness/KL1106.yaml:938:83
+    |
+938 |   initContainers: [{name: setup, image: "busybox:1.36", terminationMessagePolicy: file}]
+    |                                                                                   ^^^^
+  = help: did you mean `File`? The values are `FallbackToLogsOnError`, `File`
+
+error[KL1106]: `spec.containers[0].terminationMessagePolicy` of Pod `termination-message-policy` cannot be `Logs`
+   --> correctness/KL1106.yaml:942:33
+    |
+942 |       terminationMessagePolicy: Logs
+    |                                 ^^^^
+  = help: use one of `FallbackToLogsOnError`, `File`
+
+38 finding(s) in 78 object(s)
