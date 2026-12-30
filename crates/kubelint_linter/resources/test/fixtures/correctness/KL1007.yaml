@@ -412,3 +412,98 @@ metadata:
   name: settings
 data:
   memory: 512mb
+---
+# Reported: a claim that requests zero storage, as a YAML number.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zero-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 0
+---
+# Reported: a claim template that requests zero storage with a suffix, in flow style.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: zero-template}
+spec:
+  serviceName: db
+  selector: {matchLabels: {app: db}}
+  template:
+    metadata: {labels: {app: db}}
+    spec: {containers: [{name: db, image: "postgres:17"}]}
+  volumeClaimTemplates: [{metadata: {name: data}, spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 0Gi}}}}]
+---
+# Reported: a claim that requests negative zero storage, which is zero.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: negative-zero-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: "-0.0"
+---
+# Not reported: a claim with a zero storage limit and a zero request of another
+# resource, and a claim that requests less than a nano, which Kubernetes rounds up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: zero-limit-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+      example.com/iops: 0
+    limits:
+      storage: 0
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: tiny-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: "0.0000000001"
+---
+# Not reported: a null storage request, which the server drops and then reports as
+# missing.
+# e2e-skip: the server answers `spec.resources[storage]: Required value`, a check this rule does not make
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: null-storage-claim
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: ~
+---
+# Not reported: zero container requests and a zero resource quota, which the server
+# accepts.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: zero-requests
+spec:
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests:
+        cpu: 0
+        memory: "0"
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: zero-quota
+spec:
+  hard:
+    requests.storage: 0

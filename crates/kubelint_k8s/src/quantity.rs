@@ -1,3 +1,4 @@
+use std::cmp::Ordering;
 use std::fmt;
 
 /// A parsed resource quantity: a signed decimal number and a suffix.
@@ -135,7 +136,28 @@ impl<'a> Quantity<'a> {
     /// assert!(!Quantity::parse("-0.0Mi").unwrap().is_negative());
     /// ```
     pub fn is_negative(&self) -> bool {
-        self.number.starts_with('-') && self.number.bytes().any(|b| matches!(b, b'1'..=b'9'))
+        self.sign() == Ordering::Less
+    }
+
+    /// How the value compares with zero. Every spelling of zero is zero: `0`, `-0`,
+    /// `0.0Mi`, `0e3`.
+    ///
+    /// ```
+    /// use std::cmp::Ordering;
+    /// use kubelint_k8s::Quantity;
+    ///
+    /// assert_eq!(Quantity::parse("-0.0Mi").unwrap().sign(), Ordering::Equal);
+    /// assert_eq!(Quantity::parse("0.0000000001").unwrap().sign(), Ordering::Greater);
+    /// assert_eq!(Quantity::parse("-1n").unwrap().sign(), Ordering::Less);
+    /// ```
+    pub fn sign(&self) -> Ordering {
+        if !self.number.bytes().any(|b| matches!(b, b'1'..=b'9')) {
+            Ordering::Equal
+        } else if self.number.starts_with('-') {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        }
     }
 }
 

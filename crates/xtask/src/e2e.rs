@@ -197,7 +197,7 @@ pub const CHECKS: &[Check] = &[
         needles: &[
             "quantities must match the regular expression",
             "must be greater than or equal to 0",
-            "storage]: Invalid value: \"-*\": must be greater than zero",
+            "storage]: Invalid value: \"*\": must be greater than zero",
             "emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
         ],
     },

@@ -121,7 +121,7 @@ editor and release gaps fit milestones about those areas).
   resources`)
 - [ ] KL1013 for a container limit above the pod-level limit of the same resource
   (`must be less than or equal to pod limits of`), with its catalog row widened
-- [ ] KL1007 for a PersistentVolumeClaim or claim template that requests zero
+- [x] KL1007 for a PersistentVolumeClaim or claim template that requests zero
   `storage` (`must be greater than zero`), with its catalog row widened from CPU and
   memory values
 - [ ] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
