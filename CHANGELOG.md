@@ -4,6 +4,29 @@ Every release of kubelint, newest first. The nightly release workflow writes thi
 
 Older releases are listed on the [releases page](https://github.com/YassWorks/kubelint/releases).
 
+## [0.45.0] - 2026-12-30
+
+### Features
+
+- add KL3008 autoscaled-replicas (#289)
+- add KL3007 unmatched-service-selector (#288)
+- add KL3006 blocking-disruption-budget (#287)
+- add KL1014 zero-surge-and-unavailable (#280)
+- add KL1013 request-limit-mismatch (#279)
+- report negative resource quantities in KL1007 (#278)
+
+### Fixes
+
+- type a scalar by its explicit tag, as kubectl does (#285)
+
+### Performance
+
+- stop quadratic slowdowns on duplicate objects and \' escapes (#286)
+
+### Other changes
+
+- ask for code actions again when VS Code cancels the request (#282)
+
 ## [0.44.1] - 2026-12-28
 
 ### Fixes
