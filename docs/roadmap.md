@@ -116,7 +116,7 @@ editor and release gaps fit milestones about those areas).
 
 - [x] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
   which the server checks against fixed sets (`clusterfirst` and `file` are rejected)
-- [ ] KL1013 for a request without a limit for a resource a node cannot overcommit
+- [x] KL1013 for a request without a limit for a resource a node cannot overcommit
   (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable
   resources`)
 - [ ] KL1013 for a container limit above the pod-level limit of the same resource

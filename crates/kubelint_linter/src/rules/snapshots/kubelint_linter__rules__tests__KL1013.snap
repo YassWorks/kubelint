@@ -123,4 +123,39 @@ error[KL1013]: `example.com/gpu` request `2_000` of container `app` is above its
     |                          ------ limit set here
   = help: set the request equal to the limit, or remove the request: it defaults to the limit
 
-11 finding(s) in 18 object(s)
+error[KL1013]: `nvidia.com/gpu` request `1` of container `train` has no limit, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:325:15
+    |
+325 |               nvidia.com/gpu: 1
+    |               ^^^^^^^^^^^^^^
+  = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
+
+error[KL1013]: `hugepages-2Mi` request `2Mi` of container `setup` has no limit, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:333:80
+    |
+333 |     - {name: setup, image: "busybox:1.36", resources: {requests: {memory: 1Gi, hugepages-2Mi: 2Mi}, limits: {}}}
+    |                                                                                ^^^^^^^^^^^^^
+  = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
+
+error[KL1013]: `example.com/fpga` request `0` of container `warm` has no limit, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:344:66
+    |
+344 |     - {name: warm, image: "busybox:1.36", resources: {requests: {example.com/fpga: "0"}, limits: {example.com/fpga: ~}}}
+    |                                                                  ^^^^^^^^^^^^^^^^
+  = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
+
+error[KL1013]: `hugepages-1Gi` request `1Gi` of the pod has no limit, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:353:29
+    |
+353 |     requests: {memory: 1Gi, hugepages-1Gi: 1Gi}
+    |                             ^^^^^^^^^^^^^
+  = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
+
+error[KL1013]: `example.com/gpu` request `1` of container `app` has no limit, and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:369:20
+    |
+369 |         requests: {example.com/gpu: 1}
+    |                    ^^^^^^^^^^^^^^^
+  = help: set a limit equal to the request, or move the value to `limits`: the request defaults to it
+
+16 finding(s) in 25 object(s)

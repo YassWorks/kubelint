@@ -4,14 +4,14 @@ use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::Quantity;
-use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
+use kubelint_yaml::{Node, NodeKind, ResolvedScalar, has_placeholder};
 
 use crate::rules::container_subject;
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a request above the limit of the same resource, in a container or in the
-/// pod-level `resources`, and a request that differs from its limit for a resource the
-/// server does not let a node overcommit (an extended resource such as
+/// pod-level `resources`, and a request that differs from its limit or has none for a
+/// resource the server does not let a node overcommit (an extended resource such as
 /// `nvidia.com/gpu`, or `hugepages-<size>`).
 ///
 /// Quantities are compared exactly, as `resource.Quantity.Cmp` does, and YAML numbers
@@ -28,7 +28,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource request above its limit, or different from it where the resource cannot be overcommitted.",
+    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted.",
     explanation: include_str!("request_limit_mismatch.md"),
 };
 
@@ -53,24 +53,38 @@ impl Rule for RequestLimitMismatch {
 }
 
 fn check_requirements(cx: &mut ObjectContext<'_>, resources: Option<&Node>, subject: &str) {
-    let Some(resources) = resources else {
+    let Some(requests) = resources.and_then(|resources| resources.get("requests")) else {
         return;
     };
-    let (Some(requests), Some(limits)) = (resources.get("requests"), resources.get("limits"))
-    else {
-        return;
-    };
+    let limits = resources.and_then(|resources| resources.get("limits"));
     for entry in requests.entries() {
         let Some(resource) = entry.key.as_str() else {
             continue;
         };
-        let Some(limit) = limits.get(resource) else {
-            continue;
-        };
-        let (Some(requested), Some(limited)) = (nanos(&entry.value), nanos(limit)) else {
+        let Some(requested) = nanos(&entry.value) else {
             continue;
         };
         let exact = !overcommit_allowed(resource);
+        let limit = limits
+            .and_then(|limits| limits.get(resource))
+            .filter(|limit| !limit.is_kubernetes_null());
+        let Some(limit) = limit else {
+            if exact && !has_placeholder(resource) {
+                let message = format!(
+                    "`{resource}` request `{}` of {subject} has no limit, and this resource \
+                     cannot be overcommitted",
+                    text(&entry.value)
+                );
+                cx.report(
+                    cx.diagnostic(entry.key.range, message)
+                        .with_help(HELP_NO_LIMIT),
+                );
+            }
+            continue;
+        };
+        let Some(limited) = nanos(limit) else {
+            continue;
+        };
         let relation = match requested.cmp(&limited) {
             Ordering::Greater => "is above",
             Ordering::Less if exact => "is below",
@@ -93,6 +107,9 @@ fn check_requirements(cx: &mut ObjectContext<'_>, resources: Option<&Node>, subj
 }
 
 const HELP_ABOVE: &str = "lower the request to the limit or below, or raise the limit";
+
+const HELP_NO_LIMIT: &str =
+    "set a limit equal to the request, or move the value to `limits`: the request defaults to it";
 
 const HELP_EXACT: &str =
     "set the request equal to the limit, or remove the request: it defaults to the limit";
