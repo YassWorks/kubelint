@@ -11,9 +11,8 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M10: Resources, rollouts and the objects around a workload.** The server's checks on
-resource quantities and rolling updates that kubelint misses, then reliability rules for
-a HorizontalPodAutoscaler, a PodDisruptionBudget and a Service next to their workload.
+**M11: The last of the server's rejections.** The objects a v1.38.0 server rejects that
+the rule ideas and known gaps list, each closed by a rule or a wider existing one.
 
 ## Done
 
@@ -80,54 +79,61 @@ a HorizontalPodAutoscaler, a PodDisruptionBudget and a Service next to their wor
   its gate is off by default, and its PR shows them on a server with the gate on), and
   the user docs page `user/pod-security.md` that maps
   every check to its rule.
+- **M10: Resources, rollouts and the objects around a workload** (2026-12-29). KL1007
+  for negative quantities; KL1013 for a request above its limit, or different from it
+  for a resource a node cannot overcommit; KL1014 for a rolling update with `maxSurge`
+  and `maxUnavailable` both 0; and the reliability rules KL3006 (a disruption budget
+  that allows no eviction, off by default), KL3007 (a Service that selects no pod
+  template of its file) and KL3008 (a workload that sets `replicas` while an autoscaler
+  in its file scales it).
 
-## M10: Resources, rollouts and the objects around a workload (target: 2027-04-15)
+## M11: The last of the server's rejections (target: 2027-01-31)
 
-kubelint knows each workload well, but not the limits the server puts on its numbers or
-the objects that work with it. A v1.38.0 server rejects a container whose `requests`
-exceed its `limits` (`must be less than or equal to cpu limit of 1`), a negative
-quantity (`must be greater than or equal to 0`) and a rolling update with `maxSurge`
-and `maxUnavailable` both 0 (``may not be 0 when `maxSurge` is 0``), and kubelint reports
-none of them. Next to the workload, a HorizontalPodAutoscaler, a PodDisruptionBudget
-and a Service can each be wrong in ways the server accepts: the workload's `replicas`
-resets the count the autoscaler chose, the budget refuses every eviction, or the Service
-routes to no pod. The end to end server runs no controllers, so each reliability rule's
-PR shows that behavior with `kube-controller-manager` started next to a scratch copy of
-`e2e-apiserver.sh` (downloaded like the server binaries), or cites the controller
-source where it cannot run.
+The rule ideas and known gaps hold a list of objects that a v1.38.0 server or kubectl
+rejects while kubelint reports nothing: a `dnsPolicy` or `terminationMessagePolicy` in
+the wrong case (`Unsupported value`), a request without a limit for a resource a node
+cannot overcommit, a container limit above the pod's, a claim for zero storage, a
+LimitRange ratio below 1, an annotation key that is not a qualified name
+(`metadata.annotations: Invalid value`), an `apiVersion` or `kind` that is not a string
+(kubectl answers `apiVersion isn't string type` before it sends anything), a built-in
+kind in the wrong case (`no kind "configmap" is registered`) and a StatefulSet
+`maxUnavailable` of 0 (`cannot be 0`). Each item closes one or two of them, with the end
+to end check of its fixture against a real API server of every version of the window,
+or an `# e2e-skip:` line for a case kubectl refuses before it sends the object.
 
-The correctness items come first, as they predict rejections. The reliability rules
-look only within one file, as KL1004 does, and each one is on by default only if a run
-over public manifest collections, like the 956 objects of M3, finds no false positive.
-Each such PR names the collections it ran on, so a later run can repeat it.
+**Why:** M4's goal in [`vision.md`](vision.md) is to catch everything the API server
+would reject, and every item here is a rejection someone met and recorded. M10 rejected
+a milestone of known gaps because they fit the milestones they touch, but these touch
+no planned milestone: they are the correctness checks left over once M4 to M10 shipped,
+so they would wait forever without one of their own. Each one is small, reads only the
+object it reports, and fits a rule that exists or a new code in the correctness range.
 
-**Why:** these are the problems a team meets after its manifests pass schema
-validation and Pod Security, and two of the three server checks were rule ideas
-already. Each one needs no cluster: the numbers and the objects are in the file.
+**Rejected:** a YAML layer milestone first (the decoding differences with kubectl are
+real, but rarer in written manifests than these values); more reliability rules across
+objects (KL3006 to KL3008 shipped in M10 on 2026-12-29, and their noise on real
+repositories is not known yet); folding every known gap into this milestone (the CLI,
+editor and release gaps fit milestones about those areas).
 
-**Rejected:** more `restricted` style rules (M9 covered every check of the policy); a
-milestone of known gaps (they are small and fit the milestones they touch); checks
-across files (KL1004 showed how noisy they are).
-
-- [x] KL1007 for a negative quantity in a container's `resources`, which the server
-  rejects (`must be greater than or equal to 0`), with its catalog row widened from
-  values that do not parse to values the server rejects (one rule for every wrong
-  quantity, so one code turns them off)
-- [x] A rule (KL1013) for a container or pod-level `resources` block whose `requests`
-  exceed its `limits` for the same resource (`must be less than or equal to cpu limit`),
-  or differ from them for a resource a node cannot overcommit (`must be equal to`)
-- [x] A rule (KL1014) for a Deployment or DaemonSet rolling update with `maxSurge` and
-  `maxUnavailable` both 0, numbers and percentages alike (``may not be 0 when
-  `maxSurge` is 0`` for a Deployment, `cannot be 0 when maxSurge is 0` for a DaemonSet)
-- [x] A reliability rule (KL3008) for a HorizontalPodAutoscaler whose target in the same
-  file sets `spec.replicas`, which a client side `kubectl apply` resets over the count
-  the autoscaler chose, and a server side apply rejects as a conflict
-- [x] A reliability rule (KL3006) for a PodDisruptionBudget that allows no disruption
-  (`maxUnavailable: 0` or `0%`, or `minAvailable: 100%`), so the eviction API, and with
-  it a node drain, refuses every ready pod it selects. Off by default: every such budget
-  in the corpus run was there on purpose
-- [x] A reliability rule (KL3007) for a Service whose selector matches none of the pod
-  templates in its file, when the file has the workload it was probably written for
+- [ ] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
+  which the server checks against fixed sets (`clusterfirst` and `file` are rejected)
+- [ ] KL1013 for a request without a limit for a resource a node cannot overcommit
+  (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable
+  resources`)
+- [ ] KL1013 for a container limit above the pod-level limit of the same resource
+  (`must be less than or equal to pod limits of`), with its catalog row widened
+- [ ] KL1007 for a PersistentVolumeClaim or claim template that requests zero
+  `storage` (`must be greater than zero`), with its catalog row widened from CPU and
+  memory values
+- [ ] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
+  1`), with its catalog row widened
+- [ ] A rule for an annotation key that is not a qualified name, which the server
+  rejects in `metadata.annotations` (a rule idea), with its catalog row and code
+- [ ] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
+  kubectl cannot decode, and for a built-in kind written in the wrong case
+  (`kind: configmap`)
+- [ ] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
+  a v1.38.0 server rejects and a v1.35.12 server creates, so the rule follows
+  `--kubernetes-version`
 
 ## Known gaps
 
@@ -286,9 +292,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL1001 passes a malformed `apiVersion` such as `apps/`, which the server answers with
   `the server could not find the requested resource`. The end to end check reads that
   answer as KL1001's for an empty `apiVersion`, so such a case would need a marker.
-- No rule reports an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
-  kubectl cannot decode, nor text that is not a time in a time field
-  (`creationTimestamp: "2024"` or `!!str 2024`), which the server rejects.
+- No rule reports text that is not a time in a time field (`creationTimestamp: "2024"`
+  or `!!str 2024`), which the server rejects.
 - KL1005 passes a selector that `kubectl apply` and `kubectl create` both reject, for
   different expressions: `Exists` and `DoesNotExist` on template labels set to null
   (apply drops them, create keeps them as `""`).
@@ -302,9 +307,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   a CertificateSigningRequest, APIService, ValidatingAdmissionPolicy,
   ValidatingAdmissionPolicyBinding, IPAddress, ServiceCIDR, FlowSchema or
   PriorityLevelConfiguration without one.
-- KL1106 does not check other fields with a fixed set of values yet, such as a pod's
-  `dnsPolicy` or a container's `terminationMessagePolicy`, which a v1.37.4 server
-  rejects in the wrong case (`clusterfirst`, `file`).
 - KL1106's help for a Service `externalTrafficPolicy` on a Service that is not
   reachable from outside the cluster (ClusterIP without `externalIPs`), or an
   `ipFamilyPolicy` on an ExternalName Service, suggests a value that the server also
@@ -355,8 +357,7 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
 - KL3005, which is off by default, asks for 2 or more `replicas` on a workload whose
   `replicas: 1` KL3008 asks to remove.
 - KL1008 is silent on a `metadata.namespace` made of spaces, which the server answers
-  with NotFound, and nothing reports a built-in kind written in the wrong case
-  (`kind: configmap`), which the server rejects.
+  with NotFound.
 - KL3003 is silent on image references the server accepts but no registry serves
   (`nginx:`, `:1.0`, `Nginx:1.0`, `nginx::1`, a short digest) and on the ones the server
   rejects (an empty image, leading or trailing whitespace).
@@ -384,13 +385,6 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one), although the server rejects the object while decoding (`cannot unmarshal
   number`) and never runs Pod Security. KL2019 skips such a list (`string_value`), and
   KL2006 could do the same.
-- KL1007 reports a negative requested claim `storage` but not a zero one, which the
-  server also rejects (`must be greater than zero`).
-- KL1007 does not report a LimitRange `maxLimitRequestRatio` below 1, which the server
-  rejects (`ratio -2 is less than 1`).
-- KL1014 does not check a StatefulSet, whose `updateStrategy.rollingUpdate.maxUnavailable:
-  0` a v1.38.0 server rejects (`Invalid value: 0: cannot be 0`) while a v1.35.12 server
-  creates it. A rule for it must follow the version.
 
 ### CLI and output
 
@@ -439,13 +433,6 @@ Not in the catalog yet. Add one to [`rules/README.md`](rules/README.md) with a r
 before building it.
 
 - Non-string values in `ConfigMap.data` and in annotations.
-- A request without a limit for a resource a node cannot overcommit: a v1.38.0 server
-  rejects `requests: {nvidia.com/gpu: 1}` alone (`Limit must be set for non
-  overcommitable resources`). KL1013 compares only a request that has a limit.
-- A container limit above the pod-level limit of the same resource (`must be less than
-  or equal to pod limits of`), which needs pod-level `resources` and container
-  `resources` in one pod.
-- Annotation key syntax.
 - An alpha or beta group version that a default API server does not serve (the 1.35
   OpenAPI documents list `certificates.k8s.io/v1alpha1` `ClusterTrustBundle`, and a
   default 1.35 server answers `no matches for kind`). The schema validator checks such
