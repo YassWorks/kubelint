@@ -202,11 +202,11 @@ const ANSWERS: &[(&str, bool, bool, &str, Option<&str>)] = &[
         false,
         QUANTITY,
         Some(
-            "not reported, but the server says quantities must match the regular expression or must be greater than or equal to 0 or storage]: Invalid value: \"-*\": must be greater than zero or emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
+            "not reported, but the server says quantities must match the regular expression or must be greater than or equal to 0 or storage]: Invalid value: \"*\": must be greater than zero or emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
         ),
     ),
     ("KL1007", true, false, NEGATIVE_STORAGE, None),
-    ("KL1007", false, false, ZERO_STORAGE, None),
+    ("KL1007", true, false, ZERO_STORAGE, None),
     ("KL1006", false, false, NAMELESS, None),
     ("KL1006", true, false, DUPLICATE, None),
     ("KL1006", false, false, DUPLICATE_VOLUME, None),
