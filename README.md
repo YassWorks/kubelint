@@ -8,7 +8,7 @@
 Kubernetes YAML.
 
 > **Status: early development.** Code merged to `main` is released automatically every
-> night, so versions move fast and anything may change before 1.0. Follow progress in
+> week, so versions move fast and anything may change before 1.0. Follow progress in
 > [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Quickstart

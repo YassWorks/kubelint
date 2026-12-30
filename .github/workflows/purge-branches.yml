@@ -1,6 +1,6 @@
 name: Purge branches
 
-# 03:43 UTC, away from the nightly release (00:17 UTC) and the daily routine (afternoon).
+# 03:43 UTC, away from the weekly release (00:17 UTC) and the daily routine (afternoon).
 on:
   schedule:
     - cron: "43 3 * * *"

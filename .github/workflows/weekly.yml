@@ -1,9 +1,9 @@
-name: Nightly release
+name: Weekly release
 
 # The tag this workflow pushes starts release.yml (docs/conventions.md#releases).
 on:
   schedule:
-    - cron: "17 0 * * *"
+    - cron: "17 0 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -22,8 +22,8 @@ env:
     .github/workflows/publish-marketplace.yml
 
 jobs:
-  nightly:
-    name: nightly
+  weekly:
+    name: weekly
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
