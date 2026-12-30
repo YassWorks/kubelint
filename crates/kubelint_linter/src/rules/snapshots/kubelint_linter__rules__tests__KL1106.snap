@@ -268,4 +268,11 @@ error[KL1106]: `spec.containers[0].terminationMessagePolicy` of Pod `termination
     |                                 ^^^^
   = help: use one of `FallbackToLogsOnError`, `File`
 
-38 finding(s) in 78 object(s)
+error[KL1106]: `spec.ephemeralContainers[0].terminationMessagePolicy` of Pod `ephemeral-termination-message-policy` cannot be `file`
+   --> correctness/KL1106.yaml:957:33
+    |
+957 |       terminationMessagePolicy: file
+    |                                 ^^^^
+  = help: did you mean `File`? The values are `FallbackToLogsOnError`, `File`
+
+39 finding(s) in 79 object(s)

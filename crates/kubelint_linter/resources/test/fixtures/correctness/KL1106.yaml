@@ -941,6 +941,21 @@ spec:
       image: nginx:1.27
       terminationMessagePolicy: Logs
 ---
+# Reported: an ephemeral container termination message policy in the wrong case.
+# e2e-skip: the server refuses ephemeral containers on create
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-termination-message-policy
+spec:
+  containers:
+    - name: web
+      image: nginx:1.27
+  ephemeralContainers:
+    - name: debug
+      image: busybox:1.36
+      terminationMessagePolicy: file
+---
 # Not reported: every allowed DNS policy and termination message policy.
 apiVersion: v1
 kind: Pod
