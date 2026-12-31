@@ -141,6 +141,48 @@ editor and release gaps fit milestones about those areas).
   when the pod sets no request, which then defaults to the sum (`spec.resources.requests:
   Invalid value: "6": must be less than or equal to cpu limit of 1`). A container
   without a request counts its limit. Found while building the item on container limits.
+- [ ] KL1013 for the comparisons inside a LimitRange item, which a v1.38.0 server
+  rejects: `min` above `max` (`min value 2 is greater than max value 1`), a `default` or
+  `defaultRequest` above `max` or below `min`, a `defaultRequest` above `default`
+  (`default request value 4 is greater than default limit value 3`), a
+  `maxLimitRequestRatio` above `max` divided by `min` (`ratio 8 is greater than max/min
+  = 4.000000`), and a `default` different from `defaultRequest` for a resource a node
+  cannot overcommit (`must equal to defaultRequest value`). Found while building the
+  item on `maxLimitRequestRatio`.
+
+## M12: kubelint reads the YAML as kubectl does (target: 2027-02-28)
+
+The YAML layer's known gaps, where kubelint reads a file differently from kubectl, each
+item checked against what kubectl sends (`kubectl apply --dry-run=server -o json`) or
+refuses.
+
+**Why:** with M11 the rules cover the server rejections that M11 lists, and the largest
+source of wrong answers left is the step before: when kubelint and kubectl read the
+same text as different objects, several rules can be wrong at once (KL0002, KL1005,
+KL1010, KL1015 and KL1101 all misread typed keys today). These gaps are recorded in
+detail, and each can be checked against kubectl the same way the rules are checked
+against the server.
+
+**Rejected:** a milestone of CLI and output gaps first (they change no rule's verdict on
+an object, although some change which files are linted and the exit code); more
+reliability rules across objects (KL3006 to KL3008 still have no measured noise on real
+repositories); a real-world validation pass as a milestone of its own (it is the last
+item here instead).
+
+- [ ] Mapping keys typed as kubectl types them (`yes` and `on` as `"true"`, `01` as
+  `"1"`, floats as 32-bit decimals), shared by KL0002, KL1005, KL1010, KL1015 and
+  KL1101, with the null and unsigned 64-bit keys kubectl refuses reported as KL0001
+- [ ] Floats as kubectl reads them: a float out of range is a string, and a plain
+  `.inf` or `.nan` is KL0001, since kubectl refuses the file
+- [ ] KL0001 for the YAML kubectl refuses and kubelint accepts: complex keys, a `%YAML
+  1.3` directive, invalid `!!binary`, a `!!timestamp` that is not a date, `<<: *list`, an
+  alias inside its own anchor, and a tab after a block `-` or a `? key` line
+- [ ] Tags read as kubectl reads them where a flow indicator follows (`{k: !!str}`,
+  `[!!int, 3]`)
+- [ ] Positions that match the file: after a byte order mark, with CR-only line endings
+  and after a directive with non-ASCII text
+- [ ] A real-world validation pass over public repositories with the rules from M7 on,
+  each false positive fixed or recorded
 
 ## Known gaps
 
@@ -361,6 +403,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   the pod. Splitting each case into a valid part and an invalid one would check them.
   Only KL2003 has a checked case with init containers, and none can have ephemeral
   containers, which the server refuses on create.
+- No rule checks the total size of an object's annotations, which the server limits to
+  256 KiB (`TotalAnnotationSizeLimitB` in `k8s.io/apimachinery/pkg/api/validation`).
 - KL1011 passes a repeated env name made of spaces (`" "`), which the server warns about
   (`hides previous definition`), marked in the end to end check.
 - KL1013 skips a pod-level huge pages request without a limit whenever a container
