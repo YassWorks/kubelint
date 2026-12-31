@@ -278,6 +278,16 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1015",
+        request: Request::Apply,
+        stage: Stage::Validation,
+        needles: &[
+            "annotations: Invalid value: \"*\": name part must",
+            "annotations: Invalid value: \"*\": prefix part",
+            "annotations: Invalid value: \"*\": a valid label key must",
+        ],
+    },
+    Check {
         code: "KL1101",
         request: Request::Apply,
         stage: Stage::Decoding,

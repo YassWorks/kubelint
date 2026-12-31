@@ -1,0 +1,145 @@
+---
+source: crates/kubelint_linter/src/rules/tests.rs
+expression: check_fixture(rule)
+---
+error[KL1015]: annotation key `build date` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+ --> correctness/KL1015.yaml:7:5
+  |
+7 |     build date: "2026-12-31"
+  |     ^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `build-date`
+
+error[KL1015]: annotation key `example.com/team/owner` is invalid: may contain at most one `/`, between an optional DNS prefix and the name
+  --> correctness/KL1015.yaml:15:5
+   |
+15 |     example.com/team/owner: platform
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example.com/owner`
+
+error[KL1015]: annotation key `example.com/` is invalid: its name part must be non-empty
+  --> correctness/KL1015.yaml:23:5
+   |
+23 |     "example.com/": platform
+   |     ^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example.com/owner`
+
+error[KL1015]: annotation key `` is invalid: its name part must be non-empty
+  --> correctness/KL1015.yaml:28:43
+   |
+28 | metadata: {name: empty-key, annotations: {"": platform}}
+   |                                           ^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example.com/owner`
+
+error[KL1015]: annotation key `example.com/aaaaaaaaaaaaaaaaaaaa...` is invalid: its name part must be no more than 63 characters
+  --> correctness/KL1015.yaml:36:5
+   |
+36 |     example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: x
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example.com/owner`
+
+error[KL1015]: annotation key `-owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+  --> correctness/KL1015.yaml:44:5
+   |
+44 |     -owner: platform
+   |     ^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `owner`
+
+error[KL1015]: annotation key `propriétaire` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+  --> correctness/KL1015.yaml:52:5
+   |
+52 |     propriétaire: platform
+   |     ^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example.com/owner`
+
+error[KL1015]: annotation key `example_com/owner` is invalid: its prefix must contain only lowercase letters, digits, `-` and `.`, and each part between dots must start and end with a letter or digit
+  --> correctness/KL1015.yaml:60:5
+   |
+60 |     example_com/owner: platform
+   |     ^^^^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `example-com/owner`
+
+error[KL1015]: annotation key `checksum config` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+  --> correctness/KL1015.yaml:74:9
+   |
+74 |         checksum config: abc123
+   |         ^^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `checksum-config`
+
+error[KL1015]: annotation key `run by` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+  --> correctness/KL1015.yaml:92:13
+   |
+92 |             run by: cron
+   |             ^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `run-by`
+
+error[KL1015]: annotation key `owner team` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:107:7
+    |
+107 |       "owner team": platform
+    |       ^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `owner-team`
+
+error[KL1015]: annotation key `widget owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:119:5
+    |
+119 |     widget owner: platform
+    |     ^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `widget-owner`
+
+error[KL1015]: annotation key `-1` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:206:5
+    |
+206 |     -1: x
+    |     ^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `1`
+
+error[KL1015]: annotation key `pod owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:214:5
+    |
+214 |     pod owner: platform
+    |     ^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `pod-owner`
+
+error[KL1015]: annotation key `claim owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:235:15
+    |
+235 |               claim owner: platform
+    |               ^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `claim-owner`
+
+error[KL1015]: annotation key `job owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:248:30
+    |
+248 |     metadata: {annotations: {"job owner": platform}}
+    |                              ^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `job-owner`
+
+error[KL1015]: annotation key `agent owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:265:9
+    |
+265 |         agent owner: platform
+    |         ^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `agent-owner`
+
+error[KL1015]: annotation key `replica owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:283:9
+    |
+283 |         replica owner: platform
+    |         ^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `replica-owner`
+
+error[KL1015]: annotation key `controller owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:300:9
+    |
+300 |         controller owner: platform
+    |         ^^^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `controller-owner`
+
+error[KL1015]: annotation key `stateful owner` is invalid: its name part must contain only letters, digits, `-`, `_` and `.`, and start and end with a letter or digit
+   --> correctness/KL1015.yaml:319:9
+    |
+319 |         stateful owner: platform
+    |         ^^^^^^^^^^^^^^
+  = help: write the key as an optional DNS prefix and `/`, then up to 63 letters, digits, `-`, `_` and `.`, for example `stateful-owner`
+
+20 finding(s) in 26 object(s)

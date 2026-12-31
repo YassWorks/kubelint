@@ -126,7 +126,7 @@ editor and release gaps fit milestones about those areas).
   memory values
 - [x] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
   1`), with its catalog row widened
-- [ ] A rule for an annotation key that is not a qualified name, which the server
+- [x] A rule for an annotation key that is not a qualified name, which the server
   rejects in `metadata.annotations` (a rule idea), with its catalog row and code
 - [ ] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
   kubectl cannot decode, and for a built-in kind written in the wrong case
@@ -274,6 +274,8 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   as written (`spec.on`), where the server says `spec.true`, and may suggest a field for
   it. A null key (`~`) or a key in the unsigned 64-bit range makes kubectl refuse the
   document, with no finding.
+- KL1015 skips an annotation key that YAML reads as a float, which kubectl sends as a
+  32-bit decimal (`1e20` arrives as `"1e+20"`, which the server rejects).
 - A plain `.inf` or `.nan` anywhere makes kubectl refuse the file (`json: unsupported
   value: +Inf`), with no finding except where a rule reads the value as a number
   (KL1007, KL1009, KL1010).

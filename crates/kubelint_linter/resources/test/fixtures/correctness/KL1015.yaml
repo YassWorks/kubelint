@@ -1,0 +1,335 @@
+# Reported: a key with a space.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: space
+  annotations:
+    build date: "2026-12-31"
+---
+# Reported: a key with two slashes.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: slashes
+  annotations:
+    example.com/team/owner: platform
+---
+# Reported: a prefix without a name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: empty-name
+  annotations:
+    "example.com/": platform
+---
+# Reported: an empty key, in flow style.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: empty-key, annotations: {"": platform}}
+---
+# Reported: a name longer than 63 characters.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: long-name
+  annotations:
+    example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: x
+---
+# Reported: a name that starts with a dash.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: leading-dash
+  annotations:
+    -owner: platform
+---
+# Reported: a non-ASCII name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: non-ascii
+  annotations:
+    propriétaire: platform
+---
+# Reported: a prefix that is not a DNS subdomain.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bad-prefix
+  annotations:
+    example_com/owner: platform
+---
+# Reported: a key in a Deployment's pod template.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: template
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+      annotations:
+        checksum config: abc123
+    spec:
+      containers:
+        - name: web
+          image: registry.example.com/web:1.0
+---
+# Reported: a key in a CronJob's pod template.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly
+spec:
+  schedule: "0 1 * * *"
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          annotations:
+            run by: cron
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: job
+              image: registry.example.com/job:1.0
+---
+# Reported: a key in a PodTemplate's template.
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: pod-template
+template:
+  metadata:
+    annotations:
+      "owner team": platform
+  spec:
+    containers:
+      - name: app
+        image: registry.example.com/app:1.0
+---
+# Reported: a key of a custom resource.
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: widget
+  annotations:
+    widget owner: platform
+---
+# Not reported: valid keys, with capital letters in the prefix and the name, which the
+# server checks in lowercase (`İ` becomes `i`), the longest name, and a number key,
+# which kubectl sends as the string "1".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: valid
+  annotations:
+    kubernetes.io/description: settings
+    Example.COM/Owner_Team: platform
+    a.b-c_d: x
+    İ/x: x
+    example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa: x
+    1: x
+---
+# Not reported: a key with a template placeholder, which is not its final text.
+# e2e-skip: the server checks the placeholder as the key
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: placeholder
+  annotations:
+    "{{ .Values.annotationKey }}": x
+    ${ANNOTATION_KEY}: x
+---
+# Not reported: keys the server does not check, in a CronJob's job template metadata
+# and a StatefulSet's claim template.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: unchecked
+spec:
+  schedule: "0 1 * * *"
+  jobTemplate:
+    metadata:
+      annotations:
+        job owner: platform
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: job
+              image: registry.example.com/job:1.0
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: claims
+spec:
+  serviceName: claims
+  selector:
+    matchLabels: {app: claims}
+  template:
+    metadata:
+      labels: {app: claims}
+    spec:
+      containers:
+        - name: db
+          image: registry.example.com/db:1.0
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        annotations:
+          claim owner: platform
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 1Gi
+---
+# Not reported: a ConfigMap whose data looks like annotations.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: data
+data:
+  annotations: "build date: today"
+---
+# Reported: a negative number key, which kubectl sends as the text "-1".
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: number-key
+  annotations:
+    -1: x
+---
+# Reported once: a Pod's own key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod
+  annotations:
+    pod owner: platform
+spec:
+  containers:
+    - name: app
+      image: registry.example.com/app:1.0
+---
+# Reported: a key of an ephemeral volume's claim template.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ephemeral-claim
+spec:
+  containers:
+    - name: app
+      image: registry.example.com/app:1.0
+  volumes:
+    - name: scratch
+      ephemeral:
+        volumeClaimTemplate:
+          metadata:
+            annotations:
+              claim owner: platform
+          spec:
+            accessModes: [ReadWriteOnce]
+            resources:
+              requests:
+                storage: 1Gi
+---
+# Reported: a key in a Job's pod template, in flow style.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: job}
+spec:
+  template:
+    metadata: {annotations: {"job owner": platform}}
+    spec:
+      restartPolicy: Never
+      containers: [{name: job, image: "registry.example.com/job:1.0"}]
+---
+# Reported: a key in a DaemonSet's pod template.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: agent
+spec:
+  selector:
+    matchLabels: {app: agent}
+  template:
+    metadata:
+      labels: {app: agent}
+      annotations:
+        agent owner: platform
+    spec:
+      containers:
+        - name: agent
+          image: registry.example.com/agent:1.0
+---
+# Reported: a key in a ReplicaSet's pod template.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: replicas
+spec:
+  selector:
+    matchLabels: {app: replicas}
+  template:
+    metadata:
+      labels: {app: replicas}
+      annotations:
+        replica owner: platform
+    spec:
+      containers:
+        - name: app
+          image: registry.example.com/app:1.0
+---
+# Reported: a key in a ReplicationController's pod template.
+apiVersion: v1
+kind: ReplicationController
+metadata:
+  name: controller
+spec:
+  selector: {app: controller}
+  template:
+    metadata:
+      labels: {app: controller}
+      annotations:
+        controller owner: platform
+    spec:
+      containers:
+        - name: app
+          image: registry.example.com/app:1.0
+---
+# Reported: a key in a StatefulSet's pod template.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: stateful
+spec:
+  serviceName: stateful
+  selector:
+    matchLabels: {app: stateful}
+  template:
+    metadata:
+      labels: {app: stateful}
+      annotations:
+        stateful owner: platform
+    spec:
+      containers:
+        - name: db
+          image: registry.example.com/db:1.0
+---
+# Not reported: a template key of a custom resource called Deployment, which the server
+# does not read as a pod template.
+apiVersion: example.com/v1
+kind: Deployment
+metadata:
+  name: custom-deployment
+spec:
+  template:
+    metadata:
+      annotations:
+        template owner: platform
