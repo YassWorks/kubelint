@@ -4,13 +4,14 @@ use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::{BuiltinKind, Object, Quantity, QuantityError};
-use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
+use kubelint_yaml::{Node, NodeKind, ResolvedScalar, Scalar};
 
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a resource quantity that the API server rejects: one it cannot parse, such
 /// as `512mb` or `0.5cores`, a negative one where the server wants zero or more, or a
-/// zero `storage` request of a claim, which the server wants above zero.
+/// zero `storage` request of a claim, which the server wants above zero, or a
+/// `LimitRange` `maxLimitRequestRatio` below 1.
 ///
 /// Checked places: container and pod-level `resources.requests`/`limits`, pod
 /// `overhead`, `emptyDir.sizeLimit`, `PersistentVolumeClaim` resources (also in a
@@ -29,18 +30,13 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource quantity that Kubernetes cannot parse, a negative one, or a claim for zero storage.",
+    summary: "A resource quantity that Kubernetes cannot parse, a negative one, a claim for zero storage, or a limit range ratio below 1.",
     explanation: include_str!("invalid_resource_quantity.md"),
 };
 
-/// The `LimitRange` item fields that hold resource lists.
-const LIMIT_RANGE_FIELDS: [&str; 5] = [
-    "max",
-    "min",
-    "default",
-    "defaultRequest",
-    "maxLimitRequestRatio",
-];
+/// The `LimitRange` item fields that hold resource lists, other than
+/// `maxLimitRequestRatio`.
+const LIMIT_RANGE_FIELDS: [&str; 4] = ["max", "min", "default", "defaultRequest"];
 
 impl Rule for InvalidResourceQuantity {
     fn meta(&self) -> &'static RuleMeta {
@@ -68,6 +64,8 @@ pub(super) enum Bound {
     NonNegative,
     /// Above zero. Only a claim's `storage` request: its other requests take any value.
     Positive,
+    /// 1 or more: a `LimitRange` `maxLimitRequestRatio`.
+    AtLeastOne,
 }
 
 /// The quantities this rule checks.
@@ -141,6 +139,10 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                             .iter()
                             .filter_map(|field| item.get(field))
                             .map(|list| (list, Bound::Any)),
+                    );
+                    lists.extend(
+                        item.get("maxLimitRequestRatio")
+                            .map(|list| (list, Bound::AtLeastOne)),
                     );
                 }
             }
@@ -216,7 +218,15 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
                 invalid(text, quantity.resource, &reason),
             )
             .with_help(help.as_deref().unwrap_or(GENERIC_HELP)),
-        Ok(Ordering::Less) if quantity.bound != Bound::Any => {
+        Ok(_) if quantity.bound == Bound::AtLeastOne && below_one(scalar) => {
+            let message = format!(
+                "ratio `{trimmed}` for `{}` is below 1: a limit is never below its request",
+                quantity.resource
+            );
+            cx.diagnostic(quantity.value.range, message)
+                .with_help("set a ratio of 1 or more, such as `2`, or remove it")
+        }
+        Ok(Ordering::Less) if matches!(quantity.bound, Bound::NonNegative | Bound::Positive) => {
             let message = format!(
                 "negative quantity `{trimmed}` for `{}`: an amount cannot be below zero",
                 quantity.resource
@@ -235,6 +245,23 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
         Ok(_) => return,
     };
     cx.report(diagnostic);
+}
+
+/// Whether the server reads `scalar`, a valid quantity, as less than 1. It rounds a
+/// value finer than a nano up, so `0.9999999999` is 1.
+fn below_one(scalar: &Scalar) -> bool {
+    let text = match scalar.resolve_kubernetes() {
+        ResolvedScalar::Int(number) => return number < 1,
+        // kubectl sends a YAML float as the value YAML reads, not as its text.
+        ResolvedScalar::Float(number) => number.to_string(),
+        ResolvedScalar::String => scalar.value.trim().to_owned(),
+        _ => return false,
+    };
+    Quantity::parse(&text).is_ok_and(|quantity| {
+        quantity
+            .as_nanos()
+            .map_or(quantity.is_negative(), |nanos| nanos < 1_000_000_000)
+    })
 }
 
 /// The diagnostic message: `invalid quantity `512mb` for `memory`: <reason>`.

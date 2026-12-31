@@ -3,7 +3,8 @@
 Reports a CPU, memory or storage amount that the API server rejects, in container and
 pod resources, pod overhead, `emptyDir.sizeLimit`, persistent volume claims, resource
 quotas and limit ranges: one that is not a valid Kubernetes quantity, a negative one
-where the server checks the sign, and a claim that requests zero `storage`.
+where the server checks the sign, a claim that requests zero `storage`, and a limit range
+`maxLimitRequestRatio` below 1.
 
 ## Why it matters
 
@@ -24,6 +25,10 @@ claim and in its requests other than `storage`, so this rule leaves those alone.
 A persistent volume claim, or a StatefulSet's claim template, must request more than
 zero `storage` (`must be greater than zero`), in any spelling: `0`, `0Gi` and `-0` are
 all zero. A claim's `storage` limit and the other amounts above may be zero.
+
+A limit range's `maxLimitRequestRatio` caps how many times its request a limit may be.
+A limit is never below its request, so a ratio below 1 could never be met, and the
+server rejects it (`ratio 500m is less than 1`), a negative ratio included.
 
 ## Example
 

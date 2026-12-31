@@ -330,8 +330,7 @@ spec:
     defaultRequest:
       cpu: -2
 ---
-# Not reported: a negative maxLimitRequestRatio, which the server rejects as a ratio
-# below one, a check this rule does not make.
+# Reported: a negative maxLimitRequestRatio, as a ratio below 1.
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -341,6 +340,57 @@ spec:
   - type: Container
     maxLimitRequestRatio:
       cpu: -2
+---
+# Reported: a ratio below 1 as a string with a suffix, in a Pod limit.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: milli-ratio
+spec:
+  limits:
+  - type: Pod
+    maxLimitRequestRatio:
+      memory: 999m
+---
+# Reported: a zero ratio as a YAML number, in flow style.
+apiVersion: v1
+kind: LimitRange
+metadata: {name: zero-ratio}
+spec:
+  limits: [{type: Container, maxLimitRequestRatio: {ephemeral-storage: 0}}]
+---
+# Reported: a ratio below 1 as a YAML float, in a claim limit.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: float-ratio
+spec:
+  limits:
+  - type: PersistentVolumeClaim
+    max:
+      storage: 10Gi
+    maxLimitRequestRatio:
+      storage: 0.5
+---
+# Not reported: ratios of 1 or more in other spellings, a value finer than a nano that
+# the server rounds up to 1, and a null ratio, which kubectl drops.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: ratios
+spec:
+  limits:
+  - type: Container
+    maxLimitRequestRatio:
+      cpu: "1"
+      memory: 1000m
+      ephemeral-storage: "0.9999999999"
+      example.com/gpu: 1.5
+      hugepages-2Mi: ~
+  - type: Pod
+    maxLimitRequestRatio:
+      cpu: 2e0
+      memory: 0x10
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
