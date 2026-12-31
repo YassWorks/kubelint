@@ -8,6 +8,10 @@ is null is not reported: kubectl drops it. Nor is a pod-level huge pages request
 a limit when a container sets a limit for the same huge pages: from Kubernetes 1.37 a
 Pod gets that limit from its containers.
 
+It also reports a container limit above the pod-level limit for the same resource. The
+server compares the limits of the regular containers, and from Kubernetes 1.38 those of
+init containers and sidecars too, so the rule follows `--kubernetes-version`.
+
 ## Why it matters
 
 A request is what the scheduler reserves on a node, and a limit is the most the
@@ -19,6 +23,10 @@ their request and limit to be equal (`must be equal to nvidia.com/gpu limit of 1
 rejects a request without a limit (`Limit must be set for non overcommitable
 resources`). A request that is left out takes the value of the limit, so writing only
 the limit is enough.
+
+The pod-level `resources` set a budget that all the containers of the pod share, so no
+single container may be allowed more than the whole pod: the server rejects a container
+limit above the pod's (`must be less than or equal to pod limits of 1`).
 
 Quantities are compared by value, as the server compares them: `1` equals `1000m`, and
 `1Gi` (1024 × 1024 × 1024 bytes) is above `1G` (1000 × 1000 × 1000 bytes). A YAML

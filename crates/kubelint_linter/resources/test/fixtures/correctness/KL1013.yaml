@@ -452,3 +452,107 @@ spec:
         requests:
           example.com/gpu: 1
           example.com/gpu: ~
+---
+# Reported: container limits above the pod-level limits, in other units, in a
+# Deployment. The second container's limits are within them.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: above-pod-limit
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      resources:
+        limits:
+          cpu: "2"
+          memory: 1Gi
+      containers:
+        - name: web
+          image: registry.example.com/web:1.0
+          resources:
+            requests: {cpu: 500m, memory: 256Mi}
+            limits:
+              cpu: 2500m
+              memory: 1.5Gi
+        - name: proxy
+          image: registry.example.com/proxy:1.0
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: "2", memory: 1G}
+---
+# Reported from Kubernetes 1.38: an init container and a sidecar whose limits are above
+# the pod-level limit. Earlier versions compare the regular containers only.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: init-above-pod-limit
+spec:
+  resources:
+    requests: {cpu: 500m}
+    limits: {cpu: "1"}
+  initContainers:
+    - {name: setup, image: app:1.0, resources: {requests: {cpu: 100m}, limits: {cpu: "2"}}}
+    - name: sidecar
+      image: app:1.0
+      restartPolicy: Always
+      resources:
+        requests: {cpu: 100m}
+        limits: {cpu: 1001m}
+  containers:
+    - {name: app, image: app:1.0, resources: {requests: {cpu: 100m}, limits: {cpu: "1"}}}
+---
+# Reported: a limit that an alias brings in, which points at the key.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: aliased-limit
+spec:
+  resources:
+    limits: {memory: 1Gi}
+  containers:
+    - name: app
+      image: app:1.0
+      resources:
+        requests: {memory: 128Mi}
+        limits: {memory: &big 2Gi}
+    - name: worker
+      image: app:1.0
+      resources:
+        requests: {memory: 128Mi}
+        limits: {memory: *big}
+---
+# Not reported: container limits without a pod-level limit for the same resource, a
+# null pod-level limit, and container limits equal to the pod's.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: within-pod-limit
+spec:
+  resources:
+    limits:
+      memory: 1Gi
+      cpu: ~
+  containers:
+    - name: app
+      image: app:1.0
+      resources:
+        requests: {memory: 512Mi, cpu: 100m}
+        limits: {memory: 1024Mi, cpu: "4", ephemeral-storage: 1Gi}
+---
+# Not reported: a container limit above the pod-level limit of a Windows pod, which the
+# server rejects for having pod-level resources, without comparing them.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows-pod-limit
+spec:
+  os:
+    name: windows
+  resources:
+    limits: {cpu: "1"}
+  containers:
+    - {name: app, image: app:1.0, resources: {requests: {cpu: 100m}, limits: {cpu: "2"}}}

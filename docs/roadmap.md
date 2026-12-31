@@ -119,7 +119,7 @@ editor and release gaps fit milestones about those areas).
 - [x] KL1013 for a request without a limit for a resource a node cannot overcommit
   (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable
   resources`)
-- [ ] KL1013 for a container limit above the pod-level limit of the same resource
+- [x] KL1013 for a container limit above the pod-level limit of the same resource
   (`must be less than or equal to pod limits of`), with its catalog row widened
 - [x] KL1007 for a PersistentVolumeClaim or claim template that requests zero
   `storage` (`must be greater than zero`), with its catalog row widened from CPU and
@@ -134,6 +134,13 @@ editor and release gaps fit milestones about those areas).
 - [ ] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
   a v1.38.0 server rejects and a v1.35.12 server creates, so the rule follows
   `--kubernetes-version`
+- [ ] KL1013 for the sums of the containers' resources: a pod-level request below the
+  sum of the containers' requests (`must be greater than or equal to aggregate container
+  requests of`), a pod-level huge pages limit below the sum of the containers' limits
+  (`aggregate container limits of`), and a pod-level limit below that sum of requests
+  when the pod sets no request, which then defaults to the sum (`spec.resources.requests:
+  Invalid value: "6": must be less than or equal to cpu limit of 1`). A container
+  without a request counts its limit. Found while building the item on container limits.
 
 ## Known gaps
 

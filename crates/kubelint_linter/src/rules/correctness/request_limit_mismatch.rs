@@ -3,10 +3,10 @@
 use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
-use kubelint_k8s::{ContainerKind, Quantity};
+use kubelint_k8s::{Container, ContainerKind, Quantity};
 use kubelint_yaml::{Node, NodeKind, ResolvedScalar, has_placeholder};
 
-use crate::rules::container_subject;
+use crate::rules::{container_range, container_subject};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a request above the limit of the same resource, in a container or in the
@@ -18,7 +18,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// by the value YAML reads (`010` is 8). A value that does not parse, or a negative one,
 /// is left to KL1007, and a value Kubernetes does not keep exactly is skipped. The server
 /// skips the pod-level comparison in a Windows pod (`spec.os.name: windows`), and so does
-/// this rule.
+/// this rule. It also reports a container limit above the pod-level limit of the same
+/// resource, for an init container only from Kubernetes 1.38, as the server does.
 pub struct RequestLimitMismatch;
 
 static META: RuleMeta = RuleMeta {
@@ -28,7 +29,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted.",
+    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted, or a container limit above the pod's.",
     explanation: include_str!("request_limit_mismatch.md"),
 };
 
@@ -63,14 +64,72 @@ impl Rule for RequestLimitMismatch {
             .collect();
         let windows =
             pod.node().get_path(&["os", "name"]).and_then(Node::as_str) == Some("windows");
-        if !windows {
-            check_requirements(
-                cx,
-                pod.node().get("resources"),
-                "the pod",
-                &huge_pages_limited,
-            );
+        if windows {
+            return;
         }
+        check_requirements(
+            cx,
+            pod.node().get("resources"),
+            "the pod",
+            &huge_pages_limited,
+        );
+        let Some(pod_limits) = pod.node().get_path(&["resources", "limits"]) else {
+            return;
+        };
+        let init_checked = cx.kubernetes_version().minor() >= 38;
+        for container in pod.containers() {
+            let checked = match container.kind() {
+                ContainerKind::Regular => true,
+                ContainerKind::Init => init_checked,
+                ContainerKind::Ephemeral => false,
+            };
+            if checked {
+                check_pod_limits(cx, container, pod_limits);
+            }
+        }
+    }
+}
+
+/// Reports a limit of `container` above the pod-level limit of the same resource.
+fn check_pod_limits(cx: &mut ObjectContext<'_>, container: Container<'_>, pod_limits: &Node) {
+    let Some(limits) = container.resources().and_then(|r| r.get("limits")) else {
+        return;
+    };
+    for entry in limits.entries() {
+        let Some(resource) = entry.key.as_str() else {
+            continue;
+        };
+        if limits.get_entry(resource).map(|last| last.key.range) != Some(entry.key.range) {
+            continue;
+        }
+        let Some(pod_limit) = pod_limits
+            .get(resource)
+            .filter(|limit| !limit.is_kubernetes_null())
+        else {
+            continue;
+        };
+        let (Some(limited), Some(pod_limited)) = (nanos(&entry.value), nanos(pod_limit)) else {
+            continue;
+        };
+        if limited <= pod_limited {
+            continue;
+        }
+        let message = format!(
+            "`{resource}` limit `{}` of {} is above the pod's limit `{}`",
+            text(&entry.value),
+            container_subject(container),
+            text(pod_limit)
+        );
+        // A value that an alias or a merge key brought in keeps the range of its anchor.
+        let range = [entry.value.range, entry.key.range]
+            .into_iter()
+            .find(|range| container.node().range.contains_range(*range))
+            .unwrap_or_else(|| container_range(container));
+        cx.report(
+            cx.diagnostic(range, message)
+                .with_secondary(cx.label(pod_limit.range).with_message("pod limit set here"))
+                .with_help(HELP_POD_LIMIT),
+        );
     }
 }
 
@@ -140,6 +199,9 @@ fn check_requirements(
         );
     }
 }
+
+const HELP_POD_LIMIT: &str =
+    "lower the container's limit to the pod's limit or below, or raise the pod's limit";
 
 const HELP_ABOVE: &str = "lower the request to the limit or below, or raise the limit";
 
