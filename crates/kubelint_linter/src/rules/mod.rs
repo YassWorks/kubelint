@@ -39,6 +39,7 @@ pub static ALL: &[&dyn Rule] = &[
     &correctness::RequestLimitMismatch,
     &correctness::ZeroSurgeAndUnavailable,
     &correctness::InvalidAnnotationKey,
+    &correctness::InvalidTypeField,
     &correctness::UnknownField,
     &correctness::InvalidFieldType,
     &correctness::MissingRequiredField,

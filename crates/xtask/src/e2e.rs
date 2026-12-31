@@ -288,6 +288,19 @@ pub const CHECKS: &[Check] = &[
         ],
     },
     Check {
+        code: "KL1016",
+        request: Request::Create,
+        stage: Stage::Client,
+        needles: &[
+            "apiVersion isn't string type",
+            "kind isn't string type",
+            "no kind \"configmap\" is registered for version \"v1\"",
+            "no kind \"secret\" is registered for version \"v1\"",
+            "no matches for kind \"DEPLOYMENT\" in version \"apps/v1\"",
+            "no matches for kind \"serviceAccount\" in version \"v1\"",
+        ],
+    },
+    Check {
         code: "KL1101",
         request: Request::Apply,
         stage: Stage::Decoding,
