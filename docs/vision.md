@@ -86,6 +86,9 @@ The detailed plan lives in [`roadmap.md`](roadmap.md).
 - **"The last of the server's rejections" (M11):** the objects the server rejects that
   earlier milestones recorded as rule ideas and known gaps, from values in the wrong
   case to requests without limits and annotation keys.
+- **"kubelint reads the YAML as kubectl does" (M12):** the YAML layer's known
+  differences with kubectl, from mapping keys typed like values to tags, floats and
+  positions, so every rule starts from the object kubectl sends.
 
 ## Non-goals (for now)
 
