@@ -199,6 +199,7 @@ pub const CHECKS: &[Check] = &[
             "must be greater than or equal to 0",
             "storage]: Invalid value: \"*\": must be greater than zero",
             "emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
+            "maxLimitRequestRatio[*]: Invalid value: \"*\": ratio * is less than 1",
         ],
     },
     Check {

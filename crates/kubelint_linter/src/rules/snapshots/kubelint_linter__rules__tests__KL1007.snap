@@ -247,25 +247,53 @@ error[KL1007]: negative quantity `-1e-30` for `cpu`: an amount cannot be below z
     |              ^^^^^^^^
   = help: remove the minus sign
 
-error[KL1007]: zero quantity `0` for `storage`: a claim must request some storage
-   --> correctness/KL1007.yaml:425:16
+error[KL1007]: ratio `-2` for `cpu` is below 1: it is the most a limit may be, as a multiple of its request, and the server wants 1 or more
+   --> correctness/KL1007.yaml:342:12
     |
-425 |       storage: 0
+342 |       cpu: -2
+    |            ^^
+  = help: set a ratio of 1 or more, such as `2`, or remove it
+
+error[KL1007]: ratio `999m` for `memory` is below 1: it is the most a limit may be, as a multiple of its request, and the server wants 1 or more
+   --> correctness/KL1007.yaml:353:15
+    |
+353 |       memory: 999m
+    |               ^^^^
+  = help: set a ratio of 1 or more, such as `2`, or remove it
+
+error[KL1007]: ratio `0` for `ephemeral-storage` is below 1: it is the most a limit may be, as a multiple of its request, and the server wants 1 or more
+   --> correctness/KL1007.yaml:360:72
+    |
+360 |   limits: [{type: Container, maxLimitRequestRatio: {ephemeral-storage: 0}}]
+    |                                                                        ^
+  = help: set a ratio of 1 or more, such as `2`, or remove it
+
+error[KL1007]: ratio `0.5` for `storage` is below 1: it is the most a limit may be, as a multiple of its request, and the server wants 1 or more
+   --> correctness/KL1007.yaml:373:16
+    |
+373 |       storage: 0.5
+    |                ^^^
+  = help: set a ratio of 1 or more, such as `2`, or remove it
+
+error[KL1007]: zero quantity `0` for `storage`: a claim must request some storage
+   --> correctness/KL1007.yaml:477:16
+    |
+477 |       storage: 0
     |                ^
   = help: request the size the volume needs, such as `1Gi`
 
 error[KL1007]: zero quantity `0Gi` for `storage`: a claim must request some storage
-   --> correctness/KL1007.yaml:437:120
+   --> correctness/KL1007.yaml:489:120
     |
-437 |   volumeClaimTemplates: [{metadata: {name: data}, spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 0Gi}}}}]
+489 |   volumeClaimTemplates: [{metadata: {name: data}, spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 0Gi}}}}]
     |                                                                                                                        ^^^
   = help: request the size the volume needs, such as `1Gi`
 
 error[KL1007]: zero quantity `-0.0` for `storage`: a claim must request some storage
-   --> correctness/KL1007.yaml:448:16
+   --> correctness/KL1007.yaml:500:16
     |
-448 |       storage: "-0.0"
+500 |       storage: "-0.0"
     |                ^^^^^^
   = help: request the size the volume needs, such as `1Gi`
 
-38 finding(s) in 35 object(s)
+42 finding(s) in 39 object(s)

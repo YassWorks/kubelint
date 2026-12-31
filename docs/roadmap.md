@@ -124,7 +124,7 @@ editor and release gaps fit milestones about those areas).
 - [x] KL1007 for a PersistentVolumeClaim or claim template that requests zero
   `storage` (`must be greater than zero`), with its catalog row widened from CPU and
   memory values
-- [ ] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
+- [x] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
   1`), with its catalog row widened
 - [ ] A rule for an annotation key that is not a qualified name, which the server
   rejects in `metadata.annotations` (a rule idea), with its catalog row and code
