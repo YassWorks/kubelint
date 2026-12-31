@@ -263,6 +263,8 @@ pub const CHECKS: &[Check] = &[
             "resources.requests: Invalid value: \"*\": must be less than or equal to * limit of",
             "resources.requests: Invalid value: \"*\": must be equal to * limit of",
             "resources.limits: Required value: Limit must be set for non overcommitable resources",
+            "resources.containers[*].limits: Invalid value: \"*\": must be less than or equal to pod limits of",
+            "resources.limits[*]: Invalid value: \"*\": must be less than or equal to pod limits of",
         ],
     },
     Check {
