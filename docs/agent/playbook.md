@@ -666,6 +666,10 @@ Traps earlier runs fell into. Add new ones as you find them.
   next to the field does not silence it. Point at the value only when the mapping's
   range contains it, else at the key (`range` in `missing_required_field.rs`), and add
   an alias and a merge key case. Self-review found this for empty values in KL1103.
+  Containment alone fails for a value inside a block mapping that holds an alias or a
+  `<<` merge key: the mapping's range grows to cover the anchor's. As an anchor always
+  comes before its alias, also require the value to start at or after the mapping's
+  first key (`check_pod_limits` in `request_limit_mismatch.rs`).
 
 - A server version can drop a field without a word instead of rejecting it (a 1.34
   server drops a regular container's `restartPolicy`). `kubectl apply --dry-run=server
@@ -795,7 +799,23 @@ Traps earlier runs fell into. Add new ones as you find them.
 - A row in `crates/xtask/tests/e2e.rs` can mark a server answer as one the rule does
   not report (`ZERO_STORAGE` for KL1007, with `reported` false). A needle in `CHECKS`
   widened to match that answer fails `judges_server_answers`: flip the row's `reported`
-  value in the same PR.
+  value in the same PR. A row can also quote every needle of its rule (`not reported,
+  but the server says <needle> or <needle>`), so a needle added to that rule must be
+  added to the row's text too.
+
+- A rebase conflict in a Markdown table (the rule catalog) is easy to miss when the
+  Rust files were the ones resolved: `git add -A` stages the file with its markers and
+  `git rebase --continue` commits them. Run `git diff --cached --check` before
+  continuing: it names every leftover conflict marker in a staged file.
+- The server rounds every quantity in a resource list (container and pod requests and
+  limits, LimitRange, ResourceQuota) up to a thousandth before it validates it, but not
+  a single quantity such as `emptyDir.sizeLimit`. So a LimitRange `maxLimitRequestRatio`
+  of `0.9991` passes as 1 while `999m` fails. Run values just below a rule's boundary
+  at the nano and the milli scale before choosing the comparison.
+- Go's `strings.ToLower` maps each character to one character, while Rust's
+  `str::to_lowercase` can return two (`İ` becomes `i` and a combining dot) and writes
+  `ς` for a final `Σ` where Go writes `σ`. To match a check that lowercases in Go, map
+  each `char` to `c.to_lowercase().next()`, which agrees with Go on every code point.
 
 ## Keeping this playbook healthy
 
