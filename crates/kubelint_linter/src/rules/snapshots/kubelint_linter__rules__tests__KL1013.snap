@@ -224,4 +224,37 @@ error[KL1013]: `memory` limit `2Gi` of container `worker` is above the pod's lim
     |                      --- pod limit set here
   = help: lower the container's limit to the pod's limit or below, or raise the pod's limit
 
-22 finding(s) in 33 object(s)
+error[KL1013]: `cpu` limit `2` of container `app` is above the pod's limit `1`
+   --> correctness/KL1013.yaml:573:28
+    |
+573 |         limits: &lim {cpu: "2"}
+    |                            ^^^
+   --> correctness/KL1013.yaml:567:29
+    |
+567 |   resources: {limits: {cpu: "1"}}
+    |                             --- pod limit set here
+  = help: lower the container's limit to the pod's limit or below, or raise the pod's limit
+
+error[KL1013]: `cpu` limit `2` of container `worker` is above the pod's limit `1`
+   --> correctness/KL1013.yaml:574:13
+    |
+574 |     - name: worker
+    |             ^^^^^^
+   --> correctness/KL1013.yaml:567:29
+    |
+567 |   resources: {limits: {cpu: "1"}}
+    |                             --- pod limit set here
+  = help: lower the container's limit to the pod's limit or below, or raise the pod's limit
+
+error[KL1013]: `cpu` limit `2` of container `merged` is above the pod's limit `1`
+   --> correctness/KL1013.yaml:579:13
+    |
+579 |     - name: merged
+    |             ^^^^^^
+   --> correctness/KL1013.yaml:567:29
+    |
+567 |   resources: {limits: {cpu: "1"}}
+    |                             --- pod limit set here
+  = help: lower the container's limit to the pod's limit or below, or raise the pod's limit
+
+25 finding(s) in 34 object(s)

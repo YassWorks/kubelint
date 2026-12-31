@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::{Container, ContainerKind, Quantity};
-use kubelint_yaml::{Node, NodeKind, ResolvedScalar, has_placeholder};
+use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, has_placeholder};
 
 use crate::rules::{container_range, container_subject};
 use crate::{Category, ObjectContext, Rule, RuleMeta};
@@ -42,6 +42,13 @@ impl Rule for RequestLimitMismatch {
         let Some(pod) = cx.object().pod_spec() else {
             return;
         };
+        let windows =
+            pod.node().get_path(&["os", "name"]).and_then(Node::as_str) == Some("windows");
+        let pod_limits = pod
+            .node()
+            .get_path(&["resources", "limits"])
+            .filter(|_| !windows);
+        let init_checked = cx.kubernetes_version().minor() >= 38;
         let mut container_limits = Vec::new();
         for container in pod.containers() {
             check_requirements(
@@ -50,9 +57,17 @@ impl Rule for RequestLimitMismatch {
                 &container_subject(container),
                 &[],
             );
+            let limits = container.resources().and_then(|r| r.get("limits"));
             if container.kind() == ContainerKind::Regular {
-                let limits = container.resources().and_then(|r| r.get("limits"));
                 container_limits.extend(limits.into_iter().flat_map(Node::entries));
+            }
+            let compared = match container.kind() {
+                ContainerKind::Regular => true,
+                ContainerKind::Init => init_checked,
+                ContainerKind::Ephemeral => false,
+            };
+            if let (Some(limits), Some(pod_limits), true) = (limits, pod_limits, compared) {
+                check_pod_limits(cx, container, limits, pod_limits);
             }
         }
         // From 1.37, a Pod gets the containers' huge pages limits as its missing pod-level ones.
@@ -62,46 +77,25 @@ impl Rule for RequestLimitMismatch {
             .filter_map(|entry| entry.key.as_str())
             .filter(|resource| resource.starts_with("hugepages-"))
             .collect();
-        let windows =
-            pod.node().get_path(&["os", "name"]).and_then(Node::as_str) == Some("windows");
-        if windows {
-            return;
-        }
-        check_requirements(
-            cx,
-            pod.node().get("resources"),
-            "the pod",
-            &huge_pages_limited,
-        );
-        let Some(pod_limits) = pod.node().get_path(&["resources", "limits"]) else {
-            return;
-        };
-        let init_checked = cx.kubernetes_version().minor() >= 38;
-        for container in pod.containers() {
-            let checked = match container.kind() {
-                ContainerKind::Regular => true,
-                ContainerKind::Init => init_checked,
-                ContainerKind::Ephemeral => false,
-            };
-            if checked {
-                check_pod_limits(cx, container, pod_limits);
-            }
+        if !windows {
+            check_requirements(
+                cx,
+                pod.node().get("resources"),
+                "the pod",
+                &huge_pages_limited,
+            );
         }
     }
 }
 
 /// Reports a limit of `container` above the pod-level limit of the same resource.
-fn check_pod_limits(cx: &mut ObjectContext<'_>, container: Container<'_>, pod_limits: &Node) {
-    let Some(limits) = container.resources().and_then(|r| r.get("limits")) else {
-        return;
-    };
-    for entry in limits.entries() {
-        let Some(resource) = entry.key.as_str() else {
-            continue;
-        };
-        if limits.get_entry(resource).map(|last| last.key.range) != Some(entry.key.range) {
-            continue;
-        }
+fn check_pod_limits(
+    cx: &mut ObjectContext<'_>,
+    container: Container<'_>,
+    limits: &Node,
+    pod_limits: &Node,
+) {
+    for (resource, entry) in last_entries(limits) {
         let Some(pod_limit) = pod_limits
             .get(resource)
             .filter(|limit| !limit.is_kubernetes_null())
@@ -120,10 +114,18 @@ fn check_pod_limits(cx: &mut ObjectContext<'_>, container: Container<'_>, pod_li
             container_subject(container),
             text(pod_limit)
         );
-        // A value that an alias or a merge key brought in keeps the range of its anchor.
+        // An alias or a merge key brings in the range of its anchor, which comes before it.
+        let first_key = container
+            .node()
+            .entries()
+            .next()
+            .map(|e| e.key.range.start());
         let range = [entry.value.range, entry.key.range]
             .into_iter()
-            .find(|range| container.node().range.contains_range(*range))
+            .find(|range| {
+                first_key.is_some_and(|start| start <= range.start())
+                    && container.node().range.contains_range(*range)
+            })
             .unwrap_or_else(|| container_range(container));
         cx.report(
             cx.diagnostic(range, message)
@@ -147,14 +149,7 @@ fn check_requirements(
     if limits.is_some_and(|limits| !limits.is_kubernetes_null() && limits.as_mapping().is_none()) {
         return;
     }
-    for entry in requests.entries() {
-        let Some(resource) = entry.key.as_str() else {
-            continue;
-        };
-        // Of repeated keys, kubectl keeps the last.
-        if requests.get_entry(resource).map(|last| last.key.range) != Some(entry.key.range) {
-            continue;
-        }
+    for (resource, entry) in last_entries(requests) {
         let Some(requested) = nanos(&entry.value) else {
             continue;
         };
@@ -200,6 +195,16 @@ fn check_requirements(
     }
 }
 
+/// The entries of a resource list with their resource names. Of repeated keys, kubectl
+/// keeps the last.
+fn last_entries(list: &Node) -> impl Iterator<Item = (&str, &Entry)> {
+    list.entries().filter_map(|entry| {
+        let resource = entry.key.as_str()?;
+        let kept = list.get_entry(resource)?;
+        (kept.key.range == entry.key.range).then_some((resource, entry))
+    })
+}
+
 const HELP_POD_LIMIT: &str =
     "lower the container's limit to the pod's limit or below, or raise the pod's limit";
 
@@ -243,3 +248,6 @@ fn overcommit_allowed(resource: &str) -> bool {
     let native = !resource.contains('/') || resource.contains("kubernetes.io/");
     native && !resource.starts_with("hugepages-")
 }
+
+#[cfg(test)]
+mod tests;
