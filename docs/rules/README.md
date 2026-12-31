@@ -72,6 +72,7 @@ and those references must stay valid and readable across releases.
 | KL1012 | `empty-selector` | on | error | implemented | M6 | A Deployment, ReplicaSet, DaemonSet or StatefulSet whose `spec.selector` has no labels and no expressions. |
 | KL1013 | `request-limit-mismatch` | on | error | implemented | M10 | A container or pod-level request above its limit for the same resource, or different from it or without one for a resource a node cannot overcommit (an extended resource or huge pages), and a container limit above the pod-level limit. |
 | KL1014 | `zero-surge-and-unavailable` | on | error | implemented | M10 | A Deployment or DaemonSet rolling update whose `maxSurge` and `maxUnavailable` are both 0 or `0%`, counting a DaemonSet's default `maxSurge` of 0. |
+| KL1015 | `invalid-annotation-key` | on | error | implemented | M11 | An annotation key in `metadata.annotations` or a pod template's that is not a qualified name (`build date`, `a/b/c`, a name over 63 characters), checked in lowercase as the server does. |
 | KL1101 | `unknown-field` | on | error | implemented | M4 | A field that does not exist in the schema, with a "did you mean" suggestion. |
 | KL1102 | `invalid-field-type` | on | error | implemented | M4 | A value of the wrong type (string where an integer is expected, and so on). |
 | KL1103 | `missing-required-field` | on | error | implemented | M4 | A field the Kubernetes API server requires is absent or empty. |

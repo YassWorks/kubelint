@@ -391,7 +391,7 @@ fn check_value(cx: &mut ObjectContext<'_>, node: &Node, key: &str, value: &str, 
 /// A valid label key close to `key`: the prefix fixed like a DNS subdomain object name
 /// (lowercased, at most 253 characters) and the name part like a label value (at most
 /// 63). `None` when either part has nothing usable left or is not ASCII.
-fn key_suggestion(key: &str) -> Option<String> {
+pub(super) fn key_suggestion(key: &str) -> Option<String> {
     match key.split_once('/') {
         Some((prefix, name)) => Some(format!(
             "{}/{}",
