@@ -202,7 +202,7 @@ const ANSWERS: &[(&str, bool, bool, &str, Option<&str>)] = &[
         false,
         QUANTITY,
         Some(
-            "not reported, but the server says quantities must match the regular expression or must be greater than or equal to 0 or storage]: Invalid value: \"*\": must be greater than zero or emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity",
+            "not reported, but the server says quantities must match the regular expression or must be greater than or equal to 0 or storage]: Invalid value: \"*\": must be greater than zero or emptyDir.sizeLimit: Forbidden: SizeLimit field must be a valid resource quantity or maxLimitRequestRatio[*]: Invalid value: \"*\": ratio * is less than 1",
         ),
     ),
     ("KL1007", true, false, NEGATIVE_STORAGE, None),

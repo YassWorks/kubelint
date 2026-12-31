@@ -4,14 +4,14 @@ use std::cmp::Ordering;
 
 use kubelint_diagnostics::Severity;
 use kubelint_k8s::{BuiltinKind, Object, Quantity, QuantityError};
-use kubelint_yaml::{Node, NodeKind, ResolvedScalar, Scalar};
+use kubelint_yaml::{Node, NodeKind, ResolvedScalar};
 
 use crate::{Category, ObjectContext, Rule, RuleMeta};
 
 /// Reports a resource quantity that the API server rejects: one it cannot parse, such
-/// as `512mb` or `0.5cores`, a negative one where the server wants zero or more, or a
-/// zero `storage` request of a claim, which the server wants above zero, or a
-/// `LimitRange` `maxLimitRequestRatio` below 1.
+/// as `512mb` or `0.5cores`, a negative one where the server wants zero or more, a zero
+/// `storage` request of a claim, which the server wants above zero, or a `LimitRange`
+/// `maxLimitRequestRatio` below 1.
 ///
 /// Checked places: container and pod-level `resources.requests`/`limits`, pod
 /// `overhead`, `emptyDir.sizeLimit`, `PersistentVolumeClaim` resources (also in a
@@ -34,9 +34,14 @@ static META: RuleMeta = RuleMeta {
     explanation: include_str!("invalid_resource_quantity.md"),
 };
 
-/// The `LimitRange` item fields that hold resource lists, other than
-/// `maxLimitRequestRatio`.
-const LIMIT_RANGE_FIELDS: [&str; 4] = ["max", "min", "default", "defaultRequest"];
+/// The `LimitRange` item fields that hold resource lists, with the values they take.
+const LIMIT_RANGE_FIELDS: [(&str, Bound); 5] = [
+    ("max", Bound::Any),
+    ("min", Bound::Any),
+    ("default", Bound::Any),
+    ("defaultRequest", Bound::Any),
+    ("maxLimitRequestRatio", Bound::AtLeastOne),
+];
 
 impl Rule for InvalidResourceQuantity {
     fn meta(&self) -> &'static RuleMeta {
@@ -137,12 +142,7 @@ pub(super) fn quantity_values(object: Object<'_>) -> Vec<QuantityValue<'_>> {
                     lists.extend(
                         LIMIT_RANGE_FIELDS
                             .iter()
-                            .filter_map(|field| item.get(field))
-                            .map(|list| (list, Bound::Any)),
-                    );
-                    lists.extend(
-                        item.get("maxLimitRequestRatio")
-                            .map(|list| (list, Bound::AtLeastOne)),
+                            .filter_map(|&(field, bound)| Some((item.get(field)?, bound))),
                     );
                 }
             }
@@ -188,18 +188,25 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
     let text = scalar.value.as_str();
     // Kubernetes trims surrounding whitespace before parsing (`Quantity.UnmarshalJSON`).
     let trimmed = text.trim();
+    // The value in nanos, rounded up, or `None` when it is too large to count.
+    let whole = |number: i128| number.checked_mul(1_000_000_000);
     let sign = match scalar.resolve_kubernetes() {
-        // A null entry is dropped, and a missing `storage` is a check this rule does not make.
-        ResolvedScalar::Null => Ok(Ordering::Greater),
-        ResolvedScalar::Uint(number) => Ok(number.cmp(&0)),
-        ResolvedScalar::Int(number) => Ok(number.cmp(&0)),
-        ResolvedScalar::Float(number) if number.is_finite() => {
-            Ok(number.partial_cmp(&0.0).unwrap_or(Ordering::Equal))
-        }
+        // `kubectl apply` drops a null entry, and a missing `storage` is a check this rule
+        // does not make.
+        ResolvedScalar::Null => return,
+        ResolvedScalar::Uint(number) => Ok((number.cmp(&0), whole(i128::from(number)))),
+        ResolvedScalar::Int(number) => Ok((number.cmp(&0), whole(i128::from(number)))),
+        // kubectl sends a YAML float as the value YAML reads, not as its text.
+        ResolvedScalar::Float(number) if number.is_finite() => Ok((
+            number.partial_cmp(&0.0).unwrap_or(Ordering::Equal),
+            Quantity::parse(&number.to_string())
+                .ok()
+                .and_then(|parsed| parsed.as_nanos()),
+        )),
         ResolvedScalar::Float(_) => Err(("it is not a finite number".to_owned(), None)),
         ResolvedScalar::Bool(_) => Err(("YAML reads it as a boolean".to_owned(), None)),
         ResolvedScalar::String => match Quantity::parse(trimmed) {
-            Ok(parsed) => Ok(parsed.sign()),
+            Ok(parsed) => Ok((parsed.sign(), parsed.as_nanos())),
             Err(error) => {
                 let help = match error {
                     QuantityError::InvalidSuffix(suffix) => {
@@ -218,15 +225,22 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
                 invalid(text, quantity.resource, &reason),
             )
             .with_help(help.as_deref().unwrap_or(GENERIC_HELP)),
-        Ok(_) if quantity.bound == Bound::AtLeastOne && below_one(scalar) => {
+        // The server rounds a ratio up to a milli, so `0.9995` is 1.
+        Ok((sign, nanos))
+            if quantity.bound == Bound::AtLeastOne
+                && nanos.map_or(sign == Ordering::Less, |nanos| nanos <= 999_000_000) =>
+        {
             let message = format!(
-                "ratio `{trimmed}` for `{}` is below 1: a limit is never below its request",
+                "ratio `{trimmed}` for `{}` is below 1: it is the most a limit may be, \
+                 as a multiple of its request, and the server wants 1 or more",
                 quantity.resource
             );
             cx.diagnostic(quantity.value.range, message)
                 .with_help("set a ratio of 1 or more, such as `2`, or remove it")
         }
-        Ok(Ordering::Less) if matches!(quantity.bound, Bound::NonNegative | Bound::Positive) => {
+        Ok((Ordering::Less, _))
+            if matches!(quantity.bound, Bound::NonNegative | Bound::Positive) =>
+        {
             let message = format!(
                 "negative quantity `{trimmed}` for `{}`: an amount cannot be below zero",
                 quantity.resource
@@ -234,7 +248,7 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
             cx.diagnostic(quantity.value.range, message)
                 .with_help("remove the minus sign")
         }
-        Ok(Ordering::Equal) if quantity.bound == Bound::Positive => {
+        Ok((Ordering::Equal, _)) if quantity.bound == Bound::Positive => {
             let message = format!(
                 "zero quantity `{trimmed}` for `{}`: a claim must request some storage",
                 quantity.resource
@@ -245,23 +259,6 @@ fn check_value(cx: &mut ObjectContext<'_>, quantity: QuantityValue<'_>) {
         Ok(_) => return,
     };
     cx.report(diagnostic);
-}
-
-/// Whether the server reads `scalar`, a valid quantity, as less than 1. It rounds a
-/// value finer than a nano up, so `0.9999999999` is 1.
-fn below_one(scalar: &Scalar) -> bool {
-    let text = match scalar.resolve_kubernetes() {
-        ResolvedScalar::Int(number) => return number < 1,
-        // kubectl sends a YAML float as the value YAML reads, not as its text.
-        ResolvedScalar::Float(number) => number.to_string(),
-        ResolvedScalar::String => scalar.value.trim().to_owned(),
-        _ => return false,
-    };
-    Quantity::parse(&text).is_ok_and(|quantity| {
-        quantity
-            .as_nanos()
-            .map_or(quantity.is_negative(), |nanos| nanos < 1_000_000_000)
-    })
 }
 
 /// The diagnostic message: `invalid quantity `512mb` for `memory`: <reason>`.

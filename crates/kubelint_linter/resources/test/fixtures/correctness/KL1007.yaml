@@ -372,8 +372,8 @@ spec:
     maxLimitRequestRatio:
       storage: 0.5
 ---
-# Not reported: ratios of 1 or more in other spellings, a value finer than a nano that
-# the server rounds up to 1, and a null ratio, which kubectl drops.
+# Not reported: ratios of 1 or more in other spellings, values finer than a thousandth
+# that the server rounds up to 1, and a null ratio, which `kubectl apply` drops.
 apiVersion: v1
 kind: LimitRange
 metadata:
@@ -385,6 +385,8 @@ spec:
       cpu: "1"
       memory: 1000m
       ephemeral-storage: "0.9999999999"
+      nvidia.com/gpu: 0.9995
+      example.org/fpga: 999000001n
       example.com/gpu: 1.5
       hugepages-2Mi: ~
   - type: Pod
