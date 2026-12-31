@@ -1,0 +1,127 @@
+# Reported: an apiVersion that YAML reads as a number.
+apiVersion: 1
+kind: ConfigMap
+metadata:
+  name: number-version
+---
+# Reported: a kind that YAML reads as a boolean.
+apiVersion: v1
+kind: yes
+metadata:
+  name: boolean-kind
+---
+# Reported: a kind written as a list, in flow style.
+{apiVersion: v1, kind: [ConfigMap], metadata: {name: list-kind}}
+---
+# Reported: an apiVersion written as a mapping.
+apiVersion:
+  group: apps
+  version: v1
+kind: Deployment
+metadata:
+  name: mapping-version
+---
+# Reported: a built-in kind in lowercase.
+apiVersion: v1
+kind: configmap
+metadata:
+  name: lowercase
+---
+# Reported: a built-in kind in capitals, in another group.
+apiVersion: apps/v1
+kind: DEPLOYMENT
+metadata:
+  name: capitals
+spec:
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+        - name: web
+          image: registry.example.com/web:1.0
+---
+# Reported, without a fix: a quoted kind in the wrong case.
+apiVersion: v1
+kind: "serviceAccount"
+metadata:
+  name: quoted
+---
+# Not reported: a Grafana provisioning file, which has no metadata.
+# e2e-skip: kubectl reads any file as an object and refuses this one (`apiVersion isn't string type`)
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+---
+# Not reported: a custom resource kind in lowercase, which the schemas do not know.
+apiVersion: example.org/v1
+kind: widget
+metadata:
+  name: custom
+---
+# Not reported: quoted values and kinds in the right case.
+apiVersion: "v1"
+kind: "ConfigMap"
+metadata:
+  name: quoted-right
+---
+# Not reported: a misspelled kind, which no kind of its group matches in any case.
+apiVersion: apps/v1
+kind: Deploymentt
+metadata:
+  name: misspelled
+---
+# Not reported: an empty kind and a null one, which KL1002 reports.
+apiVersion: v1
+kind:
+metadata:
+  name: empty-kind
+---
+apiVersion: v1
+kind: ~
+metadata:
+  name: null-kind
+---
+# Reported: a built-in kind without metadata, whose apiVersion is a number.
+apiVersion: 1
+kind: ConfigMap
+data:
+  mode: fast
+---
+# Not reported: values that look like numbers or booleans but are strings for kubectl.
+# e2e-skip: kubectl reads the values as strings and then finds no such kind or version
+apiVersion: !!str 1
+kind: !!str yes
+metadata:
+  name: tagged-strings
+---
+# Not reported: a sexagesimal number in YAML 1.1, which kubectl reads as a string.
+# e2e-skip: kubectl reads the value as a string and then finds no such version
+apiVersion: 1:30
+kind: ConfigMap
+metadata:
+  name: sexagesimal
+---
+# Reported: a kind in lowercase in a List item, and one an alias repeats, whose fix
+# the engine drops because an edit of the anchor would change both.
+apiVersion: v1
+kind: List
+items:
+  - apiVersion: v1
+    kind: &kind secret
+    metadata:
+      name: first
+  - apiVersion: v1
+    kind: *kind
+    metadata:
+      name: second
+---
+# Reported with Kubernetes 1.37 and 1.38 only, whose schemas have PodGroup.
+# e2e-skip: the end to end server does not serve scheduling.k8s.io/v1beta1
+apiVersion: scheduling.k8s.io/v1beta1
+kind: podgroup
+metadata:
+  name: group

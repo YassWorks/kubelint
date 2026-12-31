@@ -128,7 +128,7 @@ editor and release gaps fit milestones about those areas).
   1`), with its catalog row widened
 - [x] A rule for an annotation key that is not a qualified name, which the server
   rejects in `metadata.annotations` (a rule idea), with its catalog row and code
-- [ ] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
+- [x] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
   kubectl cannot decode, and for a built-in kind written in the wrong case
   (`kind: configmap`)
 - [ ] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which

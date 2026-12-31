@@ -1,0 +1,77 @@
+---
+source: crates/kubelint_linter/src/rules/correctness/invalid_type_field/tests.rs
+expression: "check_fixture_at(&InvalidTypeField, version)"
+---
+error[KL1016]: `apiVersion` is a number, not a string, so kubectl cannot read the object
+ --> correctness/KL1016.yaml:2:13
+  |
+2 | apiVersion: 1
+  |             ^
+  = help: write it as a string, such as `apiVersion: apps/v1`
+
+error[KL1016]: `kind` is a boolean, not a string, so kubectl cannot read the object
+ --> correctness/KL1016.yaml:9:7
+  |
+9 | kind: yes
+  |       ^^^
+  = help: write it as a string, such as `kind: Deployment`
+
+error[KL1016]: `kind` is a list, not a string, so kubectl cannot read the object
+  --> correctness/KL1016.yaml:14:24
+   |
+14 | {apiVersion: v1, kind: [ConfigMap], metadata: {name: list-kind}}
+   |                        ^^^^^^^^^^^
+  = help: write it as a string, such as `kind: Deployment`
+
+error[KL1016]: `apiVersion` is a mapping, not a string, so kubectl cannot read the object
+  --> correctness/KL1016.yaml:18:3
+   |
+18 |   group: apps
+   |   ^^^^^^^^^^^
+  = help: write it as a string, such as `apiVersion: apps/v1`
+
+error[KL1016]: kind `configmap` is written in the wrong case: Kubernetes calls it `ConfigMap`
+  --> correctness/KL1016.yaml:26:7
+   |
+26 | kind: configmap
+   |       ^^^^^^^^^
+  = help: write `kind: ConfigMap`
+  = safe fix at 26:7: replace "configmap" with "ConfigMap"
+
+error[KL1016]: kind `DEPLOYMENT` is written in the wrong case: Kubernetes calls it `Deployment`
+  --> correctness/KL1016.yaml:32:7
+   |
+32 | kind: DEPLOYMENT
+   |       ^^^^^^^^^^
+  = help: write `kind: Deployment`
+  = safe fix at 32:7: replace "DEPLOYMENT" with "Deployment"
+
+error[KL1016]: kind `serviceAccount` is written in the wrong case: Kubernetes calls it `ServiceAccount`
+  --> correctness/KL1016.yaml:48:7
+   |
+48 | kind: "serviceAccount"
+   |       ^^^^^^^^^^^^^^^^
+  = help: write `kind: ServiceAccount`
+
+error[KL1016]: `apiVersion` is a number, not a string, so kubectl cannot read the object
+  --> correctness/KL1016.yaml:89:13
+   |
+89 | apiVersion: 1
+   |             ^
+  = help: write it as a string, such as `apiVersion: apps/v1`
+
+error[KL1016]: kind `secret` is written in the wrong case: Kubernetes calls it `Secret`
+   --> correctness/KL1016.yaml:114:17
+    |
+114 |     kind: &kind secret
+    |                 ^^^^^^
+  = help: write `kind: Secret`
+
+error[KL1016]: kind `secret` is written in the wrong case: Kubernetes calls it `Secret`
+   --> correctness/KL1016.yaml:114:17
+    |
+114 |     kind: &kind secret
+    |                 ^^^^^^
+  = help: write `kind: Secret`
+
+10 finding(s) in 19 object(s)
