@@ -249,7 +249,7 @@ error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, w
     |            ^^^
   = help: raise the pod's value to the sum, or lower the containers' values
 
-error[KL1013]: `hugepages-2Mi` limit `2Mi` of the pod is below its containers' limits, which add up to `4194304`
+error[KL1013]: `hugepages-2Mi` limit `2Mi` of the pod is below its containers' limits, which add up to `4Mi`
    --> correctness/KL1013.yaml:642:46
     |
 642 |         limits: {memory: 1Gi, hugepages-2Mi: 2Mi}
@@ -277,4 +277,11 @@ error[KL1013]: `cpu` request `3` of the pod is below its containers' requests, w
     |                               ^^^
   = help: raise the pod's value to the sum, or lower the containers' values
 
-29 finding(s) in 44 object(s)
+error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, which add up to more than `170141183460469231731687303715`
+   --> correctness/KL1013.yaml:810:21
+    |
+810 |     requests: {cpu: "1"}
+    |                     ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+30 finding(s) in 48 object(s)

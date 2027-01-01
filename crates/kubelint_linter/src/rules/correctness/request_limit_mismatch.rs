@@ -109,7 +109,7 @@ fn check_pod_sums(cx: &mut ObjectContext<'_>, pod: PodSpec<'_>, defaulted: bool)
         if let (Some(requested), Some(&sum)) = (nanos(&entry.value), requests.get(resource))
             && sum > requested
         {
-            report_sum(cx, entry, "request", "requests", sum, "");
+            report_sum(cx, resource, entry, "request", "requests", sum, "");
         }
     }
     let pod_limits = resources.get("limits");
@@ -121,7 +121,7 @@ fn check_pod_sums(cx: &mut ObjectContext<'_>, pod: PodSpec<'_>, defaulted: bool)
             && let Some(&sum) = limits.get(resource)
             && sum > limited
         {
-            report_sum(cx, entry, "limit", "limits", sum, "");
+            report_sum(cx, resource, entry, "limit", "limits", sum, "");
         }
         let request_missing = pod_requests
             .and_then(|requests| requests.get(resource))
@@ -134,6 +134,7 @@ fn check_pod_sums(cx: &mut ObjectContext<'_>, pod: PodSpec<'_>, defaulted: bool)
         {
             report_sum(
                 cx,
+                resource,
                 entry,
                 "limit",
                 "requests",
@@ -146,17 +147,21 @@ fn check_pod_sums(cx: &mut ObjectContext<'_>, pod: PodSpec<'_>, defaulted: bool)
 
 fn report_sum(
     cx: &mut ObjectContext<'_>,
+    resource: &str,
     entry: &Entry,
     field: &str,
     summed: &str,
     sum: i128,
     tail: &str,
 ) {
-    let resource = entry.key.as_str().unwrap_or_default();
     let message = format!(
-        "`{resource}` {field} `{}` of the pod is below its containers' {summed}, which add up to `{}`{tail}",
+        "`{resource}` {field} `{}` of the pod is below its containers' {summed}, which add up to {}{tail}",
         text(&entry.value),
-        format_nanos(sum)
+        if sum == i128::MAX {
+            format!("more than `{}`", sum / 1_000_000_000)
+        } else {
+            format!("`{}`", format_sum(resource, sum))
+        }
     );
     cx.report(
         cx.diagnostic(entry.value.range, message)
@@ -174,7 +179,7 @@ fn aggregate<'a>(
     let mut sidecars = BTreeMap::new();
     let mut init_peak = BTreeMap::new();
     for container in pod.containers() {
-        let own = list(container);
+        let mut own = list(container);
         match container.kind() {
             ContainerKind::Regular => add(&mut total, &own),
             ContainerKind::Init if is_sidecar(container) => {
@@ -183,9 +188,8 @@ fn aggregate<'a>(
                 keep_max(&mut init_peak, &sidecars);
             }
             ContainerKind::Init => {
-                let mut running = sidecars.clone();
-                add(&mut running, &own);
-                keep_max(&mut init_peak, &running);
+                add(&mut own, &sidecars);
+                keep_max(&mut init_peak, &own);
             }
             ContainerKind::Ephemeral => {}
         }
@@ -200,10 +204,16 @@ fn is_sidecar(container: Container<'_>) -> bool {
 
 fn container_requests(container: Container<'_>, defaulted: bool) -> BTreeMap<&str, i128> {
     let resources = container.resources();
-    let mut requests = resource_list(resources.and_then(|r| r.get("requests")));
+    let written = resources.and_then(|r| r.get("requests"));
+    let mut requests = resource_list(written);
     if defaulted {
         for (resource, limit) in resource_list(resources.and_then(|r| r.get("limits"))) {
-            requests.entry(resource).or_insert(limit);
+            let missing = written
+                .and_then(|written| written.get(resource))
+                .is_none_or(Node::is_kubernetes_null);
+            if missing {
+                requests.insert(resource, limit);
+            }
         }
     }
     requests
@@ -214,14 +224,15 @@ fn container_requests(container: Container<'_>, defaulted: bool) -> BTreeMap<&st
 fn resource_list(list: Option<&Node>) -> BTreeMap<&str, i128> {
     list.into_iter()
         .flat_map(last_entries)
-        .filter(|(resource, _)| !matches!(*resource, "swap" | "pid"))
+        .filter(|(resource, _)| !matches!(*resource, "swap" | "pids"))
         .filter_map(|(resource, entry)| Some((resource, nanos(&entry.value)?)))
         .collect()
 }
 
 fn add<'a>(total: &mut BTreeMap<&'a str, i128>, list: &BTreeMap<&'a str, i128>) {
     for (&resource, &value) in list {
-        *total.entry(resource).or_default() += value;
+        let sum = total.entry(resource).or_default();
+        *sum = sum.saturating_add(value);
     }
 }
 
@@ -232,8 +243,28 @@ fn keep_max<'a>(total: &mut BTreeMap<&'a str, i128>, list: &BTreeMap<&'a str, i1
     }
 }
 
-/// A quantity in nanos as the shortest decimal text: `2`, `1500m` or `1n`.
-fn format_nanos(nanos: i128) -> String {
+/// A sum in nanos as a quantity: bytes of `resource` with the largest binary suffix that
+/// keeps it whole (`4Mi`), others as the shortest decimal text (`2`, `1500m`, `1n`).
+fn format_sum(resource: &str, nanos: i128) -> String {
+    let bytes = matches!(resource, "memory" | "ephemeral-storage" | "storage")
+        || resource.starts_with("hugepages-");
+    if bytes && nanos % 1_000_000_000 == 0 {
+        let whole = nanos / 1_000_000_000;
+        if let Some((factor, suffix)) = [
+            (60, "Ei"),
+            (50, "Pi"),
+            (40, "Ti"),
+            (30, "Gi"),
+            (20, "Mi"),
+            (10, "Ki"),
+        ]
+        .into_iter()
+        .map(|(shift, suffix)| (1_i128 << shift, suffix))
+        .find(|(factor, _)| whole != 0 && whole % factor == 0)
+        {
+            return format!("{}{suffix}", whole / factor);
+        }
+    }
     if nanos % 1_000_000_000 == 0 {
         (nanos / 1_000_000_000).to_string()
     } else if nanos % 1_000_000 == 0 {

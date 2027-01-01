@@ -799,3 +799,79 @@ spec:
     image: app:1.0
     resources:
       requests: {cpu: 500m}
+---
+# Reported: requests whose sum is beyond what 128 bits of nanos hold.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: huge-sum
+spec:
+  resources:
+    requests: {cpu: "1"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: 1e29}
+  - name: helper
+    image: app:1.0
+    resources:
+      requests: {cpu: 1e29}
+---
+# Not reported: a Pod whose container request holds a template placeholder, where the
+# limit is not the request.
+# e2e-skip: the server rejects the placeholder as a quantity
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placeholder-limit
+spec:
+  resources:
+    requests: {cpu: "2"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: "${CPU}"}
+      limits: {cpu: "4"}
+---
+# Not reported: a sidecar started after an init container, which does not run beside
+# it.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: late-sidecar
+spec:
+  resources:
+    requests: {cpu: "3"}
+  initContainers:
+  - name: setup
+    image: app:1.0
+    resources:
+      requests: {cpu: "3"}
+  - name: proxy
+    image: app:1.0
+    restartPolicy: Always
+    resources:
+      requests: {cpu: "1"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: 1500m}
+---
+# Not reported: a Windows pod whose pod-level request is below the containers' requests,
+# which the server rejects for having pod-level resources, without comparing them.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: windows-sum
+spec:
+  os: {name: windows}
+  resources:
+    requests: {cpu: "1"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: "2"}
