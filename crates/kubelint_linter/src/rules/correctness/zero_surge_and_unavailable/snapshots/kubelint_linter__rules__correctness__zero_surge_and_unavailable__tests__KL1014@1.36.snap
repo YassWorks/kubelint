@@ -78,4 +78,4 @@ error[KL1014]: Deployment `quoted` has a rolling update with `maxSurge` and `max
     |                 --- `maxSurge` is 0 here
   = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
 
-8 finding(s) in 24 object(s)
+8 finding(s) in 26 object(s)

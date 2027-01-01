@@ -20,11 +20,11 @@ A field that is left out takes its default. For a Deployment both default to `25
 `Recreate` or `OnDelete`, is not a rolling update and is not reported. An empty `type`
 defaults to `RollingUpdate`.
 
-A StatefulSet has no `maxSurge`: it never starts a new pod before an old one stops. So
-from 1.37, where the server reads its `maxUnavailable`, a value of 0 is rejected with
-`cannot be 0`, and a value left out defaults to 1. A 1.35 or 1.36 server drops the
-field without a word and updates one pod at a time, so the rule does not report it for
-those versions.
+A StatefulSet has no `maxSurge`. From 1.37, where the `MaxUnavailableStatefulSet`
+feature gate is on by default, the server reads its `maxUnavailable`: a value of 0 is
+rejected with `cannot be 0`, and a value left out defaults to 1. On 1.35 and 1.36 the
+gate is off by default and the server drops the field without a word, so the rule does
+not report it for those versions.
 
 ## Example
 

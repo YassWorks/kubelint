@@ -443,6 +443,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one), although the server rejects the object while decoding (`cannot unmarshal
   number`) and never runs Pod Security. KL2019 skips such a list (`string_value`), and
   KL2006 could do the same.
+- No rule reports an int-or-string `maxSurge` or `maxUnavailable` that is not a valid
+  percentage (`"0.0%"`, `" 0"`, `""`, `"abc"`), which the server rejects (`a valid
+  percent string must be a numeric string followed by an ending '%'`). KL1014 reads only
+  whole zeros, so it is also silent when the server counts such a value as 0.
 
 ### CLI and output
 

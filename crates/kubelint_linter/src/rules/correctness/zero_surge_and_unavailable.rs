@@ -59,25 +59,35 @@ impl Rule for ZeroSurgeAndUnavailable {
         let Some(unavailable) = update.get("maxUnavailable").filter(|node| is_zero(node)) else {
             return;
         };
+        let message = |clause: &str| {
+            format!(
+                "{} has a rolling update with {clause}",
+                object_subject(object)
+            )
+        };
+        if surge == Surge::Absent {
+            let diagnostic = cx
+                .diagnostic(
+                    unavailable.range,
+                    message("`maxUnavailable` 0, and a StatefulSet has no `maxSurge`"),
+                )
+                .with_help("set `maxUnavailable` above 0, or leave it out for the default of 1");
+            cx.report(diagnostic);
+            return;
+        }
         let surge_node = update
             .get("maxSurge")
-            .filter(|node| surge != Surge::Absent && !node.is_kubernetes_null());
-        let clause = match (surge_node, surge) {
-            (_, Surge::Absent) => "`maxUnavailable` 0, and it cannot surge",
-            (Some(node), _) if is_zero(node) => "`maxSurge` and `maxUnavailable` both 0",
-            (None, Surge::DefaultsToZero) => "`maxUnavailable` 0, and `maxSurge` defaults to 0",
+            .filter(|node| !node.is_kubernetes_null());
+        let clause = match surge_node {
+            Some(node) if is_zero(node) => "`maxSurge` and `maxUnavailable` both 0",
+            None if surge == Surge::DefaultsToZero => {
+                "`maxUnavailable` 0, and `maxSurge` defaults to 0"
+            }
             _ => return,
         };
-        let help = if surge == Surge::Absent {
-            "set `maxUnavailable` above 0, or leave it out to update one pod at a time"
-        } else {
-            "set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first"
-        };
-        let message = format!(
-            "{} has a rolling update with {clause}",
-            object_subject(object)
-        );
-        let mut diagnostic = cx.diagnostic(unavailable.range, message).with_help(help);
+        let mut diagnostic = cx
+            .diagnostic(unavailable.range, message(clause))
+            .with_help("set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first");
         if let Some(surge) = surge_node {
             diagnostic = diagnostic
                 .with_secondary(cx.label(surge.range).with_message("`maxSurge` is 0 here"));
@@ -93,7 +103,7 @@ enum Surge {
     DefaultsToQuarter,
     /// A DaemonSet's, which defaults to 0.
     DefaultsToZero,
-    /// A StatefulSet has none: it never starts a pod before an old one stops.
+    /// A StatefulSet has no `maxSurge`.
     Absent,
 }
 

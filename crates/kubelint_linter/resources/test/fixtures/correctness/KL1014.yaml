@@ -378,7 +378,8 @@ spec:
         image: app:1.0
 ---
 # Not reported: a StatefulSet whose maxUnavailable is null (it defaults to 1) or above 0,
-# or that updates on delete.
+# or whose type is not RollingUpdate, which the server rejects for having rollingUpdate
+# at all, a check of its own.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -427,9 +428,29 @@ spec:
     matchLabels: {app: on-delete}
   updateStrategy:
     type: OnDelete
+    rollingUpdate: {maxUnavailable: 0}
   template:
     metadata:
       labels: {app: on-delete}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: recreate
+spec:
+  serviceName: recreate
+  selector:
+    matchLabels: {app: recreate}
+  updateStrategy:
+    type: Recreate
+    rollingUpdate: {maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: recreate}
     spec:
       containers:
       - name: db
@@ -451,6 +472,28 @@ spec:
   template:
     metadata:
       labels: {app: placeholder}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+# Not reported: a percentage that is not whole, which the server rejects as such and also
+# counts as 0, a gap the roadmap records.
+# e2e-skip: the server rejects the value as a percentage, then also counts it as 0
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: fraction
+spec:
+  serviceName: fraction
+  selector:
+    matchLabels: {app: fraction}
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: "0.0%"
+  template:
+    metadata:
+      labels: {app: fraction}
     spec:
       containers:
       - name: db
