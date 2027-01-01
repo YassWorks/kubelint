@@ -1,9 +1,10 @@
 //! KL1013 `request-limit-mismatch`.
 
 use std::cmp::Ordering;
+use std::collections::BTreeMap;
 
 use kubelint_diagnostics::Severity;
-use kubelint_k8s::{Container, ContainerKind, Quantity};
+use kubelint_k8s::{BuiltinKind, Container, ContainerKind, PodSpec, Quantity};
 use kubelint_yaml::{Entry, Node, NodeKind, ResolvedScalar, has_placeholder};
 
 use crate::rules::{container_range, container_subject};
@@ -19,7 +20,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// is left to KL1007, and a value Kubernetes does not keep exactly is skipped. The server
 /// skips the pod-level comparison in a Windows pod (`spec.os.name: windows`), and so does
 /// this rule. It also reports a container limit above the pod-level limit of the same
-/// resource, for an init container only from Kubernetes 1.38, as the server does.
+/// resource, for an init container only from Kubernetes 1.38, as the server does, and a
+/// pod-level request or huge pages limit below what the containers add up to.
 pub struct RequestLimitMismatch;
 
 static META: RuleMeta = RuleMeta {
@@ -29,7 +31,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted, or a container limit above the pod's.",
+    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted, a container limit above the pod's, or a pod-level request below the containers' requests.",
     explanation: include_str!("request_limit_mismatch.md"),
 };
 
@@ -84,7 +86,162 @@ impl Rule for RequestLimitMismatch {
                 "the pod",
                 &huge_pages_limited,
             );
+            let defaulted = cx.object().builtin_kind() == Some(BuiltinKind::Pod);
+            check_pod_sums(cx, pod, defaulted);
         }
+    }
+}
+
+/// Reports a pod-level request below the containers' requests, and a pod-level huge pages
+/// limit below their limits, added up as `AggregateContainerRequests` does. A Pod, unlike
+/// a pod template, gets `defaulted` values: a container's limit is its missing request,
+/// and the containers' requests are the pod's missing request of CPU or memory.
+fn check_pod_sums(cx: &mut ObjectContext<'_>, pod: PodSpec<'_>, defaulted: bool) {
+    let Some(resources) = pod.node().get("resources") else {
+        return;
+    };
+    let requests = aggregate(pod, |container| container_requests(container, defaulted));
+    let limits = aggregate(pod, |container| {
+        resource_list(container.resources().and_then(|r| r.get("limits")))
+    });
+    let pod_requests = resources.get("requests");
+    for (resource, entry) in pod_requests.into_iter().flat_map(last_entries) {
+        if let (Some(requested), Some(&sum)) = (nanos(&entry.value), requests.get(resource))
+            && sum > requested
+        {
+            report_sum(cx, entry, "request", "requests", sum, "");
+        }
+    }
+    let pod_limits = resources.get("limits");
+    for (resource, entry) in pod_limits.into_iter().flat_map(last_entries) {
+        let Some(limited) = nanos(&entry.value) else {
+            continue;
+        };
+        if resource.starts_with("hugepages-")
+            && let Some(&sum) = limits.get(resource)
+            && sum > limited
+        {
+            report_sum(cx, entry, "limit", "limits", sum, "");
+        }
+        let request_missing = pod_requests
+            .and_then(|requests| requests.get(resource))
+            .is_none_or(Node::is_kubernetes_null);
+        if defaulted
+            && request_missing
+            && matches!(resource, "cpu" | "memory")
+            && let Some(&sum) = requests.get(resource)
+            && sum > limited
+        {
+            report_sum(
+                cx,
+                entry,
+                "limit",
+                "requests",
+                sum,
+                ", and the pod's request defaults to that sum",
+            );
+        }
+    }
+}
+
+fn report_sum(
+    cx: &mut ObjectContext<'_>,
+    entry: &Entry,
+    field: &str,
+    summed: &str,
+    sum: i128,
+    tail: &str,
+) {
+    let resource = entry.key.as_str().unwrap_or_default();
+    let message = format!(
+        "`{resource}` {field} `{}` of the pod is below its containers' {summed}, which add up to `{}`{tail}",
+        text(&entry.value),
+        format_nanos(sum)
+    );
+    cx.report(
+        cx.diagnostic(entry.value.range, message)
+            .with_help(HELP_SUM),
+    );
+}
+
+/// The resources a pod's containers need together: the regular containers and sidecars
+/// add up, and each other init container counts on its own, with the sidecars before it.
+fn aggregate<'a>(
+    pod: PodSpec<'a>,
+    list: impl Fn(Container<'a>) -> BTreeMap<&'a str, i128>,
+) -> BTreeMap<&'a str, i128> {
+    let mut total = BTreeMap::new();
+    let mut sidecars = BTreeMap::new();
+    let mut init_peak = BTreeMap::new();
+    for container in pod.containers() {
+        let own = list(container);
+        match container.kind() {
+            ContainerKind::Regular => add(&mut total, &own),
+            ContainerKind::Init if is_sidecar(container) => {
+                add(&mut total, &own);
+                add(&mut sidecars, &own);
+                keep_max(&mut init_peak, &sidecars);
+            }
+            ContainerKind::Init => {
+                let mut running = sidecars.clone();
+                add(&mut running, &own);
+                keep_max(&mut init_peak, &running);
+            }
+            ContainerKind::Ephemeral => {}
+        }
+    }
+    keep_max(&mut total, &init_peak);
+    total
+}
+
+fn is_sidecar(container: Container<'_>) -> bool {
+    container.node().get("restartPolicy").and_then(Node::as_str) == Some("Always")
+}
+
+fn container_requests(container: Container<'_>, defaulted: bool) -> BTreeMap<&str, i128> {
+    let resources = container.resources();
+    let mut requests = resource_list(resources.and_then(|r| r.get("requests")));
+    if defaulted {
+        for (resource, limit) in resource_list(resources.and_then(|r| r.get("limits"))) {
+            requests.entry(resource).or_insert(limit);
+        }
+    }
+    requests
+}
+
+/// The quantities of a resource list that parse, without the resources that take only a
+/// limit (`IsLimitOnlyResource`).
+fn resource_list(list: Option<&Node>) -> BTreeMap<&str, i128> {
+    list.into_iter()
+        .flat_map(last_entries)
+        .filter(|(resource, _)| !matches!(*resource, "swap" | "pid"))
+        .filter_map(|(resource, entry)| Some((resource, nanos(&entry.value)?)))
+        .collect()
+}
+
+fn add<'a>(total: &mut BTreeMap<&'a str, i128>, list: &BTreeMap<&'a str, i128>) {
+    for (&resource, &value) in list {
+        *total.entry(resource).or_default() += value;
+    }
+}
+
+fn keep_max<'a>(total: &mut BTreeMap<&'a str, i128>, list: &BTreeMap<&'a str, i128>) {
+    for (&resource, &value) in list {
+        let kept = total.entry(resource).or_default();
+        *kept = (*kept).max(value);
+    }
+}
+
+/// A quantity in nanos as the shortest decimal text: `2`, `1500m` or `1n`.
+fn format_nanos(nanos: i128) -> String {
+    if nanos % 1_000_000_000 == 0 {
+        (nanos / 1_000_000_000).to_string()
+    } else if nanos % 1_000_000 == 0 {
+        format!("{}m", nanos / 1_000_000)
+    } else if nanos % 1_000 == 0 {
+        format!("{}u", nanos / 1_000)
+    } else {
+        format!("{nanos}n")
     }
 }
 
@@ -207,6 +364,8 @@ fn last_entries(list: &Node) -> impl Iterator<Item = (&str, &Entry)> {
 
 const HELP_POD_LIMIT: &str =
     "lower the container's limit to the pod's limit or below, or raise the pod's limit";
+
+const HELP_SUM: &str = "raise the pod's value to the sum, or lower the containers' values";
 
 const HELP_ABOVE: &str = "lower the request to the limit or below, or raise the limit";
 

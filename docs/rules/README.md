@@ -70,7 +70,7 @@ and those references must stay valid and readable across releases.
 | KL1010 | `invalid-label` | on | error | implemented | M2 | A label key or value that breaks Kubernetes' label syntax, or a label value that YAML reads as a number or boolean. |
 | KL1011 | `duplicate-env-name` | on | warning | implemented | M2 | The same env var name is set twice in one container; only the last one wins. |
 | KL1012 | `empty-selector` | on | error | implemented | M6 | A Deployment, ReplicaSet, DaemonSet or StatefulSet whose `spec.selector` has no labels and no expressions. |
-| KL1013 | `request-limit-mismatch` | on | error | implemented | M10 | A container or pod-level request above its limit for the same resource, or different from it or without one for a resource a node cannot overcommit (an extended resource or huge pages), and a container limit above the pod-level limit. |
+| KL1013 | `request-limit-mismatch` | on | error | implemented | M10 | A container or pod-level request above its limit for the same resource, or different from it or without one for a resource a node cannot overcommit (an extended resource or huge pages), a container limit above the pod-level limit, and a pod-level request or huge pages limit below what the containers add up to. |
 | KL1014 | `zero-surge-and-unavailable` | on | error | implemented | M10 | A Deployment or DaemonSet rolling update whose `maxSurge` and `maxUnavailable` are both 0 or `0%`, counting a DaemonSet's default `maxSurge` of 0, and from Kubernetes 1.37 a StatefulSet rolling update whose `maxUnavailable` is 0. |
 | KL1015 | `invalid-annotation-key` | on | error | implemented | M11 | An annotation key in `metadata.annotations` or a pod template's that is not a qualified name (`build date`, `a/b/c`, a name over 63 characters), checked in lowercase as the server does. |
 | KL1016 | `invalid-type-field` | on | error | implemented | M11 | An `apiVersion` or `kind` that is not a string (`apiVersion: 1`, `kind: yes`), which kubectl cannot read, or a built-in kind in the wrong case (`kind: configmap`). |
@@ -210,6 +210,25 @@ Known costs: a document that has neither `metadata` nor one of the two type fiel
 silent unless its `kind` is a built-in kind written exactly (`kind: deployment` with no
 `apiVersion`, or `apiVersion: apps/v1` with only a `spec`), although kubectl refuses it.
 A `kustomization.yaml` that has `metadata` and no `apiVersion` is still reported.
+
+KL1013 compares a pod's pod-level requests with its containers' requests added up, and
+fills in missing requests the way the server does only for a Pod: a container's
+request from its limit, and the pod's CPU or memory request from the containers'. In a
+pod template it reads the written values only.
+
+**Why:** the server fills in those requests when it creates a Pod, and not when it
+creates a Deployment or any other object with a pod template. A v1.38.0 server rejects a
+Pod whose containers set only `limits: {cpu: "1"}` twice under a pod-level
+`requests: {cpu: "1"}`, and creates a Deployment with the same template. The rule
+reports what the server rejects for the object written.
+
+**Rejected:** filling in the requests of a template too (the server accepts the object,
+so the end to end check could not confirm the finding, although each Pod the controller
+creates from it would be rejected); not filling them in for a Pod either (misses
+rejections that every version of the window makes).
+
+Known costs: a Deployment whose Pods the server would reject once it fills in their
+requests is silent (a known gap in `docs/roadmap.md`).
 
 ## Security
 

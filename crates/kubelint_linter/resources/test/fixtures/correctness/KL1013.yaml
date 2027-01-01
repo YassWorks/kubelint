@@ -146,7 +146,7 @@ metadata:
 spec:
   resources:
     requests:
-      cpu: 500m
+      cpu: 1000m
     limits:
       cpu: "1"
   containers:
@@ -581,3 +581,221 @@ spec:
       resources:
         requests: {cpu: 100m, memory: 64Mi}
         limits: {<<: *lim, memory: 1Gi}
+---
+# Reported: a pod-level request below the containers' requests, in a Deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: request-sum
+spec:
+  selector:
+    matchLabels: {app: request-sum}
+  template:
+    metadata:
+      labels: {app: request-sum}
+    spec:
+      resources:
+        requests: {cpu: "1"}
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests: {cpu: "1"}
+      - name: helper
+        image: app:1.0
+        resources:
+          requests: {cpu: 500m}
+---
+# Reported: a Pod whose containers set only limits, which are also their requests.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: limit-sum
+spec:
+  resources:
+    requests:
+      cpu: "1"
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      limits: {cpu: "1"}
+  - name: helper
+    image: app:1.0
+    resources:
+      limits: {cpu: "1"}
+---
+# Reported: a pod-level huge pages limit below the containers' limits.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: huge-sum
+spec:
+  selector:
+    matchLabels: {app: huge-sum}
+  template:
+    metadata:
+      labels: {app: huge-sum}
+    spec:
+      resources:
+        requests: {memory: 1Gi}
+        limits: {memory: 1Gi, hugepages-2Mi: 2Mi}
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests: {memory: 1Mi, hugepages-2Mi: 2Mi}
+          limits: {memory: 1Mi, hugepages-2Mi: 2Mi}
+      - name: helper
+        image: app:1.0
+        resources:
+          requests: {memory: 1Mi, hugepages-2Mi: 2Mi}
+          limits: {memory: 1Mi, hugepages-2Mi: 2Mi}
+---
+# Reported: a Pod with a pod-level limit and no request, which defaults to the
+# containers' requests, above the limit.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: default-request
+spec:
+  resources:
+    limits: {cpu: "1"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: "3"}
+  - name: helper
+    image: app:1.0
+    resources:
+      requests: {cpu: "3"}
+---
+# Reported: an init container, which counts on its own when it needs more than the
+# others together.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: init-peak
+spec:
+  selector:
+    matchLabels: {app: init-peak}
+  template:
+    metadata:
+      labels: {app: init-peak}
+    spec:
+      resources:
+        requests: {cpu: "2"}
+      initContainers:
+      - name: setup
+        image: app:1.0
+        resources:
+          requests: {cpu: "3"}
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests: {cpu: "1"}
+---
+# Reported: a sidecar, which runs alongside the init containers after it and the
+# regular containers, in flow style.
+apiVersion: v1
+kind: Pod
+metadata: {name: sidecar-sum, annotations: {note: "requêtes du pod"}}
+spec:
+  resources: {requests: {cpu: "3"}}
+  initContainers:
+  - {name: proxy, image: app:1.0, restartPolicy: Always, resources: {requests: {cpu: "1"}}}
+  - {name: setup, image: app:1.0, resources: {requests: {cpu: "3"}}}
+  containers:
+  - {name: app, image: app:1.0, resources: {requests: {cpu: "2"}}}
+---
+# Not reported: a Deployment whose containers set only limits, or whose pod-level limit
+# is below the containers' requests with no pod-level request. The server defaults
+# neither in a pod template.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: limit-sum
+spec:
+  selector:
+    matchLabels: {app: limit-sum}
+  template:
+    metadata:
+      labels: {app: limit-sum}
+    spec:
+      resources:
+        requests: {cpu: "1"}
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          limits: {cpu: "1"}
+      - name: helper
+        image: app:1.0
+        resources:
+          limits: {cpu: "1"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: default-request
+spec:
+  selector:
+    matchLabels: {app: default-request}
+  template:
+    metadata:
+      labels: {app: default-request}
+    spec:
+      resources:
+        limits: {cpu: "1"}
+      containers:
+      - name: app
+        image: app:1.0
+        resources:
+          requests: {cpu: "3"}
+---
+# Not reported: pod-level values equal to the sums, a resource the pod does not set,
+# and an init container that needs less than the regular containers.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: equal-sums
+spec:
+  resources:
+    requests: {cpu: 1500m, memory: 1Gi}
+    limits: {cpu: "3", memory: 2Gi}
+  initContainers:
+  - name: setup
+    image: app:1.0
+    resources:
+      requests: {cpu: "1", ephemeral-storage: 1Gi}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: "1", memory: 512Mi, ephemeral-storage: 5Gi}
+  - name: helper
+    image: app:1.0
+    resources:
+      requests: {cpu: 500m}
+      limits: {memory: 512Mi}
+---
+# Not reported: a container request with a template placeholder, which is not counted.
+# e2e-skip: the server rejects the placeholder as a quantity
+apiVersion: v1
+kind: Pod
+metadata:
+  name: placeholder-sum
+spec:
+  resources:
+    requests: {cpu: "1"}
+  containers:
+  - name: app
+    image: app:1.0
+    resources:
+      requests: {cpu: "${CPU}"}
+  - name: helper
+    image: app:1.0
+    resources:
+      requests: {cpu: 500m}
