@@ -11,8 +11,9 @@ needs the items above it. Work on the first unchecked item of the current milest
 
 ## Current focus
 
-**M11: The last of the server's rejections.** The objects a v1.38.0 server rejects that
-the rule ideas and known gaps list, each closed by a rule or a wider existing one.
+**M12: kubelint reads the YAML as kubectl does.** The YAML layer's known differences
+with kubectl, from mapping keys typed like values to tags, floats and positions, so
+every rule starts from the object kubectl sends.
 
 ## Done
 
@@ -86,69 +87,14 @@ the rule ideas and known gaps list, each closed by a rule or a wider existing on
   that allows no eviction, off by default), KL3007 (a Service that selects no pod
   template of its file) and KL3008 (a workload that sets `replicas` while an autoscaler
   in its file scales it).
-
-## M11: The last of the server's rejections (target: 2027-01-31)
-
-The rule ideas and known gaps hold a list of objects that a v1.38.0 server or kubectl
-rejects while kubelint reports nothing: a `dnsPolicy` or `terminationMessagePolicy` in
-the wrong case (`Unsupported value`), a request without a limit for a resource a node
-cannot overcommit, a container limit above the pod's, a claim for zero storage, a
-LimitRange ratio below 1, an annotation key that is not a qualified name
-(`metadata.annotations: Invalid value`), an `apiVersion` or `kind` that is not a string
-(kubectl answers `apiVersion isn't string type` before it sends anything), a built-in
-kind in the wrong case (`no kind "configmap" is registered`) and a StatefulSet
-`maxUnavailable` of 0 (`cannot be 0`). Each item closes one or two of them, with the end
-to end check of its fixture against a real API server of every version of the window,
-or an `# e2e-skip:` line for a case kubectl refuses before it sends the object.
-
-**Why:** M4's goal in [`vision.md`](vision.md) is to catch everything the API server
-would reject, and every item here is a rejection someone met and recorded. M10 rejected
-a milestone of known gaps because they fit the milestones they touch, but these touch
-no planned milestone: they are the correctness checks left over once M4 to M10 shipped,
-so they would wait forever without one of their own. Each one is small, reads only the
-object it reports, and fits a rule that exists or a new code in the correctness range.
-
-**Rejected:** a YAML layer milestone first (the decoding differences with kubectl are
-real, but rarer in written manifests than these values); more reliability rules across
-objects (KL3006 to KL3008 shipped in M10 on 2026-12-29, and their noise on real
-repositories is not known yet); folding every known gap into this milestone (the CLI,
-editor and release gaps fit milestones about those areas).
-
-- [x] KL1106 for a pod's `dnsPolicy` and a container's `terminationMessagePolicy`,
-  which the server checks against fixed sets (`clusterfirst` and `file` are rejected)
-- [x] KL1013 for a request without a limit for a resource a node cannot overcommit
-  (`requests: {nvidia.com/gpu: 1}` alone, `Limit must be set for non overcommitable
-  resources`)
-- [x] KL1013 for a container limit above the pod-level limit of the same resource
-  (`must be less than or equal to pod limits of`), with its catalog row widened
-- [x] KL1007 for a PersistentVolumeClaim or claim template that requests zero
-  `storage` (`must be greater than zero`), with its catalog row widened from CPU and
-  memory values
-- [x] KL1007 for a LimitRange `maxLimitRequestRatio` below 1 (`ratio -2 is less than
-  1`), with its catalog row widened
-- [x] A rule for an annotation key that is not a qualified name, which the server
-  rejects in `metadata.annotations` (a rule idea), with its catalog row and code
-- [x] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
-  kubectl cannot decode, and for a built-in kind written in the wrong case
-  (`kind: configmap`)
-- [x] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
-  a v1.38.0 server rejects and a v1.35.12 server creates, so the rule follows
-  `--kubernetes-version`
-- [x] KL1013 for the sums of the containers' resources: a pod-level request below the
-  sum of the containers' requests (`must be greater than or equal to aggregate container
-  requests of`), a pod-level huge pages limit below the sum of the containers' limits
-  (`aggregate container limits of`), and a pod-level limit below that sum of requests
-  when the pod sets no request, which then defaults to the sum (`spec.resources.requests:
-  Invalid value: "6": must be less than or equal to cpu limit of 1`). A container
-  without a request counts its limit. Found while building the item on container limits.
-- [x] KL1013 for the comparisons inside a LimitRange item, which a v1.38.0 server
-  rejects: `min` above `max` (`min value 2 is greater than max value 1`), a `default` or
-  `defaultRequest` above `max` or below `min`, a `defaultRequest` above `default`
-  (`default request value 4 is greater than default limit value 3`), a
-  `maxLimitRequestRatio` above `max` divided by `min` (`ratio 8 is greater than max/min
-  = 4.000000`), and a `default` different from `defaultRequest` for a resource a node
-  cannot overcommit (`must equal to defaultRequest value`). Found while building the
-  item on `maxLimitRequestRatio`.
+- **M11: The last of the server's rejections** (2027-01-01). KL1106 for `dnsPolicy` and
+  `terminationMessagePolicy`; KL1013 for a request without a limit for a resource a node
+  cannot overcommit, a container limit above the pod's, pod-level values below the
+  containers' added up, and LimitRange values out of order; KL1007 for a claim of zero
+  storage and a LimitRange ratio below 1; KL1014 for a StatefulSet `maxUnavailable` of 0
+  from 1.37; and the new rules KL1015 (an annotation key that is not a qualified name)
+  and KL1016 (an `apiVersion` or `kind` that is not a string, or a built-in kind in the
+  wrong case, with a safe fix).
 
 ## M12: kubelint reads the YAML as kubectl does (target: 2027-02-28)
 
