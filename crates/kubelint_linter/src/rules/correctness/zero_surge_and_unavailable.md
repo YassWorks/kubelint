@@ -4,6 +4,9 @@ Reports a Deployment or DaemonSet rolling update whose `maxSurge` and `maxUnavai
 are both 0, written as a number or as a percentage such as `0%`. A quoted `"0"` counts
 too: the server rejects it as a percentage and also reads it as 0.
 
+From Kubernetes 1.37, it also reports a StatefulSet rolling update whose
+`maxUnavailable` is 0. Use `--kubernetes-version` to choose the version.
+
 ## Why it matters
 
 A rolling update replaces pods by starting extra ones (`maxSurge`) or by stopping old
@@ -16,6 +19,12 @@ A field that is left out takes its default. For a Deployment both default to `25
 `maxUnavailable: 0` on its own is rejected. A strategy of another `type`, such as
 `Recreate` or `OnDelete`, is not a rolling update and is not reported. An empty `type`
 defaults to `RollingUpdate`.
+
+A StatefulSet has no `maxSurge`. From 1.37, where the `MaxUnavailableStatefulSet`
+feature gate is on by default, the server reads its `maxUnavailable`: a value of 0 is
+rejected with `cannot be 0`, and a value left out defaults to 1. On 1.35 and 1.36 the
+gate is off by default and the server drops the field without a word, so the rule does
+not report it for those versions.
 
 ## Example
 

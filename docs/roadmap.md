@@ -131,7 +131,7 @@ editor and release gaps fit milestones about those areas).
 - [x] A rule for an `apiVersion` or `kind` that is not a string (`apiVersion: 1`), which
   kubectl cannot decode, and for a built-in kind written in the wrong case
   (`kind: configmap`)
-- [ ] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
+- [x] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
   a v1.38.0 server rejects and a v1.35.12 server creates, so the rule follows
   `--kubernetes-version`
 - [ ] KL1013 for the sums of the containers' resources: a pod-level request below the
@@ -443,6 +443,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   one), although the server rejects the object while decoding (`cannot unmarshal
   number`) and never runs Pod Security. KL2019 skips such a list (`string_value`), and
   KL2006 could do the same.
+- No rule reports an int-or-string `maxSurge` or `maxUnavailable` that is not a valid
+  percentage (`"0.0%"`, `" 0"`, `""`, `"abc"`), which the server rejects (`a valid
+  percent string must be a numeric string followed by an ending '%'`). KL1014 reads only
+  whole zeros, so it is also silent when the server counts such a value as 0.
 
 ### CLI and output
 

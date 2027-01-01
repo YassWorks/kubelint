@@ -78,4 +78,25 @@ error[KL1014]: Deployment `quoted` has a rolling update with `maxSurge` and `max
     |                 --- `maxSurge` is 0 here
   = help: set `maxSurge` above 0 to start new pods before old ones stop, or `maxUnavailable` above 0 to stop old pods first
 
-8 finding(s) in 18 object(s)
+error[KL1014]: StatefulSet `db` has a rolling update with `maxUnavailable` 0, and a StatefulSet has no `maxSurge`
+   --> correctness/KL1014.yaml:172:23
+    |
+172 |       maxUnavailable: 0
+    |                       ^
+  = help: set `maxUnavailable` above 0, or leave it out for the default of 1
+
+error[KL1014]: StatefulSet `percent` has a rolling update with `maxUnavailable` 0, and a StatefulSet has no `maxSurge`
+   --> correctness/KL1014.yaml:190:62
+    |
+190 |   updateStrategy: {type: "", rollingUpdate: {maxUnavailable: "00%"}}
+    |                                                              ^^^^^
+  = help: set `maxUnavailable` above 0, or leave it out for the default of 1
+
+error[KL1014]: StatefulSet `float` has a rolling update with `maxUnavailable` 0, and a StatefulSet has no `maxSurge`
+   --> correctness/KL1014.yaml:210:23
+    |
+210 |       maxUnavailable: 0.0
+    |                       ^^^
+  = help: set `maxUnavailable` above 0, or leave it out for the default of 1
+
+11 finding(s) in 26 object(s)

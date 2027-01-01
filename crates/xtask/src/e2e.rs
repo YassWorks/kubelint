@@ -275,6 +275,7 @@ pub const CHECKS: &[Check] = &[
         needles: &[
             "rollingUpdate.maxUnavailable: Invalid value: *: may not be 0 when `maxSurge` is 0",
             "rollingUpdate.maxUnavailable: Required value: cannot be 0 when maxSurge is 0",
+            "rollingUpdate.maxUnavailable: Invalid value: *: cannot be 0",
         ],
     },
     Check {
