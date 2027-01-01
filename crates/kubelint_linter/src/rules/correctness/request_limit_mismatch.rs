@@ -21,7 +21,8 @@ use crate::{Category, ObjectContext, Rule, RuleMeta};
 /// skips the pod-level comparison in a Windows pod (`spec.os.name: windows`), and so does
 /// this rule. It also reports a container limit above the pod-level limit of the same
 /// resource, for an init container only from Kubernetes 1.38, as the server does, and a
-/// pod-level request or huge pages limit below what the containers add up to.
+/// pod-level request or huge pages limit below what the containers add up to. In a
+/// `LimitRange` item, it reports the values the server finds out of order.
 pub struct RequestLimitMismatch;
 
 static META: RuleMeta = RuleMeta {
@@ -31,7 +32,7 @@ static META: RuleMeta = RuleMeta {
     default_severity: Severity::Error,
     default_enabled: true,
     fix: None,
-    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted, a container limit above the pod's, or a pod-level request below the containers' requests.",
+    summary: "A resource request above its limit, or without an equal limit where the resource cannot be overcommitted, a container limit above the pod's, a pod-level request below the containers' requests, or LimitRange values out of order.",
     explanation: include_str!("request_limit_mismatch.md"),
 };
 
@@ -41,6 +42,10 @@ impl Rule for RequestLimitMismatch {
     }
 
     fn check_object(&self, cx: &mut ObjectContext<'_>) {
+        if cx.object().builtin_kind() == Some(BuiltinKind::LimitRange) {
+            limit_range::check(cx);
+            return;
+        }
         let Some(pod) = cx.object().pod_spec() else {
             return;
         };
@@ -438,6 +443,8 @@ fn overcommit_allowed(resource: &str) -> bool {
     let native = !resource.contains('/') || resource.contains("kubernetes.io/");
     native && !resource.starts_with("hugepages-")
 }
+
+mod limit_range;
 
 #[cfg(test)]
 mod tests;

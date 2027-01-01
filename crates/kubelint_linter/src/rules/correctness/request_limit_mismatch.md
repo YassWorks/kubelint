@@ -22,6 +22,20 @@ without a request gets the containers' requests added up as the request, so the 
 does the same. It fills in neither in a pod template, such as a Deployment's, so the
 rule reads only the written values there.
 
+In a LimitRange item, it reports the values that are out of order: a `min` above the
+`max`, a `defaultRequest` below the `min` or above the `default` or the `max`, a `default`
+below the `min` or above the `max`, and a `maxLimitRequestRatio` above the `max` divided
+by the `min`. For a resource a node cannot overcommit, it also reports a `defaultRequest`
+that differs from the `default`. In a `Container` item the server first fills in a
+missing `default` from the `max`, and a missing `defaultRequest` from the `default`, or
+else from the `min`, so the rule does too, and reports a pair of written values once
+even when the server compares them through a value it filled in. A `Pod` item may not
+have a `default` or `defaultRequest` at all, which the server rejects without comparing
+them, so the rule does not compare them either. Values too large to count in nanos
+(above about `1.7e29`) are not compared, nor is a ratio when a value reaches
+`9223372036854775` whole units, where the server divides values that saturate and its
+answer differs between versions.
+
 ## Why it matters
 
 A request is what the scheduler reserves on a node, and a limit is the most the
@@ -41,6 +55,13 @@ For the same reason the pod must request at least what its containers request to
 (`must be greater than or equal to aggregate container requests of 2`), and for huge
 pages, which a node cannot overcommit, the pod-level limit must cover the containers'
 limits (`must be greater than or equal to aggregate container limits of 4Mi`).
+
+A LimitRange sets the smallest and largest values a container, pod or claim in its
+namespace may ask for, and the values a container gets when it sets none. Values out of
+order could never all hold, so the server rejects the LimitRange (`min value 2 is greater
+than max value 1`, `default request value 4 is greater than default limit value 3`,
+`ratio 8 is greater than max/min = 4.000000`). It rounds each value up to a thousandth
+before it compares, so `1500u` and `1200u` are equal (both `2m`), and so does the rule.
 
 Quantities are compared by value, as the server compares them: `1` equals `1000m`, and
 `1Gi` (1024 × 1024 × 1024 bytes) is above `1G` (1000 × 1000 × 1000 bytes). A YAML

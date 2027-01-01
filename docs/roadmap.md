@@ -141,7 +141,7 @@ editor and release gaps fit milestones about those areas).
   when the pod sets no request, which then defaults to the sum (`spec.resources.requests:
   Invalid value: "6": must be less than or equal to cpu limit of 1`). A container
   without a request counts its limit. Found while building the item on container limits.
-- [ ] KL1013 for the comparisons inside a LimitRange item, which a v1.38.0 server
+- [x] KL1013 for the comparisons inside a LimitRange item, which a v1.38.0 server
   rejects: `min` above `max` (`min value 2 is greater than max value 1`), a `default` or
   `defaultRequest` above `max` or below `min`, a `defaultRequest` above `default`
   (`default request value 4 is greater than default limit value 3`), a

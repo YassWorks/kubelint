@@ -875,3 +875,176 @@ spec:
     image: app:1.0
     resources:
       requests: {cpu: "2"}
+---
+# Reported: a LimitRange item whose min is above its max.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: min-above-max
+spec:
+  limits:
+  - type: Container
+    min:
+      cpu: "2"
+    max:
+      cpu: "1"
+---
+# Reported: a default above the max, in flow style.
+apiVersion: v1
+kind: LimitRange
+metadata: {name: default-above-max, annotations: {note: "limites par défaut"}}
+spec:
+  limits:
+  - {type: Container, default: {memory: 2Gi}, max: {memory: 1Gi}}
+---
+# Reported: a default request above the default.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: request-above-default
+spec:
+  limits:
+  - type: Container
+    default:
+      cpu: "3"
+    defaultRequest:
+      cpu: "4"
+---
+# Reported: a default below the min. The server also compares the default request,
+# which it takes from the default, and the rule reports the two values once.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: default-below-min
+spec:
+  limits:
+  - type: Container
+    min:
+      cpu: "3"
+    default:
+      cpu: "1"
+---
+# Reported: a ratio above max divided by min, in a Pod item and in a claim item.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: wide-ratio
+spec:
+  limits:
+  - type: Pod
+    min:
+      memory: 1Gi
+    max:
+      memory: 2Gi
+    maxLimitRequestRatio:
+      memory: "3"
+  - type: PersistentVolumeClaim
+    min:
+      storage: 1Gi
+    max:
+      storage: 4Gi
+    maxLimitRequestRatio:
+      storage: 4500m
+---
+# Reported: a default request of a resource a node cannot overcommit that differs from
+# the default, which the server takes from the max.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: gpu-default
+spec:
+  limits:
+  - type: Container
+    max:
+      nvidia.com/gpu: "2"
+    defaultRequest:
+      nvidia.com/gpu: "1"
+---
+# Not reported: values in order, a ratio equal to max divided by min, values that round
+# up to the same thousandth, and a default request equal to the default of huge pages.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: in-order
+spec:
+  limits:
+  - type: Container
+    min: {cpu: 100m, memory: 64Mi}
+    defaultRequest: {cpu: 500m, hugepages-2Mi: 2Mi}
+    default: {cpu: "1", hugepages-2Mi: 2048Ki}
+    max: {cpu: "2", memory: 256Mi}
+    maxLimitRequestRatio: {memory: "4"}
+  - type: Pod
+    min: {cpu: 1500u}
+    max: {cpu: 1200u}
+---
+# Not reported: a Pod item with a default, which the server forbids without comparing
+# it, a null max, and a min without a max.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: pod-default
+spec:
+  limits:
+  - type: Pod
+    default: {cpu: "2"}
+    max: {cpu: "1"}
+  - type: Container
+    min: {cpu: "2", memory: 1Gi}
+    max: {cpu: null}
+---
+# Not reported: values KL1007 reports, and template placeholders.
+# e2e-skip: the server rejects these values as quantities
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: placeholder-range
+spec:
+  limits:
+  - type: Container
+    min: {cpu: "${MIN}", memory: "-1Gi"}
+    max: {cpu: "1", memory: 1Gi}
+---
+# Reported: a ratio just above max divided by min, with values just below
+# resource.MaxMilliValue, which the server compares in thousandths.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: large-ratio
+spec:
+  limits:
+  - type: Pod
+    min: {memory: "6000000000000000"}
+    max: {memory: "9223372036854774"}
+    maxLimitRequestRatio: {memory: 1600m}
+---
+# Not reported: the same ratio within max divided by min, and values from
+# resource.MaxMilliValue, which the server compares in whole values that differ by
+# version, and a min and a max the same alias brings into two items.
+# e2e-skip: the server rejects the ratio at resource.MaxMilliValue, which the rule does not compare
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: huge-ratio
+spec:
+  limits:
+  - type: Pod
+    min: {memory: "6000000000000000"}
+    max: {memory: "9223372036854774"}
+    maxLimitRequestRatio: {memory: 1500m}
+  - type: Container
+    min: {memory: "6000000000000000"}
+    max: {memory: "9223372036854775"}
+    maxLimitRequestRatio: {memory: 1500m}
+---
+# Reported once: a min above a max that an alias brings into a second item.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: shared-bounds
+spec:
+  limits:
+  - type: Container
+    min: &min {cpu: "2"}
+    max: &max {cpu: "1"}
+  - {type: Pod, min: *min, max: *max}

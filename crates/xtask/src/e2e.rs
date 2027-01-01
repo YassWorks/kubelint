@@ -268,6 +268,11 @@ pub const CHECKS: &[Check] = &[
             "resources.limits[*]: Invalid value: \"*\": must be less than or equal to pod limits of",
             "resources.requests[*]: Invalid value: \"*\": must be greater than or equal to aggregate container requests of",
             "resources.limits[*]: Invalid value: \"*\": must be greater than or equal to aggregate container limits of",
+            "Invalid value: \"*\": min value * is greater than",
+            "Invalid value: \"*\": default request value * is greater than",
+            "Invalid value: \"*\": default value * is greater than max value",
+            "Invalid value: \"*\": ratio * is greater than max/min",
+            "Invalid value: \"*\": default value * must equal to defaultRequest value",
         ],
     },
     Check {
