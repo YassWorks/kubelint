@@ -306,4 +306,67 @@ error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, w
     |                     ^^^
   = help: raise the pod's value to the sum, or lower the containers' values
 
-32 finding(s) in 48 object(s)
+error[KL1013]: `cpu` `min` `2` of the LimitRange is above `max` `1`
+   --> correctness/KL1013.yaml:888:12
+    |
+888 |       cpu: "2"
+    |            ^^^
+  = help: keep `min` at or below `defaultRequest`, `defaultRequest` at or below `default`, and `default` at or below `max`
+
+error[KL1013]: `memory` `default` `2Gi` of the LimitRange is above `max` `1Gi`
+   --> correctness/KL1013.yaml:898:41
+    |
+898 |   - {type: Container, default: {memory: 2Gi}, max: {memory: 1Gi}}
+    |                                         ^^^
+  = help: keep `min` at or below `defaultRequest`, `defaultRequest` at or below `default`, and `default` at or below `max`
+
+error[KL1013]: `cpu` `defaultRequest` `4` of the LimitRange is above `default` `3`
+   --> correctness/KL1013.yaml:911:12
+    |
+911 |       cpu: "4"
+    |            ^^^
+  = help: keep `min` at or below `defaultRequest`, `defaultRequest` at or below `default`, and `default` at or below `max`
+
+error[KL1013]: `cpu` `min` `3` of the LimitRange is above `default` `1`
+   --> correctness/KL1013.yaml:925:12
+    |
+925 |       cpu: "1"
+    |            ^^^
+  = help: keep `min` at or below `defaultRequest`, `defaultRequest` at or below `default`, and `default` at or below `max`
+
+error[KL1013]: `memory` `maxLimitRequestRatio` `3` of the LimitRange is above `max` `2Gi` divided by `min` `1Gi`
+   --> correctness/KL1013.yaml:940:15
+    |
+940 |       memory: "3"
+    |               ^^^
+  = help: lower the ratio to `max` divided by `min` or below, or widen the range between them
+
+error[KL1013]: `storage` `maxLimitRequestRatio` `4500m` of the LimitRange is above `max` `4Gi` divided by `min` `1Gi`
+   --> correctness/KL1013.yaml:947:16
+    |
+947 |       storage: 4500m
+    |                ^^^^^
+  = help: lower the ratio to `max` divided by `min` or below, or widen the range between them
+
+error[KL1013]: `nvidia.com/gpu` `defaultRequest` `1` of the LimitRange differs from `default` `2` (from `max`), and this resource cannot be overcommitted
+   --> correctness/KL1013.yaml:961:23
+    |
+961 |       nvidia.com/gpu: "1"
+    |                       ^^^
+  = help: set `defaultRequest` equal to `default`, or remove it: it defaults to `default`
+
+error[KL1013]: `memory` `maxLimitRequestRatio` `1600m` of the LimitRange is above `max` `9223372036854774` divided by `min` `6000000000000000`
+    --> correctness/KL1013.yaml:1019:36
+     |
+1019 |     maxLimitRequestRatio: {memory: 1600m}
+     |                                    ^^^^^
+  = help: lower the ratio to `max` divided by `min` or below, or widen the range between them
+
+error[KL1013]: `cpu` `min` `2` of the LimitRange is above `max` `1`
+    --> correctness/KL1013.yaml:1048:21
+     |
+1048 |     min: &min {cpu: "2"}
+     |                     ^^^
+  = help: keep `min` at or below `defaultRequest`, `defaultRequest` at or below `default`, and `default` at or below `max`
+
+41 finding(s) in 60 object(s)
