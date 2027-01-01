@@ -257,4 +257,53 @@ error[KL1013]: `cpu` limit `2` of container `merged` is above the pod's limit `1
     |                             --- pod limit set here
   = help: lower the container's limit to the pod's limit or below, or raise the pod's limit
 
-25 finding(s) in 34 object(s)
+error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, which add up to `1500m`
+   --> correctness/KL1013.yaml:598:25
+    |
+598 |         requests: {cpu: "1"}
+    |                         ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, which add up to `2`
+   --> correctness/KL1013.yaml:617:12
+    |
+617 |       cpu: "1"
+    |            ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `hugepages-2Mi` limit `2Mi` of the pod is below its containers' limits, which add up to `4Mi`
+   --> correctness/KL1013.yaml:642:46
+    |
+642 |         limits: {memory: 1Gi, hugepages-2Mi: 2Mi}
+    |                                              ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `cpu` limit `1` of the pod is below its containers' requests, which add up to `6`, and the pod's request defaults to that sum
+   --> correctness/KL1013.yaml:663:19
+    |
+663 |     limits: {cpu: "1"}
+    |                   ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `cpu` request `2` of the pod is below its containers' requests, which add up to `3`
+   --> correctness/KL1013.yaml:688:25
+    |
+688 |         requests: {cpu: "2"}
+    |                         ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `cpu` request `3` of the pod is below its containers' requests, which add up to `4`
+   --> correctness/KL1013.yaml:706:31
+    |
+706 |   resources: {requests: {cpu: "3"}}
+    |                               ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+error[KL1013]: `cpu` request `1` of the pod is below its containers' requests, which add up to more than `170141183460469231731687303715`
+   --> correctness/KL1013.yaml:810:21
+    |
+810 |     requests: {cpu: "1"}
+    |                     ^^^
+  = help: raise the pod's value to the sum, or lower the containers' values
+
+32 finding(s) in 48 object(s)

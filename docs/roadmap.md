@@ -134,7 +134,7 @@ editor and release gaps fit milestones about those areas).
 - [x] KL1014 for a StatefulSet `updateStrategy.rollingUpdate.maxUnavailable` of 0, which
   a v1.38.0 server rejects and a v1.35.12 server creates, so the rule follows
   `--kubernetes-version`
-- [ ] KL1013 for the sums of the containers' resources: a pod-level request below the
+- [x] KL1013 for the sums of the containers' resources: a pod-level request below the
   sum of the containers' requests (`must be greater than or equal to aggregate container
   requests of`), a pod-level huge pages limit below the sum of the containers' limits
   (`aggregate container limits of`), and a pod-level limit below that sum of requests
@@ -447,6 +447,10 @@ Small problems found along the way. Fix one when it fits a milestone, or schedul
   percentage (`"0.0%"`, `" 0"`, `""`, `"abc"`), which the server rejects (`a valid
   percent string must be a numeric string followed by an ending '%'`). KL1014 reads only
   whole zeros, so it is also silent when the server counts such a value as 0.
+- KL1013 reads only the written values of a pod template. The server fills in a Pod's
+  missing requests (a container's from its limit, the pod's from the containers') but not
+  a template's, so it creates a Deployment whose Pods it then rejects, and the rule is
+  silent about it.
 
 ### CLI and output
 
