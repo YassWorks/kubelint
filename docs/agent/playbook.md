@@ -819,13 +819,14 @@ Traps earlier runs fell into. Add new ones as you find them.
 
 - The end to end check judges a whole document: a case is reported when the rule finds
   anything in it. A `# kubelint-disable-line` on one finding of a document that has two
-  (two LimitRange items, a container and a pod-level value) leaves it reported, and the
-  check shows no mismatch although it would catch one. Silence a case with a single
-  finding to prove the check.
-- A value the server fills in from another field (a LimitRange `default` from `max`, a
-  Pod's request from its limit) makes the server answer the same mistake two or three
-  times. Report it once, at the written value: compare written values first, and skip a
-  pair of values that come from the same node.
+  (two LimitRange items, or a container value and a pod-level value) leaves it
+  reported, so the check still shows no mismatch, and the test proves nothing. Silence a
+  case with a single finding to prove the check.
+- A value the server fills in from another field (a Container LimitRange `default` from
+  `max`, a Pod's request from its limit) makes the server answer the same mistake two or
+  three times. Report it once, at the written value: compare written values first, and
+  skip a pair of values that come from the same node (a `default` filled in from `max`
+  is the `max` node itself).
 - Sums of quantities in nanos overflow `i128` for values that parse (`cpu: 1e29` twice),
   which panics in a debug build and wraps in a release build. Use `saturating_add`, and
   print a saturated sum as a bound instead of the number.
