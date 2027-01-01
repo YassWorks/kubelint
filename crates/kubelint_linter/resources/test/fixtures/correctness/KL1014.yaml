@@ -155,6 +155,67 @@ spec:
       - name: app
         image: app:1.0
 ---
+# Reported from Kubernetes 1.37: a StatefulSet whose maxUnavailable is 0, as a number,
+# a percentage or a whole float, since a StatefulSet cannot surge.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  selector:
+    matchLabels: {app: db}
+  updateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      partition: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels: {app: db}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: percent
+  annotations: {note: "base de données à l'arrêt"}
+spec:
+  serviceName: percent
+  selector:
+    matchLabels: {app: percent}
+  updateStrategy: {type: "", rollingUpdate: {maxUnavailable: "00%"}}
+  template:
+    metadata:
+      labels: {app: percent}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: float
+spec:
+  serviceName: float
+  selector:
+    matchLabels: {app: float}
+  updateStrategy:
+    type: ~
+    rollingUpdate:
+      maxUnavailable: 0.0
+  template:
+    metadata:
+      labels: {app: float}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
 # Not reported: a Deployment with one field 0 and the other left out, null or above 0,
 # because a Deployment's fields default to 25%.
 apiVersion: apps/v1
@@ -316,26 +377,86 @@ spec:
       - name: app
         image: app:1.0
 ---
-# Not reported: a StatefulSet, and a custom resource called Deployment.
+# Not reported: a StatefulSet whose maxUnavailable is null (it defaults to 1) or above 0,
+# or that updates on delete.
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: db
+  name: null-unavailable
 spec:
-  serviceName: db
+  serviceName: null-unavailable
   selector:
-    matchLabels: {app: db}
+    matchLabels: {app: null-unavailable}
   updateStrategy:
     rollingUpdate:
-      maxUnavailable: 0
+      maxUnavailable: null
   template:
     metadata:
-      labels: {app: db}
+      labels: {app: null-unavailable}
     spec:
       containers:
       - name: db
         image: postgres:17
 ---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: some-unavailable
+spec:
+  serviceName: some-unavailable
+  selector:
+    matchLabels: {app: some-unavailable}
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 10%
+  template:
+    metadata:
+      labels: {app: some-unavailable}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: on-delete
+spec:
+  serviceName: on-delete
+  selector:
+    matchLabels: {app: on-delete}
+  updateStrategy:
+    type: OnDelete
+  template:
+    metadata:
+      labels: {app: on-delete}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+# Not reported: a StatefulSet template placeholder, which is not the final text.
+# e2e-skip: the server rejects the placeholder as a percentage, then also counts it as 0
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: placeholder
+spec:
+  serviceName: placeholder
+  selector:
+    matchLabels: {app: placeholder}
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: "${UNAVAILABLE}"
+  template:
+    metadata:
+      labels: {app: placeholder}
+    spec:
+      containers:
+      - name: db
+        image: postgres:17
+---
+# Not reported: a custom resource called Deployment.
 apiVersion: example.com/v1
 kind: Deployment
 metadata:
